@@ -1,6 +1,6 @@
 """The tugboat command.
 
-    tugboat gates tasks/click-cf19179/no-color-env    check one task: G0 to G5 and G7, evidence written
+    tugboat gates tasks/click-cf19179/no-color-env    check one task: G0 to G7, evidence written
     tugboat log                                      what the latest run did, step by step
     tugboat costs                                    tokens, dollars and minutes per stage
     tugboat harbor run -p <task> -a oracle           any Harbor command, run in the runner image
@@ -43,11 +43,12 @@ def gates(
     runs: int = typer.Option(0, help="Reference runs for G2 (default: tugboat.toml)"),
     write_lists: bool = typer.Option(False, "--write-lists", help="Re-sort the tests and rewrite both lists first"),
     mutation: bool = typer.Option(True, "--mutation/--no-mutation", help="Run G4 and G5 too"),
+    fairness: bool = typer.Option(True, "--fairness/--no-fairness", help="Run G6 too"),
     novelty: bool = typer.Option(True, "--novelty/--no-novelty", help="Run G7 too (needs the network)"),
     shards: int = typer.Option(4, help="Containers that run G4 and G5 side by side"),
     run: str = typer.Option(None, help="Run log to record in (default: a new run)"),
 ) -> None:
-    """Check one task (G0 to G5 and G7), write its evidence and record every step in the run log."""
+    """Check one task (G0 to G7), write its evidence and record every step in the run log."""
     from tugboat.gates.checks import check
 
     task = task.resolve()
@@ -57,14 +58,17 @@ def gates(
     evidence = path("evidence") / task.name
     with open_run(run) as ledger:
         results = check(task, path("jobs"), evidence, runs, write=write_lists, say=typer.echo,
-                        mutation=mutation, shards=shards, ledger=ledger, novelty=novelty)
+                        mutation=mutation, shards=shards, ledger=ledger, novelty=novelty, fairness=fairness)
         run_name = ledger.run
     for g in results:
-        typer.echo(f"  {'ok  ' if g.passed else 'FAIL'}  {g.gate}  {short(g.detail)}")
+        typer.echo(f"  {'ok  ' if g.passed else 'wait' if g.pending else 'FAIL'}  {g.gate}  {short(g.detail)}")
     ok = all(g.passed for g in results)
-    typer.echo(f"{task.name}: {'all checks passed' if ok else 'checks failed'}. "
+    failed = [g for g in results if not g.passed and not g.pending]
+    verdict = ("all checks passed" if ok else "checks failed" if failed
+               else "every check passed so far; waiting on " + ", ".join(g.gate for g in results if g.pending))
+    typer.echo(f"{task.name}: {verdict}. "
                f"Evidence: {(evidence / 'gates.json').relative_to(ROOT).as_posix()}. Run log: runs/{run_name}")
-    raise typer.Exit(0 if ok else 1)
+    raise typer.Exit(0 if ok else 2 if not failed else 1)
 
 
 @app.command()
@@ -104,7 +108,8 @@ def costs(run: str = typer.Argument(None, help="Run name (default: the latest ru
 
 def short(detail: dict) -> str:
     keep = ("reward", "rewards", "findings", "fail_to_pass", "pass_to_pass", "identical_per_test_results",
-            "caught", "survivors", "new_names", "found_upstream", "error")
+            "caught", "survivors", "requirements", "untested", "untraced_tests", "leaked_lines", "solve",
+            "pending", "new_names", "found_upstream", "error")
     return ", ".join(f"{k}={detail[k]}" for k in keep if k in detail)
 
 

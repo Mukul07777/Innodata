@@ -1,0 +1,49 @@
+{
+ "checked_at": "2026-12-04 23:29:58",
+ "trace": {
+  "requirements": {
+   "R1": "If NO_COLOR is set to a non-empty value, click.echo() and click.secho() remove ANSI styles, even on a terminal.",
+   "R2": "If FORCE_COLOR is set to a non-empty value, they keep ANSI styles, even when the output is not a terminal.",
+   "R3": "If both are set to non-empty values, NO_COLOR wins.",
+   "R4": "An empty value counts as unset.",
+   "R5": "An explicit color=True or color=False passed to echo() or secho() always wins over both variables.",
+   "R6": "With neither variable set, behaviour does not change."
+  },
+  "tests_per_requirement": {
+   "R1": [
+    "test_no_color_strips_echo_of_styled_text_on_terminal",
+    "test_no_color_strips_secho_on_terminal"
+   ],
+   "R2": [
+    "test_force_color_keeps_echo_styles_in_pipe",
+    "test_force_color_keeps_secho_styles_in_pipe"
+   ],
+   "R3": [
+    "test_no_color_wins_over_force_color"
+   ],
+   "R4": [
+    "test_empty_force_color_still_strips_in_pipe",
+    "test_empty_no_color_keeps_terminal_styles"
+   ],
+   "R5": [
+    "test_explicit_color_false_beats_force_color",
+    "test_explicit_color_true_beats_no_color"
+   ],
+   "R6": [
+    "test_echo_into_color_pager_keeps_styles",
+    "test_no_stream_follows_stdin",
+    "test_unset_variables_keep_terminal_styles",
+    "test_unset_variables_strip_in_pipe"
+   ]
+  },
+  "untested_requirements": [],
+  "tests_without_requirement": [],
+  "unknown_requirements": [],
+  "passed": true
+ },
+ "leak": {
+  "patch_lines_in_instruction": [],
+  "private_names_in_instruction": [],
+  "passed": true
+ }
+}

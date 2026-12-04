@@ -30,10 +30,10 @@ CONTENTS
   PHASE        Phase A "Seaworthy": the spike is done; templates and checks are next
   HEALTH       On track
   DONE         Research · plan · web app · spike · skeleton · `tugboat gates` runs G0 to G5
-  PROGRESS     15 of 36 board items (42%) · milestones 2 of 14 · hero tasks 1 of 5 through G0-G3
-  NEXT 3       1. G6 requirement trace and leak check (no model)
-               2. Cartographer: census, code map, per-test coverage
-               3. Add the API key to .env for the builder, the test writer and G6 (B3)
+  PROGRESS     16 of 37 board items (43%) · milestones 2 of 14 · hero tasks 1 of 5 through G0-G3
+  NEXT 3       1. Cartographer: census, code map, per-test coverage
+               2. Add the API key to .env: G6's solve then runs, and the builder can start
+               3. Seed miner: snapshot of click's open feature requests
   TOP RISK     No API key yet (B3): it blocks the builder, the test writer and agent tests
   COUNTERS     ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0
 
@@ -45,12 +45,12 @@ work board, fill the check scoreboard, add a work log entry, and log every decis
 2. How much is done
 ====================================================================================================
 
-  Whole work board          ████████░░░░░░░░░░░░   42%   15 of 36 items
+  Whole work board          █████████░░░░░░░░░░░   43%   16 of 37 items
 
   Planning and research     ██████████░░░░░░░░░░   50%   2 of 4
   Web app and story         █████████░░░░░░░░░░░   44%   4 of 9
   Pipeline                  █████░░░░░░░░░░░░░░░   25%   2 of 8
-  Checks G0 to G7           ████████████████░░░░   78%   7 of 9
+  Checks G0 to G7           ████████████████░░░░   80%   8 of 10
   Agents and agent tests    ░░░░░░░░░░░░░░░░░░░░    0%   0 of 6
 
   Milestones                ███░░░░░░░░░░░░░░░░░   14%   2 of 14 (M0 and M1 done, M2 in progress)
@@ -77,21 +77,24 @@ Done so far:
     replay.
   - Check G7: hero task 1's feature is confirmed absent from upstream main, and every task gets a
     fingerprint.
+  - Check G6 without a model: every rule is tested, every test names its rule, and nothing leaks.
 
 Still to do, the core of the entry:
 
   - Pipeline (Captain, 6 items): the cartographer next, then the seed miner, the spec writer, the
     packager templates, `tugboat run` and `tugboat replay`.
-  - Checks (Engineer, 2 items): G6 fairness, plus model-written wrong versions for G4.
+  - Checks (Engineer, 2 items): G6's independent solve and G4's model-written wrong versions, both
+    waiting for the API key.
   - Agents (Navigator, 6 items): builder, blind test writer, independent solver and agent tests.
     They need an API key (B3).
   - Web app and story (Bosun, 5 items): connect the app to a real run, judge mode, a tested README,
     the deck and the demo video.
   - Everyone (2 items): confirm the submission deadline and put a name on each role.
 
-Honest reading: one task is proven end to end by hand, and every check except G6 works. The pipeline
-that makes tasks automatically does not exist yet, and nothing that calls a model can start without
-an API key. By effort the project is still further from done than 29% suggests.
+Honest reading: one task is proven end to end by hand, and every check works except the two parts
+that call a model. The pipeline that makes tasks automatically does not exist yet, and nothing that
+calls a model can start without an API key. By effort the project is still further from done than
+29% suggests.
 
 
 ====================================================================================================
@@ -184,7 +187,9 @@ Engineer (validation lead)
   [ ] G4 plausible-wrong versions written by the model (needs an API key, B3)
   [x] G5 sabotage built from the coverage map (13 of 13 caught on no-color-env)
   [x] G7 newness search on upstream main and behaviour fingerprints (no-color-env: new, first task)
-  [ ] G6 requirement trace and leak check (no model), then the independent solve (needs B3)
+  [x] G6 requirement trace and leak check (no-color-env: 6 of 6 rules tested, 13 of 13 tests traced,
+      no leak)
+  [ ] G6 independent solve by claude-sonnet-5-5: the code is ready and runs once the key is in .env
 
 
 Navigator (agents and trials lead)
@@ -229,21 +234,22 @@ Everyone
 
 Fill each cell with the measured value. A dash means not run yet.
 
-+------------------+----+-----+--------+-------+-------+---------+--------+--------+-------+
-| Task             | G0 | G1  | G2     | G3    | G4    | G5      | G6     | G7     | Ready |
-+==================+====+=====+========+=======+=======+=========+========+========+=======+
-| no-color-env     | ok | 0.0 | 1.0 x3 | exact | 100%  | 0.0 x13 | -      | new    | no    |
-+------------------+----+-----+--------+-------+-------+---------+--------+--------+-------+
-| exception-notes  | -  | -   | -      | -     | -     | -       | -      | -      | no    |
-+------------------+----+-----+--------+-------+-------+---------+--------+--------+-------+
-| negative-numbers | -  | -   | -      | -     | -     | -       | -      | -      | no    |
-+------------------+----+-----+--------+-------+-------+---------+--------+--------+-------+
-| option-separator | -  | -   | -      | -     | -     | -       | -      | -      | no    |
-+------------------+----+-----+--------+-------+-------+---------+--------+--------+-------+
-| help-sections    | -  | -   | -      | -     | -     | -       | -      | -      | no    |
-+------------------+----+-----+--------+-------+-------+---------+--------+--------+-------+
-| Target           | ok | 0.0 | 1.0 x3 | exact | >=80% | 0.0     | traced | >=0.35 | yes   |
-+------------------+----+-----+--------+-------+-------+---------+--------+--------+-------+
++------------------+----+-----+--------+-------+-------+--------+-----------------+--------+-------+
+| Task             | G0 | G1  | G2     | G3    | G4    | G5     | G6              | G7     | Ready |
++==================+====+=====+========+=======+=======+========+=================+========+=======+
+| no-color-env     | ok | 0.0 | 1.0 x3 | exact | 100%  | 0.0    | traced; solve   | new    | no    |
+|                  |    |     |        |       |       | x13    | waits           |        |       |
++------------------+----+-----+--------+-------+-------+--------+-----------------+--------+-------+
+| exception-notes  | -  | -   | -      | -     | -     | -      | -               | -      | no    |
++------------------+----+-----+--------+-------+-------+--------+-----------------+--------+-------+
+| negative-numbers | -  | -   | -      | -     | -     | -      | -               | -      | no    |
++------------------+----+-----+--------+-------+-------+--------+-----------------+--------+-------+
+| option-separator | -  | -   | -      | -     | -     | -      | -               | -      | no    |
++------------------+----+-----+--------+-------+-------+--------+-----------------+--------+-------+
+| help-sections    | -  | -   | -      | -     | -     | -      | -               | -      | no    |
++------------------+----+-----+--------+-------+-------+--------+-----------------+--------+-------+
+| Target           | ok | 0.0 | 1.0 x3 | exact | >=80% | 0.0    | traced          | >=0.35 | yes   |
++------------------+----+-----+--------+-------+-------+--------+-----------------+--------+-------+
 
 Key: G0 package check · G1 empty-agent run · G2 reference run, three times · G3 test sorting · G4
 almost-right code caught · G5 broken old feature caught · G6 fairness · G7 newness and distance.
@@ -292,6 +298,22 @@ almost-right code caught · G5 broken old feature caught · G6 fairness · G7 ne
 ====================================================================================================
 
 One entry per finished task, newest first.
+
+
+Task: check G6 fairness, the parts without a model (Engineer), done 4 December 2026
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  - Done: tugboat/gates/g6_fairness.py. The trace reads the numbered rules in instruction.md and the
+    rule each hidden test names in its docstring: every rule needs a test, and every test must name
+    a stated rule. The leak check looks for any line of the reference patch in the instruction, and
+    hints when it names a private function. The independent solve (claude-sonnet-5-5 in Harbor's
+    claude-code agent, web search off) is wired in and waits for the API key; `tugboat gates` shows
+    it as waiting, not failed. On no-color-env: 6 of 6 rules tested, 13 of 13 tests traced, no leak.
+    31 unit tests.
+  - Numbers: ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0
+  - Next: the cartographer (census, code map, per-test coverage); with the key, the G6 solve and the
+    builder.
+  - Blockers: B3, the API key in .env.
 
 
 Task: check G7 newness (Engineer), done 4 December 2026

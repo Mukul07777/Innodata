@@ -1,5 +1,5 @@
-"""Checks G0 to G5 and G7 for one task: G0 to G3 through Harbor, G4 and G5 in the task's own image,
-G7 against upstream and the other tasks. G6 (fairness) needs a model and comes with the API key.
+"""Checks G0 to G7 for one task: G0 to G3 through Harbor, G4 and G5 in the task's own image, G6 from
+the instruction and tests (its independent solve needs an API key), G7 against upstream and other tasks.
 
     G0  harbor lint finds nothing
     G1  the empty agent (nop) scores 0.0: every fail_to_pass test fails, every pass_to_pass passes
@@ -7,6 +7,8 @@ G7 against upstream and the other tasks. G6 (fairness) needs a model and comes w
     G3  sorting tests by their outcome before and after the reference gives exactly the task's lists
     G4  at least 80% of small mutants of the reference's added lines score below 1.0
     G5  every sabotage of old code in the changed functions scores 0.0
+    G6  every requirement is tested, every test names a requirement, no patch code leaks, and a
+        second model solves the task from the instruction alone
     G7  the feature's new names are absent upstream, and its fingerprint is far from every other task
 """
 
@@ -22,7 +24,7 @@ from pathlib import Path
 
 from tugboat import harbor
 from tugboat.config import ROOT, settings
-from tugboat.gates import g7_novelty
+from tugboat.gates import g6_fairness, g7_novelty
 from tugboat.gates.g3_matrix import sort_tests
 
 
@@ -38,6 +40,7 @@ class Gate:
     gate: str
     passed: bool
     detail: dict
+    pending: bool = False  # not failed: waiting for something, such as an API key
 
 
 def load_lists(task: Path) -> tuple[list[str], list[str]]:
@@ -48,9 +51,10 @@ def load_lists(task: Path) -> tuple[list[str], list[str]]:
     )
 
 
-def run_agent(task: Path, agent: str, attempts: int, jobs: Path, job: str) -> list[Trial]:
+def run_agent(task: Path, agent: str, attempts: int, jobs: Path, job: str, extra: list[str] | None = None) -> list[Trial]:
     """Run an agent on the task `attempts` times, side by side, and read every trial's verifier."""
     args = ["run", "-p", harbor.in_container(task), "-a", agent, "-k", str(attempts), "-n", str(attempts)]
+    args += extra or []
     args += ["-o", harbor.in_container(jobs), "--job-name", job, "-y", "-q"]
     harbor.run(args, capture_output=True, encoding="utf-8", errors="replace")
     trials = []
@@ -170,7 +174,8 @@ def write_lists(task: Path, base: Trial, after: Trial) -> dict:
 
 
 def check(task: Path, jobs: Path, evidence: Path, runs: int, write: bool = False, say=print,
-          mutation: bool = True, shards: int = 4, ledger=None, novelty: bool = True) -> list[Gate]:
+          mutation: bool = True, shards: int = 4, ledger=None, novelty: bool = True,
+          fairness: bool = True) -> list[Gate]:
     """Run the checks and write the evidence. With a ledger, every check is a timed step in the run log."""
     stamp = time.strftime("%Y%m%d-%H%M%S")
     name = task.name
@@ -180,8 +185,8 @@ def check(task: Path, jobs: Path, evidence: Path, runs: int, write: bool = False
 
     def record(box: dict, gate: Gate) -> Gate:
         box["result"] = asdict(gate)
-        box["kind"] = "pass" if gate.passed else "fail"
-        box["message"] = f"{name}: {gate.gate} {'passed' if gate.passed else 'failed'}"
+        box["kind"] = "pass" if gate.passed else "wait" if gate.pending else "fail"
+        box["message"] = f"{name}: {gate.gate} {'passed' if gate.passed else 'is waiting' if gate.pending else 'failed'}"
         return gate
 
     f2p, p2p = load_lists(task)
@@ -227,6 +232,11 @@ def check(task: Path, jobs: Path, evidence: Path, runs: int, write: bool = False
             if gate_key == "G5":
                 body["coverage"] = m["coverage"]
             (evidence / file).write_text(json.dumps(body, indent=1) + "\n", encoding="utf-8", newline="\n")
+    if fairness:
+        say("G6 fairness: requirement trace, leak check, independent solve ...")
+        with step("G6 fairness") as box:
+            ok, waiting, detail = g6_fairness.check(task, jobs, evidence, run_agent, settings()["models"]["solver"])
+            gates.append(record(box, Gate("G6 fairness", ok, detail, pending=waiting)))
     if novelty:
         say("G7 newness: upstream main and the other tasks ...")
         with step("G7 newness") as box:
@@ -241,12 +251,13 @@ def check(task: Path, jobs: Path, evidence: Path, runs: int, write: bool = False
         "run": ledger.run if ledger else None,
         "jobs": [f"{name}-{stamp}-g1", f"{name}-{stamp}-g2"],
         "all_passed": all(g.passed for g in gates),
+        "waiting_on": [g.gate for g in gates if g.pending],
         "gates": [asdict(g) for g in gates],
     }
     (evidence / "gates.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8", newline="\n")
     if ledger:
         ok = report["all_passed"]
-        summary = ", ".join(f"{g.gate.split()[0]} {'ok' if g.passed else 'FAIL'}" for g in gates)
+        summary = ", ".join(f"{g.gate.split()[0]} {'ok' if g.passed else 'wait' if g.pending else 'FAIL'}" for g in gates)
         ledger.event(name, "gates", "pass" if ok else "fail",
                      f"{name} {'passed every check' if ok else 'failed a check'}: {summary}")
     return gates

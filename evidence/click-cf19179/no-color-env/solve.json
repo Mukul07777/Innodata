@@ -1,0 +1,5 @@
+{
+ "checked_at": "2026-12-04 23:29:58",
+ "status": "waiting",
+ "reason": "needs ANTHROPIC_API_KEY in .env"
+}

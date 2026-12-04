@@ -26,11 +26,12 @@ takes a few minutes.
 
 ```sh
 uv sync                                                            # once
-uv run python -m tugboat gates tasks/click-cf19179/no-color-env    # G0 to G5 and G7, about 5 minutes
+uv run python -m tugboat gates tasks/click-cf19179/no-color-env    # G0 to G7, about 5 minutes
 ```
 
 `tugboat gates` runs every check, prints one line per check and writes the evidence to
-`evidence/click-cf19179/<task>/`: gates, mutation, sabotage, novelty and fingerprint files. If
+`evidence/click-cf19179/<task>/`: gates, mutation, sabotage, trace, solve, novelty and fingerprint
+files. A check that needs the API key shows "wait" until `.env` has one. If
 Smart App Control blocks uv's own Python, point uv at the python.org one:
 `uv sync --python <path to python.exe>`.
 
