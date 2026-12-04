@@ -106,9 +106,10 @@ export default function TaskDetail() {
       )}
       {t.st === "checking" && (
         <p className="call checking">
-          <Icon k="r" />
+          <Icon k={t.marks && t.marks[t.at] === "w" ? "w" : "r"} />
           <span>
-            Now running the {D.checks[t.at].name.toLowerCase()}: {t.now}.
+            {t.marks && t.marks[t.at] === "w" ? "Waiting on the" : "Now running the"} {D.checks[t.at].name.toLowerCase()}:{" "}
+            {t.now}.
           </span>
         </p>
       )}
@@ -152,12 +153,14 @@ export default function TaskDetail() {
                     <td data-l="Test">
                       <span>
                         {r[0] === "f" ? "Feature test" : "Guard test"}
-                        {t.tests && t.tests[i] && (
-                          <>
-                            <br />
-                            <code>{t.tests[i]}</code>
-                          </>
-                        )}
+                        {t.tests &&
+                          t.tests[i] &&
+                          [].concat(t.tests[i]).map(name => (
+                            <span key={name}>
+                              <br />
+                              <code>{name}</code>
+                            </span>
+                          ))}
                       </span>
                     </td>
                     <td data-l="It must">{r[0] === "f" ? "Fail before, pass after" : "Pass before and after"}</td>

@@ -67,7 +67,7 @@ function Work({ t }) {
 
 export default function Home() {
   useTitle("Tugboat: proven coding tasks for AI");
-  const { data: D } = useRun();
+  const { data: D, mode } = useRun();
   const copy = useRef(null);
   const c = counts(D);
   const heroes = D.tasks.filter(t => t.hero);
@@ -163,7 +163,10 @@ export default function Home() {
             </span>
           </Link>
         </div>
-        <p className="note">Difficulty comes from agent tests. The values shown here are sample data.</p>
+        <p className="note">
+          Difficulty comes from agent tests.{" "}
+          {mode === "live" ? "These are live values from Tugboat's run log." : "The values shown here are sample data."}
+        </p>
       </section>
 
       <section className="wrap sect">

@@ -1,0 +1,217 @@
+"""The web app's run data, built from what Tugboat really wrote: task folders, evidence files, run
+logs and the seed snapshot. Same shape as tugboat-ui/src/data.js, so every page can show it.
+
+Each task also carries `marks` (one state per check: p passed, f failed, w waiting) and `vals` (what
+each check found), because real checks need not finish in order: G6 can wait for an API key while
+G7 has passed.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import time
+import tomllib
+from pathlib import Path
+
+from tugboat.config import settings
+from tugboat.gates.g6_fairness import requirements, test_tags
+
+CHECKS = ["G0", "G1", "G2", "G3", "G4", "G5", "G6", "G7"]
+KINDS = {"new-capability": "New capability", "new-rule": "New rule on old behaviour",
+         "environment-rule": "New rule on old behaviour", "new-interaction": "New interaction",
+         "opt-in": "Opt-in change"}
+WAITING = {"G6": "Waiting for the API key: the second-model solve"}
+
+
+def title_case(slug: str | None) -> str:
+    text = (slug or "").replace("-", " ").strip()
+    return text[:1].upper() + text[1:]
+
+
+def hhmm(stamp: str | None) -> str:
+    m = re.search(r"(\d{2}):(\d{2})", stamp or "")
+    return f"{m.group(1)}:{m.group(2)}" if m else "--:--"
+
+
+def read_json(p: Path):
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def patch_files(patch: str) -> list[list]:
+    files: dict[str, list[int]] = {}
+    current = None
+    for line in patch.splitlines():
+        if line.startswith("+++ "):
+            current = line[4:].strip().removeprefix("b/")
+            files.setdefault(current, [0, 0])
+        elif current and line.startswith("+") and not line.startswith("+++"):
+            files[current][0] += 1
+        elif current and line.startswith("-") and not line.startswith("---"):
+            files[current][1] += 1
+    return [[f, a, r] for f, (a, r) in files.items()]
+
+
+def check_value(code: str, gate: dict | None, task_tests: dict) -> str | None:
+    if not gate or not gate.get("passed"):
+        return None
+    d = gate.get("detail", {})
+    if code == "G0":
+        return "No errors"
+    if code == "G1":
+        return "Scored 0.0"
+    if code == "G2":
+        n = len(d.get("rewards", []))
+        return f"1.0 on {n} of {n} runs"
+    if code == "G3":
+        guards = sum(t["kind"] == "guard" for t in task_tests.values())
+        return f"{d.get('fail_to_pass', 0)} feature, {guards} guard"
+    if code in ("G4", "G5"):
+        return str(d.get("caught", "")).replace(" of ", " of ") + " caught"
+    if code == "G6":
+        return f"{d.get('requirements', 0)} of {d.get('requirements', 0)} rules traced"
+    if code == "G7":
+        near = d.get("nearest")
+        return f"Distance {near['distance']:.2f}" if near else "New upstream; first task"
+    return "Passed"
+
+
+def task_row(task: Path, evidence: Path, heroes: set[str]) -> dict:
+    meta = tomllib.loads((task / "task.toml").read_text(encoding="utf-8"))
+    info, m = meta.get("task", {}), meta.get("metadata", {})
+    instruction = (task / "instruction.md").read_text(encoding="utf-8")
+    title = next((line[2:].strip() for line in instruction.splitlines() if line.startswith("# ")), task.name)
+    tests = test_tags(task)
+    reqs = requirements(instruction)
+    req = [["f" if any(r in t["requirements"] and t["kind"] == "feature" for t in tests.values()) else "g", text]
+           for r, text in reqs.items()]
+    issue = re.search(r"/issues/(\d+)", m.get("upstream_request", "") or "")
+    row = {"id": task.name, "hero": task.name in heroes, "title": title,
+           "issue": int(issue.group(1)) if issue else None, "part": title_case(m.get("surface")),
+           "kind": KINDS.get(m.get("change_kind"), title_case(m.get("change_kind"))),
+           "sum": info.get("description", ""), "req": req,
+           # one entry per rule, in the rules' order: every hidden test that names it
+           "tests": [sorted(n for n, t in tests.items() if r in t["requirements"]) for r in reqs],
+           "files": patch_files((task / "solution" / "solution.patch").read_text(encoding="utf-8"))}
+    report = read_json(evidence / task.name / "gates.json")
+    gates = {g["gate"].split()[0]: g for g in (report or {}).get("gates", [])}
+    marks = ["p" if gates.get(c, {}).get("passed") else "f" if c in gates and not gates[c].get("pending") else "w"
+             for c in CHECKS]
+    row["marks"] = marks
+    row["vals"] = [check_value(c, gates.get(c), tests) for c in CHECKS]
+    row["time"] = hhmm((report or {}).get("checked_at"))
+    if "f" in marks:
+        first = marks.index("f")
+        row.update(st="rejected", at=first, now=f"{CHECKS[first]} failed",
+                   why=f"Failed {gates[CHECKS[first]]['gate']}: {json.dumps(gates[CHECKS[first]]['detail'])[:160]}")
+    elif all(x == "p" for x in marks):
+        row.update(st="ready", at=len(CHECKS))
+    else:
+        first = marks.index("w")
+        row.update(st="checking", at=first,
+                   now=WAITING.get(CHECKS[first], "Not run yet") if CHECKS[first] in gates else "Not run yet")
+    g4, g5, g7 = gates.get("G4", {}).get("detail", {}), gates.get("G5", {}).get("detail", {}), gates.get("G7", {})
+    if "caught" in g4:
+        a, b = (int(x) for x in g4["caught"].split(" of "))
+        row["m"] = [a, b]
+    if "caught" in g5:
+        row["sab"] = int(g5["caught"].split(" of ")[0])
+    near = g7.get("detail", {}).get("nearest") if g7 else None
+    row["dist"] = near["distance"] if near else None
+    return row
+
+
+def runs_info(runs_dir: Path) -> tuple[list[dict], list[str]]:
+    """Every event of every run (oldest first) and the run names."""
+    events, names = [], []
+    for folder in sorted(p for p in runs_dir.glob("*") if (p / "events.jsonl").exists()):
+        names.append(folder.name)
+        for line in (folder / "events.jsonl").read_text(encoding="utf-8").splitlines():
+            try:
+                events.append(json.loads(line))
+            except ValueError:
+                continue
+    events.sort(key=lambda e: e.get("at", ""))
+    return events, names
+
+
+def feed(events: list[dict], task_ids: set[str], limit: int = 40) -> list[list]:
+    """The newest task events: a finished check run is "ready" when every check passed, "rejected"
+    when one failed, and "run" otherwise (a step done, or a check waiting)."""
+    out = []
+    for e in reversed(events):
+        if e.get("kind") not in ("pass", "fail", "wait", "done", "error") or e.get("task") not in task_ids:
+            continue
+        if e.get("stage") == "gates":
+            # "ready" only when all eight checks ran and passed; early runs had fewer checks
+            full = e["message"].count(" ok") + e["message"].count(" wait") + e["message"].count(" FAIL") >= 8
+            kind = ("ready" if e["kind"] == "pass" and full
+                    else "rejected" if "FAIL" in e["message"] else "run")
+        else:
+            kind = "rejected" if e["kind"] == "error" else "run"
+        message = e["message"]
+        if e.get("stage") == "gates" and "FAIL" not in message:  # older logs called a wait a failure
+            message = message.replace("failed a check", "passed every check so far")
+        out.append([hhmm(e["at"]), e["task"], kind, message])
+        if len(out) >= limit:
+            break
+    return out
+
+
+def stages(runs_dir: Path, events: list[dict]) -> list[list]:
+    import sqlite3
+
+    rows: dict[tuple[str, str], list[float]] = {}
+    for db in sorted(runs_dir.glob("*/ledger.sqlite")):
+        con = sqlite3.connect(db)
+        try:
+            for stage, model, calls, tin, tcache, tout, cost, secs in con.execute(
+                    "SELECT stage, model, COUNT(*), SUM(input_tokens), SUM(cache_read_tokens), SUM(output_tokens),"
+                    " SUM(cost_usd), SUM(seconds) FROM calls GROUP BY stage, model"):
+                r = rows.setdefault((stage, model), [0, 0, 0, 0, 0, 0])
+                for i, v in enumerate((calls, tin, tcache, tout, cost, secs)):
+                    r[i] += v or 0
+        finally:
+            con.close()
+    out = [[stage, model, int(r[0]), round((r[1] + r[2]) / 1e6, 3), round(r[2] / 1e6, 3), round(r[3] / 1e6, 3),
+            round(r[4], 2), round(r[5] / 60)] for (stage, model), r in rows.items()]
+    check_minutes = sum(e.get("data", {}).get("seconds", 0) or 0 for e in events
+                        if e.get("kind") in ("pass", "fail", "wait", "done") and e.get("stage") != "gates") / 60
+    out.append(["Docker check runs (G0 to G7)", "No model", 0, 0, 0, 0, 0, round(check_minutes)])
+    return out
+
+
+def build(tasks_dir: Path, evidence: Path, runs_dir: Path, seeds_dir: Path) -> dict:
+    s = settings()
+    repo = s["repo"]
+    heroes = set(s["targets"].get("hero_tasks", []))
+    tasks = [task_row(t, evidence, heroes) for t in sorted(tasks_dir.iterdir()) if (t / "task.toml").exists()]
+    events, names = runs_info(runs_dir) if runs_dir.exists() else ([], [])
+    candidates = []
+    cand_file = seeds_dir / "candidates.jsonl"
+    if cand_file.exists():
+        candidates = [json.loads(line) for line in cand_file.read_text(encoding="utf-8").splitlines() if line.strip()]
+    dropped: dict[str, int] = {}
+    for c in candidates:
+        if c["status"] == "dropped":
+            dropped[title_case(c["reason"])] = dropped.get(title_case(c["reason"]), 0) + 1
+    started, now = (hhmm(events[0]["at"]), hhmm(events[-1]["at"])) if events else ("--:--", "--:--")
+    models = s.get("models", {})
+    return {
+        "source": {"made_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "runs": names, "latest_run": names[-1] if names else None},
+        "run": {"repo": repo["url"].split("github.com/")[-1], "release": repo["tag"], "commit": repo["base_commit"][:7],
+                "started": started, "now": now, "elapsed": f"{len(names)} run logs", "budget": s["budget"]["usd_total"],
+                "target": s["targets"]["ready_tasks"][0], "ideas": sum(c["status"] == "candidate" for c in candidates),
+                "workers": s["gates"].get("reference_runs", 3), "dropped": sorted(dropped.items(), key=lambda x: -x[1])},
+        "tasks": tasks,
+        "feed": feed(events, {t["id"] for t in tasks}),
+        "stages": stages(runs_dir, events) if runs_dir.exists() else [],
+        "misses": [],
+        "broke": 0,
+        "models": [[models.get("generator", ""), "Specs, tests, reference patches, judges, almost-right versions",
+                    "Effort high for writing, medium for judges"],
+                   [models.get("solver", ""), "Independent solve for the fairness check", "Default effort"]],
+    }

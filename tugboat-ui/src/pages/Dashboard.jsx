@@ -44,7 +44,7 @@ function OwnData() {
 
 export default function Dashboard() {
   useTitle("Dashboard | Tugboat");
-  const { data: D, mode, play } = useRun();
+  const { data: D, mode, live, play, showSample, showLive } = useRun();
   const c = counts(D);
   const spend = total(D, 6);
   const now = latest(D);
@@ -57,7 +57,8 @@ export default function Dashboard() {
   ];
   const rejected = D.tasks.filter(t => t.st === "rejected").sort(byTime);
   const used = Math.min(100, (spend / D.run.budget) * 100);
-  const label = { sample: "Play the next 10 minutes", playing: "Playing the run…", played: "Played to " + now, own: "Showing your data" }[mode];
+  const label = { sample: "Play the next 10 minutes", playing: "Playing the run…", played: "Played to " + now, own: "Showing your data", live: "Show the sample run" }[mode];
+  const onButton = mode === "live" ? showSample : play;
 
   return (
     <section className="wrap page">
@@ -66,13 +67,20 @@ export default function Dashboard() {
           <p className="kicker">Dashboard</p>
           <h1>{plural(c.ready, "task")} ready, none fixed by hand</h1>
           <p className="sub">
-            {mode === "own" ? "Your run" : "Sample run"} on click {D.run.release} (commit {D.run.commit}), started at{" "}
+            {mode === "own" ? "Your run" : mode === "live" ? "Live run" : "Sample run"} on click {D.run.release} (commit {D.run.commit}), started at{" "}
             {D.run.started} with {D.run.workers} workers. Last update at {now}.
           </p>
         </div>
-        <button className="btn" type="button" aria-disabled={mode !== "sample"} onClick={play}>
-          {label}
-        </button>
+        <div className="cta-row">
+          <button className="btn" type="button" aria-disabled={mode !== "sample" && mode !== "live"} onClick={onButton}>
+            {label}
+          </button>
+          {live && mode !== "live" && (
+            <button className="btn alt" type="button" onClick={showLive}>
+              Back to live data
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="figs">

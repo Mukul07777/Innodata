@@ -257,7 +257,9 @@ def check(task: Path, jobs: Path, evidence: Path, runs: int, write: bool = False
     (evidence / "gates.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8", newline="\n")
     if ledger:
         ok = report["all_passed"]
+        failed = [g for g in gates if not g.passed and not g.pending]
         summary = ", ".join(f"{g.gate.split()[0]} {'ok' if g.passed else 'wait' if g.pending else 'FAIL'}" for g in gates)
-        ledger.event(name, "gates", "pass" if ok else "fail",
-                     f"{name} {'passed every check' if ok else 'failed a check'}: {summary}")
+        verdict = ("passed every check" if ok else "failed a check" if failed
+                   else "passed every check so far, waiting on " + ", ".join(g.gate for g in gates if g.pending))
+        ledger.event(name, "gates", "pass" if ok else "fail" if failed else "wait", f"{name} {verdict}: {summary}")
     return gates

@@ -7,7 +7,8 @@
     tugboat log                                      what the latest run did, step by step
     tugboat costs                                    tokens, dollars and minutes per stage
     tugboat harbor run -p <task> -a oracle           any Harbor command, run in the runner image
-    tugboat ui                                       start the web app
+    tugboat ui [--dev]                               the web app on the real run data
+    tugboat serve                                    only the run data, for the web app
 """
 
 from __future__ import annotations
@@ -194,9 +195,32 @@ def harbor(ctx: typer.Context) -> None:
     raise typer.Exit(subprocess.run(harbor_runner.command(ctx.args)).returncode)
 
 
+def app_running(port: int) -> bool:
+    import socket
+
+    for host in ("localhost", "127.0.0.1"):
+        try:
+            with socket.create_connection((host, port), timeout=0.5):
+                return True
+        except OSError:
+            continue
+    return False
+
+
 @app.command()
-def ui() -> None:
-    """Start the web app (tugboat-ui) on localhost."""
+def serve(port: int = typer.Option(8765, help="Port on 127.0.0.1")) -> None:
+    """Serve the run data (and the built web app) on this machine only."""
+    from tugboat.serve import serve as run_server
+
+    run_server(port, say=typer.echo)
+
+
+@app.command()
+def ui(
+    dev: bool = typer.Option(False, "--dev", help="Vite's dev server with live reload, plus the run data"),
+    port: int = typer.Option(8765, help="Port for the run data (and the app, without --dev)"),
+) -> None:
+    """Start the web app on Tugboat's real run data; it falls back to sample data when there is none."""
     npm = shutil.which("npm")
     if not npm:
         typer.echo("The web app needs Node.js 20 or later: https://nodejs.org")
@@ -204,7 +228,18 @@ def ui() -> None:
     web = ROOT / "tugboat-ui"
     if not (web / "node_modules").exists():
         subprocess.run([npm, "install"], cwd=web, check=True)
-    raise typer.Exit(subprocess.run([npm, "run", "dev"], cwd=web).returncode)
+    from tugboat.serve import serve as run_server, serve_in_background
+
+    if dev:
+        if app_running(5173):  # the app is already open (another run.bat, say): only serve its run data
+            typer.echo("The web app is already running at http://localhost:5173; serving its run data.")
+            run_server(port, say=typer.echo)
+            return
+        serve_in_background(port)
+        raise typer.Exit(subprocess.run([npm, "run", "dev"], cwd=web).returncode)
+    subprocess.run([npm, "run", "build"], cwd=web, check=True, capture_output=True)
+    typer.echo(f"Open http://127.0.0.1:{port}/ in a browser.")
+    run_server(port, say=typer.echo)
 
 
 @app.command()

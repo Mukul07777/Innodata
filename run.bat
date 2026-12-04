@@ -1,5 +1,5 @@
 @echo off
-rem Starts the Tugboat web app. Double-click this file, or run it from a terminal.
+rem Starts the Tugboat web app on Tugboat's real run data. Double-click this file, or run it from a terminal.
 rem It installs the packages when they are missing or out of date, then opens the app in your browser.
 
 setlocal
@@ -24,7 +24,15 @@ echo.
 echo Starting the app. It opens in your browser, usually at http://localhost:5173
 echo To stop it, close this window or press Ctrl+C.
 echo.
-call npm run dev
+where uv >nul 2>nul
+if errorlevel 1 (
+  echo uv is not installed, so the app shows its sample run. Install uv to see Tugboat's real runs.
+  call npm run dev
+) else (
+  rem The app reads Tugboat's real run log through a small local server started alongside it.
+  cd /d "%~dp0" || goto fail
+  call uv run python -m tugboat ui --dev
+)
 
 echo.
 echo The app has stopped. Press any key to close this window.

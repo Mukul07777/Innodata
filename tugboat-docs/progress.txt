@@ -30,10 +30,10 @@ CONTENTS
   PHASE        Phase A "Seaworthy": the spike is done; templates and checks are next
   HEALTH       On track
   DONE         Research · plan · web app · spike · skeleton · `tugboat gates` runs G0 to G5
-  PROGRESS     19 of 38 board items (50%) · milestones 3 of 14 · hero tasks 1 of 5 through G0-G3
-  NEXT 3       1. Add the API key to .env: seed triage, G6's solve and the spec writer start
-               2. Spec writer, builder and test writer: the first automatic task (M3)
-               3. Without a key: the web app reads the run log; judge mode
+  PROGRESS     20 of 38 board items (53%) · milestones 3 of 14 · hero tasks 1 of 5 through G0-G3
+  NEXT 3       1. Judge mode: one docker compose command that checks everything
+               2. Add the API key to .env: seed triage, G6's solve and the spec writer start
+               3. Spec writer, builder and test writer: the first automatic task (M3)
   TOP RISK     No API key yet (B3): it blocks the builder, the test writer and agent tests
   COUNTERS     ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0
 
@@ -45,10 +45,10 @@ work board, fill the check scoreboard, add a work log entry, and log every decis
 2. How much is done
 ====================================================================================================
 
-  Whole work board          ██████████░░░░░░░░░░   50%   19 of 38 items
+  Whole work board          ███████████░░░░░░░░░   53%   20 of 38 items
 
   Planning and research     ██████████░░░░░░░░░░   50%   2 of 4
-  Web app and story         █████████░░░░░░░░░░░   44%   4 of 9
+  Web app and story         ███████████░░░░░░░░░   56%   5 of 9
   Pipeline                  ███████████░░░░░░░░░   56%   5 of 9
   Checks G0 to G7           ████████████████░░░░   80%   8 of 10
   Agents and agent tests    ░░░░░░░░░░░░░░░░░░░░    0%   0 of 6
@@ -83,6 +83,8 @@ Done so far:
   - Packager: templates that turn a spec, a patch and tests into a full task; they rebuild hero task
     1 exactly.
   - Seed Miner: a saved snapshot of click's 74 open issues, sorted into 63 candidates.
+  - Web app on live data: the dashboard and every page read Tugboat's real run log, updating as it
+    grows.
 
 Still to do, the core of the entry:
 
@@ -92,8 +94,7 @@ Still to do, the core of the entry:
     waiting for the API key.
   - Agents (Navigator, 6 items): builder, blind test writer, independent solver and agent tests.
     They need an API key (B3).
-  - Web app and story (Bosun, 5 items): connect the app to a real run, judge mode, a tested README,
-    the deck and the demo video.
+  - Web app and story (Bosun, 4 items): judge mode, a tested README, the deck and the demo video.
   - Everyone (2 items): confirm the submission deadline and put a name on each role.
 
 Honest reading: one task is proven end to end by hand, and every check works except the two parts
@@ -221,7 +222,8 @@ Bosun (web app and story lead)
       when needed
   [x] New look: pixel-art harbor pictures (sunset hero, dusk band, night footer), serif headlines
       and cream pages, checked on desktop and on 360 px and 390 px phones
-  [ ] Connect the web app to the run log: a FastAPI service streaming events to the dashboard
+  [x] Connect the web app to the run log: `tugboat ui` serves live run data and streams new events
+      to the dashboard (standard-library server instead of FastAPI, D21)
   [ ] Judge mode: one docker compose command and a "Replay the demo run" button
   [ ] README quickstart tested on a clean machine
   [ ] Deck from the template, with screenshots of the web app
@@ -307,6 +309,23 @@ almost-right code caught · G5 broken old feature caught · G6 fairness · G7 ne
 ====================================================================================================
 
 One entry per finished task, newest first.
+
+
+Task: the web app reads the real run log (Bosun), done 4 December 2026
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  - Done: tugboat/export.py builds the web app's data from task folders, evidence files, run logs
+    and the seed snapshot. tugboat/serve.py serves it at /api/run, streams new run-log events at
+    /api/events and serves the built app. `tugboat ui` builds and serves everything on one address;
+    `tugboat ui --dev` (what run.bat now starts) adds Vite's live reload. The app loads live data
+    when the server answers, follows the event stream, and can switch to the sample run and back;
+    without the server it shows the sample run as before. Each task now carries its real per-check
+    states and values, so a waiting G6 shows as waiting while G7 shows as passed. 44 unit tests.
+  - Checked on screen: the dashboard, the task page, the checks page and the costs page all draw
+    from live data. Two bugs found and fixed: the rules table paired rule i with test i (real tasks
+    have several tests per rule), and early runs that predate G6 counted as "ready".
+  - Next: judge mode, one docker compose command that checks everything.
+  - Blockers: B3, the API key in .env.
 
 
 Task: the Seed Miner's first sort (Captain), done 4 December 2026
@@ -590,6 +609,13 @@ Template for the next entries:
 |     |       | cache; fingerprint distance weights    |                       |                   |
 |     |       | part 0.25, kind 0.25, touched          |                       |                   |
 |     |       | functions 0.3, outputs checked 0.2     |                       |                   |
++-----+-------+----------------------------------------+-----------------------+-------------------+
+| D21 | 4 Dec | The web app's data server is Python's  | No compiled           | The app needs     |
+|     |       | standard library (http.server with     | dependencies, so it   | writes or many    |
+|     |       | server-sent events), not FastAPI       | runs on locked-down   | users             |
+|     |       |                                        | Windows laptops too;  |                   |
+|     |       |                                        | it only listens on    |                   |
+|     |       |                                        | 127.0.0.1             |                   |
 +-----+-------+----------------------------------------+-----------------------+-------------------+
 
 

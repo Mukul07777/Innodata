@@ -24,6 +24,7 @@ export const WORD = { p: "passed", r: "running", f: "failed", w: "waiting" };
 
 /* One letter per check: p passed, r running, f failed, w waiting. */
 export function states(D, t) {
+  if (Array.isArray(t.marks)) return D.checks.map((c, i) => t.marks[i] || "w");
   return D.checks.map((c, i) =>
     t.st === "ready" ? "p" : t.st === "building" ? "w" : i < t.at ? "p" : i > t.at ? "w" : t.st === "rejected" ? "f" : "r"
   );
@@ -35,6 +36,7 @@ const featureCount = t => t.req.filter(r => r[0] === "f").length;
 export function values(t) {
   const f = featureCount(t);
   const n = t.req.length;
+  const real = Array.isArray(t.vals) ? t.vals : [];
   return [
     "No errors",
     "Scored 0.0",
@@ -44,7 +46,7 @@ export function values(t) {
     t.sab ? `${t.sab} of ${t.sab} caught` : "Passed",
     `${n} of ${n} rules traced`,
     t.dist ? `Distance ${Number(t.dist).toFixed(2)}` : "Passed"
-  ];
+  ].map((v, i) => real[i] || v);
 }
 
 export function cellText(D, t, i) {

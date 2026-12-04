@@ -16,7 +16,7 @@ Innodata AI Hackathon 2026, Track 1: Coding Task Factory.
 | `evidence/` | Proof for each task: check results, rewards, test counts |
 | `tugboat/` | The pipeline (Python): checks G0 to G7, the Cartographer, the Packager, the run log |
 | `Dockerfile` | The runner image: Python 3.12, harbor 0.25.0 and the Docker CLI |
-| `tugboat-ui/` | The web app (React). Double-click `run.bat` on Windows to start it |
+| `tugboat-ui/` | The web app (React). `tugboat ui` shows it on live run data; on Windows, double-click `run.bat` |
 | `tugboat-docs/` | Plan, research and progress notes |
 
 ## Check a task yourself
@@ -58,6 +58,12 @@ python -m tugboat.harbor run -p tasks/click-cf19179/no-color-env -a oracle -k 3 
 
 Results land in `jobs/`. Each trial's `verifier/` folder holds the reward, the pytest log and the
 outcome of every test.
+
+## See it in the web app
+
+`uv run python -m tugboat ui` builds the web app and serves it with Tugboat's real run data at
+http://127.0.0.1:8765/: tasks, every check's result, the run log as it grows, costs and the seed
+candidates. Without the data server, the app shows its built-in sample run instead.
 
 ## Map click first
 

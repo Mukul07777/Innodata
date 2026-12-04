@@ -1,6 +1,6 @@
 import { Component, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
-import { RunProvider } from "./run.jsx";
+import { RunProvider, useRun } from "./run.jsx";
 import PixelScene from "./PixelScene.jsx";
 import { PixelTug } from "./ui.jsx";
 import Home from "./pages/Home.jsx";
@@ -141,7 +141,7 @@ export default function App() {
               Fresh, proven coding tasks for AI agents, made from real feature requests. Built for the Innodata AI
               Hackathon 2026, Track 1: Coding Task Factory.
             </p>
-            <p>This version shows sample data. The plan, research and progress notes are in the tugboat-docs folder.</p>
+            <FootData />
           </div>
           <nav aria-label="Footer">
             <Link to="/">Home</Link>
@@ -154,5 +154,15 @@ export default function App() {
         </div>
       </footer>
     </RunProvider>
+  );
+}
+
+function FootData() {
+  const { mode } = useRun();
+  return (
+    <p>
+      {mode === "live" ? "Showing live data from Tugboat's run log." : "Showing sample data."} The plan, research and
+      progress notes are in the tugboat-docs folder.
+    </p>
   );
 }

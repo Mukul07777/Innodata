@@ -161,7 +161,11 @@ export function DataNote({ children }) {
   const { mode } = useRun();
   return (
     <p className="note">
-      {mode === "own" ? "Your data, kept in this page until you reload." : "Sample data."}
+      {mode === "own"
+        ? "Your data, kept in this page until you reload."
+        : mode === "live"
+          ? "Live data from Tugboat's run log and evidence files."
+          : "Sample data."}
       {children ? " " : ""}
       {children}
     </p>
