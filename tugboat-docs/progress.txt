@@ -30,10 +30,10 @@ CONTENTS
   PHASE        Phase A "Seaworthy": the spike is done; templates and checks are next
   HEALTH       On track
   DONE         Research · plan · web app · spike · skeleton · `tugboat gates` runs G0 to G5
-  PROGRESS     16 of 37 board items (43%) · milestones 2 of 14 · hero tasks 1 of 5 through G0-G3
-  NEXT 3       1. Cartographer: census, code map, per-test coverage
-               2. Add the API key to .env: G6's solve then runs, and the builder can start
-               3. Seed miner: snapshot of click's open feature requests
+  PROGRESS     17 of 37 board items (46%) · milestones 2 of 14 · hero tasks 1 of 5 through G0-G3
+  NEXT 3       1. Packager templates for task.toml, tests/ and solution/ (no model needed)
+               2. Seed miner: snapshot of click's open feature requests
+               3. Add the API key to .env: G6's solve runs, and the builder can start
   TOP RISK     No API key yet (B3): it blocks the builder, the test writer and agent tests
   COUNTERS     ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0
 
@@ -45,11 +45,11 @@ work board, fill the check scoreboard, add a work log entry, and log every decis
 2. How much is done
 ====================================================================================================
 
-  Whole work board          █████████░░░░░░░░░░░   43%   16 of 37 items
+  Whole work board          █████████░░░░░░░░░░░   46%   17 of 37 items
 
   Planning and research     ██████████░░░░░░░░░░   50%   2 of 4
   Web app and story         █████████░░░░░░░░░░░   44%   4 of 9
-  Pipeline                  █████░░░░░░░░░░░░░░░   25%   2 of 8
+  Pipeline                  ████████░░░░░░░░░░░░   38%   3 of 8
   Checks G0 to G7           ████████████████░░░░   80%   8 of 10
   Agents and agent tests    ░░░░░░░░░░░░░░░░░░░░    0%   0 of 6
 
@@ -78,11 +78,13 @@ Done so far:
   - Check G7: hero task 1's feature is confirmed absent from upstream main, and every task gets a
     fingerprint.
   - Check G6 without a model: every rule is tested, every test names its rule, and nothing leaks.
+  - Cartographer: click's census (every test passes), a map of its code and which functions each
+    test runs.
 
 Still to do, the core of the entry:
 
-  - Pipeline (Captain, 6 items): the cartographer next, then the seed miner, the spec writer, the
-    packager templates, `tugboat run` and `tugboat replay`.
+  - Pipeline (Captain, 5 items): the packager templates next, then the seed miner, the spec writer,
+    `tugboat run` and `tugboat replay`.
   - Checks (Engineer, 2 items): G6's independent solve and G4's model-written wrong versions, both
     waiting for the API key.
   - Agents (Navigator, 6 items): builder, blind test writer, independent solver and agent tests.
@@ -165,7 +167,8 @@ Captain (pipeline lead)
       ui`), tugboat.toml, unit tests
   [x] Run log: SQLite events, JSONL log, model-response cache for replay, resume, cost meter
       (`tugboat log`, `tugboat costs`)
-  [ ] Cartographer: census in the task image, code map, per-test coverage
+  [x] Cartographer: census in the task image, code map, per-test coverage (`tugboat chart`, 20
+      seconds)
   [ ] Seed Miner: issue snapshot, bug and exploit filter, capability miner, novelty pre-check
   [ ] Spec Writer and ambiguity critic, writing instruction.md and spec.json
   [ ] Packager templates for the five task parts
@@ -259,38 +262,38 @@ almost-right code caught · G5 broken old feature caught · G6 fairness · G7 ne
 6. Metrics
 ====================================================================================================
 
-+--------------------------+----------------------+-----------------------------+------------------+
-| Metric                   | Target               | Now                         | Measured by      |
-+==========================+======================+=============================+==================+
-| Ready tasks              | 20 to 30             | 0                           | Run log count    |
-+--------------------------+----------------------+-----------------------------+------------------+
-| Hero tasks green on G0   | 5 of 5               | 0 (no-color-env green on G0 | Check scoreboard |
-| to G7                    |                      | to G3)                      |                  |
-+--------------------------+----------------------+-----------------------------+------------------+
-| Empty-agent score (G1)   | 0.0 on every task    | 0.0 (1 task)                | Harbor nop jobs  |
-+--------------------------+----------------------+-----------------------------+------------------+
-| Reference score (G2)     | 1.0 on all three     | 1.0 on 3 of 3 (1 task)      | Harbor oracle    |
-|                          | runs                 |                             | jobs             |
-+--------------------------+----------------------+-----------------------------+------------------+
-| Almost-right code caught | At least 80% per     | 100% (1 task)               | mutation.json    |
-| (G4)                     | task                 |                             |                  |
-+--------------------------+----------------------+-----------------------------+------------------+
-| Broken old features      | 100%                 | 100% (1 task)               | sabotage.json    |
-| caught (G5)              |                      |                             |                  |
-+--------------------------+----------------------+-----------------------------+------------------+
-| Flaky tests              | 0                    | 0 (1 task)                  | Three oracle     |
-|                          |                      |                             | runs             |
-+--------------------------+----------------------+-----------------------------+------------------+
-| Manual fixes             | 0                    | 0                           | MANUAL_FIXES.md  |
-+--------------------------+----------------------+-----------------------------+------------------+
-| Acceptance rate          | At least 50% of      | -                           | Run-log funnel   |
-|                          | candidates           |                             |                  |
-+--------------------------+----------------------+-----------------------------+------------------+
-| Cost per ready task      | About $10 or less    | -                           | Run-log cost     |
-|                          |                      |                             | meter            |
-+--------------------------+----------------------+-----------------------------+------------------+
-| Minutes per ready task   | Measured on Day 3    | -                           | Run-log timings  |
-+--------------------------+----------------------+-----------------------------+------------------+
++-------------------------+--------------------+--------------------------------+------------------+
+| Metric                  | Target             | Now                            | Measured by      |
++=========================+====================+================================+==================+
+| Ready tasks             | 20 to 30           | 0                              | Run log count    |
++-------------------------+--------------------+--------------------------------+------------------+
+| Hero tasks green on G0  | 5 of 5             | 0 (no-color-env green on all   | Check scoreboard |
+| to G7                   |                    | but G6's solve)                |                  |
++-------------------------+--------------------+--------------------------------+------------------+
+| Empty-agent score (G1)  | 0.0 on every task  | 0.0 (1 task)                   | Harbor nop jobs  |
++-------------------------+--------------------+--------------------------------+------------------+
+| Reference score (G2)    | 1.0 on all three   | 1.0 on 3 of 3 (1 task)         | Harbor oracle    |
+|                         | runs               |                                | jobs             |
++-------------------------+--------------------+--------------------------------+------------------+
+| Almost-right code       | At least 80% per   | 100% (1 task)                  | mutation.json    |
+| caught (G4)             | task               |                                |                  |
++-------------------------+--------------------+--------------------------------+------------------+
+| Broken old features     | 100%               | 100% (1 task)                  | sabotage.json    |
+| caught (G5)             |                    |                                |                  |
++-------------------------+--------------------+--------------------------------+------------------+
+| Flaky tests             | 0                  | 0 (1 task)                     | Three oracle     |
+|                         |                    |                                | runs             |
++-------------------------+--------------------+--------------------------------+------------------+
+| Manual fixes            | 0                  | 0                              | MANUAL_FIXES.md  |
++-------------------------+--------------------+--------------------------------+------------------+
+| Acceptance rate         | At least 50% of    | -                              | Run-log funnel   |
+|                         | candidates         |                                |                  |
++-------------------------+--------------------+--------------------------------+------------------+
+| Cost per ready task     | About $10 or less  | -                              | Run-log cost     |
+|                         |                    |                                | meter            |
++-------------------------+--------------------+--------------------------------+------------------+
+| Minutes per ready task  | Measured on Day 3  | -                              | Run-log timings  |
++-------------------------+--------------------+--------------------------------+------------------+
 
 
 ====================================================================================================
@@ -298,6 +301,23 @@ almost-right code caught · G5 broken old feature caught · G6 fairness · G7 ne
 ====================================================================================================
 
 One entry per finished task, newest first.
+
+
+Task: the Cartographer (Captain), done 4 December 2026
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  - Done: tugboat/chart/. `tugboat chart` builds the task image from the new Dockerfile template
+    (tugboat/dock/templates/, values pinned in tugboat.toml), runs click's full suite inside it with
+    networking off, and writes evidence/click-cf19179/chart/: census.json, code_map.json and
+    coverage.json. A pytest plugin built on sys.monitoring records which click functions every test
+    runs and which lines any test runs. 35 unit tests, one of which proves the template renders the
+    hand-built task's Dockerfile byte for byte.
+  - Numbers: census 2,459 tests: 2,434 passed, 24 skipped, 1 expected failure, 0 failed (31,000
+    stress tests left out, as click's own config does). Code map: 17 modules, 571 functions, 81
+    classes, 70 exported names, 30 extension points. The tests run 86% of click's statement lines;
+    78 functions never run (Windows-only code among them).
+  - Next: the packager templates for the other four parts, then the seed miner.
+  - Blockers: B3, the API key in .env.
 
 
 Task: check G6 fairness, the parts without a model (Engineer), done 4 December 2026

@@ -13,7 +13,7 @@ Innodata AI Hackathon 2026, Track 1: Coding Task Factory.
 | --- | --- |
 | `tasks/click-cf19179/` | Finished Harbor tasks, built on click 8.5.1 (commit cf19179) |
 | `evidence/` | Proof for each task: check results, rewards, test counts |
-| `tugboat/` | The pipeline (Python): checks G0 to G5, the run log, the Harbor runner |
+| `tugboat/` | The pipeline (Python): checks G0 to G7, the Cartographer, the run log, the Harbor runner |
 | `Dockerfile` | The runner image: Python 3.12, harbor 0.25.0 and the Docker CLI |
 | `tugboat-ui/` | The web app (React). Double-click `run.bat` on Windows to start it |
 | `tugboat-docs/` | Plan, research and progress notes |
@@ -57,6 +57,12 @@ python -m tugboat.harbor run -p tasks/click-cf19179/no-color-env -a oracle -k 3 
 
 Results land in `jobs/`. Each trial's `verifier/` folder holds the reward, the pytest log and the
 outcome of every test.
+
+## Map click first
+
+`uv run python -m tugboat chart` builds the task image at the base commit, runs click's full test
+suite inside it with networking off, and writes `evidence/click-cf19179/chart/`: the census (every
+test passes), a map of click's code and, for every function, the tests that run it.
 
 ## How a task is checked
 

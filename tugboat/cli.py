@@ -1,6 +1,7 @@
 """The tugboat command.
 
     tugboat gates tasks/click-cf19179/no-color-env    check one task: G0 to G7, evidence written
+    tugboat chart                                    census, code map and coverage at the base commit
     tugboat log                                      what the latest run did, step by step
     tugboat costs                                    tokens, dollars and minutes per stage
     tugboat harbor run -p <task> -a oracle           any Harbor command, run in the runner image
@@ -69,6 +70,26 @@ def gates(
     typer.echo(f"{task.name}: {verdict}. "
                f"Evidence: {(evidence / 'gates.json').relative_to(ROOT).as_posix()}. Run log: runs/{run_name}")
     raise typer.Exit(0 if ok else 2 if not failed else 1)
+
+
+@app.command()
+def chart(run: str = typer.Option(None, help="Run log to record in (default: a new run)")) -> None:
+    """Map the repository at the base commit: census, code map and per-test coverage."""
+    from tugboat.chart import chart as make_chart
+
+    out = path("evidence") / "chart"
+    with open_run(run) as ledger:
+        s = make_chart(out, path("jobs"), say=typer.echo, ledger=ledger)
+    c = s["census"]
+    o = c["outcomes"]
+    typer.echo(f"{settings()['repo']['name']} {c['tag']} ({c['base_commit'][:7]}): {c['selected']} tests, "
+               f"{o.get('passed', 0)} passed, {o.get('skipped', 0)} skipped, {o.get('xfailed', 0)} expected to fail, "
+               f"{len(c['failures'])} failed; {c['deselected']} stress tests left out.")
+    typer.echo(f"Code map: {s['modules']} modules, {s['functions']} functions, {s['classes']} classes, "
+               f"{s['exported']} exported names, {s['extension_points']} extension points.")
+    typer.echo(f"Coverage: the tests run {s['statement_share']:.0%} of statement lines; "
+               f"{s['functions_never_run']} functions never run. Files: {out.relative_to(ROOT).as_posix()}/")
+    raise typer.Exit(0 if c["every_test_passes"] else 1)
 
 
 @app.command()
