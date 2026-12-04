@@ -30,10 +30,10 @@ CONTENTS
   PHASE        Phase A "Seaworthy": the spike is done; templates and checks are next
   HEALTH       On track
   DONE         Research · plan · web app · spike · skeleton · `tugboat gates` runs G0 to G5
-  PROGRESS     13 of 35 board items (37%) · milestones 2 of 14 · hero tasks 1 of 5 through G0-G3
-  NEXT 3       1. Run log: SQLite events, JSONL log, model-response cache
-               2. G7 newness check (needs no model)
-               3. Get an API key for the builder, the test writer and G6 (B3)
+  PROGRESS     14 of 35 board items (40%) · milestones 2 of 14 · hero tasks 1 of 5 through G0-G3
+  NEXT 3       1. G7 newness check (needs no model)
+               2. Cartographer: census, code map, per-test coverage
+               3. Add the API key to .env for the builder, the test writer and G6 (B3)
   TOP RISK     No API key yet (B3): it blocks the builder, the test writer and agent tests
   COUNTERS     ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0
 
@@ -45,11 +45,11 @@ work board, fill the check scoreboard, add a work log entry, and log every decis
 2. How much is done
 ====================================================================================================
 
-  Whole work board          ███████░░░░░░░░░░░░░   37%   13 of 35 items
+  Whole work board          ████████░░░░░░░░░░░░   40%   14 of 35 items
 
   Planning and research     ██████████░░░░░░░░░░   50%   2 of 4
   Web app and story         █████████░░░░░░░░░░░   44%   4 of 9
-  Pipeline                  ██░░░░░░░░░░░░░░░░░░   12%   1 of 8
+  Pipeline                  █████░░░░░░░░░░░░░░░   25%   2 of 8
   Checks G0 to G7           ███████████████░░░░░   75%   6 of 8
   Agents and agent tests    ░░░░░░░░░░░░░░░░░░░░    0%   0 of 6
 
@@ -73,11 +73,13 @@ Done so far:
   - Repo skeleton: the `tugboat` command, with `tugboat gates <task>` running G0 to G5 in one go.
   - Checks G4 and G5: every almost-right version of hero task 1 and every break of nearby old code
     is caught.
+  - Run log: every step, check, model call and dollar is recorded, ready for resume and key-free
+    replay.
 
 Still to do, the core of the entry:
 
-  - Pipeline (Captain, 7 items): the run log next, then the cartographer, the seed miner, the spec
-    writer, the packager templates and `tugboat run`.
+  - Pipeline (Captain, 6 items): the cartographer next, then the seed miner, the spec writer, the
+    packager templates, `tugboat run` and `tugboat replay`.
   - Checks (Engineer, 3 items): G6 fairness and G7 newness, plus model-written wrong versions for
     G4.
   - Agents (Navigator, 6 items): builder, blind test writer, independent solver and agent tests.
@@ -157,7 +159,8 @@ Captain (pipeline lead)
 
   [x] Repo skeleton: pyproject.toml, uv.lock, Typer CLI (`tugboat gates`, `tugboat harbor`, `tugboat
       ui`), tugboat.toml, unit tests
-  [ ] Run log: SQLite events, JSONL log, model-response cache for replay
+  [x] Run log: SQLite events, JSONL log, model-response cache for replay, resume, cost meter
+      (`tugboat log`, `tugboat costs`)
   [ ] Cartographer: census in the task image, code map, per-test coverage
   [ ] Seed Miner: issue snapshot, bug and exploit filter, capability miner, novelty pre-check
   [ ] Spec Writer and ambiguity critic, writing instruction.md and spec.json
@@ -289,6 +292,21 @@ almost-right code caught · G5 broken old feature caught · G6 fairness · G7 ne
 One entry per finished task, newest first.
 
 
+Task: run log (Captain), done 4 December 2026
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  - Done: tugboat/ledger.py. Each run gets runs/<run>/ledger.sqlite and events.jsonl: every event,
+    every step with its time and result (so a rerun skips finished steps), and every model call with
+    tokens and dollars. Model calls go through a cache keyed by the exact request, and replay mode
+    answers only from a recorded run, so a run rebuilds without API keys. `tugboat gates` now
+    records each check; `tugboat log` and `tugboat costs` read a run back. .env (never committed)
+    holds ANTHROPIC_API_KEY, still empty. 21 unit tests.
+  - Numbers: ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0. One full G0 to G5
+    run takes 5 minutes: G2's three reference runs 2.4, G1 1.2, G4 and G5 1.1.
+  - Next: G7 newness check, then the cartographer (census and code map).
+  - Blockers: B3, the API key, to be added to .env.
+
+
 Task: checks G4 and G5 (Engineer), done 4 December 2026
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -368,98 +386,107 @@ Template for the next entries:
 8. Decisions log
 ====================================================================================================
 
-+-----+-------+--------------------------------------+-------------------------+-------------------+
-| #   | Date  | Decision                             | Why                     | Revisit if        |
-+=====+=======+======================================+=========================+===================+
-| D1  | 4 Dec | Track 1: Coding Task Factory         | Half the score is       | Never             |
-|     |       |                                      | working implementation  |                   |
-|     |       |                                      | plus accuracy and       |                   |
-|     |       |                                      | validation, which Track |                   |
-|     |       |                                      | 1 proves with checks    |                   |
-|     |       |                                      | anyone can re-run       |                   |
-+-----+-------+--------------------------------------+-------------------------+-------------------+
-| D2  | 4 Dec | Repository: pallets/click            | BSD-3-Clause, pure      | The Day-1 census  |
-|     |       |                                      | Python, 575 fast test   | fails             |
-|     |       |                                      | functions, many open    |                   |
-|     |       |                                      | feature requests        |                   |
-+-----+-------+--------------------------------------+-------------------------+-------------------+
-| D3  | 4 Dec | Base: click 8.5.1, commit cf19179    | A real release; the     | Organisers name a |
-|     |       |                                      | guide forbids modified  | base              |
-|     |       |                                      | repos                   |                   |
-+-----+-------+--------------------------------------+-------------------------+-------------------+
-| D4  | 4 Dec | Forward features from real open      | The guide says features | Never             |
-|     |       | issues only                          | must not exist          |                   |
-|     |       |                                      | upstream, and new       |                   |
-|     |       |                                      | features cannot be      |                   |
-|     |       |                                      | recalled from training  |                   |
-|     |       |                                      | data                    |                   |
-+-----+-------+--------------------------------------+-------------------------+-------------------+
-| D5  | 4 Dec | harbor==0.25.0                       | The only stable 0.25.x; | Organisers name   |
-|     |       |                                      | the guide requires      | another version   |
-|     |       |                                      | 0.25.x                  |                   |
-+-----+-------+--------------------------------------+-------------------------+-------------------+
-| D6  | 4 Dec | Name: Tugboat                        | Short, friendly, and it | Never             |
-|     |       |                                      | fits the harbor names   |                   |
-+-----+-------+--------------------------------------+-------------------------+-------------------+
-| D7  | 4 Dec | claude-opus-5-5 generates;           | The strongest model     | Event credits     |
-|     |       | claude-sonnet-5-5 solves             | builds; a different     | favour other      |
-|     |       | independently                        | model keeps check G6    | models            |
-|     |       |                                      | independent             |                   |
-+-----+-------+--------------------------------------+-------------------------+-------------------+
-| D8  | 4 Dec | Checks G0 to G7 decide docking;      | Validity must be        | Never             |
-|     |       | agent tests only measure difficulty  | proven, not voted       |                   |
-+-----+-------+--------------------------------------+-------------------------+-------------------+
-| D9  | 4 Dec | Web app: React with JavaScript       | The team wants a UI     | Test users get    |
-|     |       | (Vite, React Router), light theme,   | anyone can understand;  | lost              |
-|     |       | multi-page (hero, dashboard, tasks,  | judges reach the proof  |                   |
-|     |       | checks, agent tests, costs, how it   | in two clicks           |                   |
-|     |       | works), plain words                  |                         |                   |
-+-----+-------+--------------------------------------+-------------------------+-------------------+
-| D10 | 4 Dec | Planning files as .txt in            | The team asked for      | Never             |
-|     |       | tugboat-docs/                        | plain-text files in the |                   |
-|     |       |                                      | workspace               |                   |
-+-----+-------+--------------------------------------+-------------------------+-------------------+
-| D11 | 4 Dec | Push to GitHub (Mukul07777/Innodata) | One shared history the  | The team moves to |
-|     |       | after every task; commits by Mukul   | whole team can follow   | another repo      |
-|     |       | only                                 |                         |                   |
-+-----+-------+--------------------------------------+-------------------------+-------------------+
-| D12 | 4 Dec | Look: pixel-art harbor pictures      | Memorable at a glance,  | Test users find   |
-|     |       | drawn by code, Newsreader serif      | and the tug and buoys   | it hard to read   |
-|     |       | headlines, cream pages               | show how the checks     |                   |
-|     |       |                                      | work; drawn by code, so |                   |
-|     |       |                                      | no image files to       |                   |
-|     |       |                                      | license                 |                   |
-+-----+-------+--------------------------------------+-------------------------+-------------------+
-| D13 | 4 Dec | Harbor runs in a runner image        | Windows Smart App       | Harbor ships      |
-|     |       | (Python 3.12, harbor 0.25.0, Docker  | Control blocks Harbor's | signed Windows    |
-|     |       | CLI) on every platform               | native libraries; one   | builds            |
-|     |       |                                      | way to run for the team |                   |
-|     |       |                                      | and the judges          |                   |
-+-----+-------+--------------------------------------+-------------------------+-------------------+
-| D14 | 4 Dec | Separate verifier: a collect hook    | `harbor lint` passes,   | A task needs      |
-|     |       | saves the agent's diff against the   | and nothing the agent   | state outside the |
-|     |       | base commit, and the tests run on a  | leaves behind can touch | repository        |
-|     |       | fresh container with that diff       | the tests               |                   |
-|     |       | applied                              |                         |                   |
-+-----+-------+--------------------------------------+-------------------------+-------------------+
-| D15 | 4 Dec | Task image:                          | Same image on every     | Click's lock file |
-|     |       | python:3.12-slim-bookworm pinned by  | rebuild; pytest from    | changes the       |
-|     |       | digest, pytest 9.0.2, git and less   | click's lock file; less | pytest pin        |
-|     |       |                                      | for click's pager tests |                   |
-+-----+-------+--------------------------------------+-------------------------+-------------------+
-| D16 | 4 Dec | Work in task order, not by the       | The team asked to       | Never             |
-|     |       | calendar                             | follow tasks, not days  |                   |
-+-----+-------+--------------------------------------+-------------------------+-------------------+
-| D17 | 4 Dec | G4 and G5 use a standard-library     | No native code, so it   | Mutants need      |
-|     |       | mutator (line operators, checked     | runs inside every task  | formatting-aware  |
-|     |       | with ast) instead of libcst          | image with networking   | rewrites          |
-|     |       |                                      | off                     |                   |
-+-----+-------+--------------------------------------+-------------------------+-------------------+
-| D18 | 4 Dec | G5 only sabotages code that the test | Matches "built from the | Tracing slows big |
-|     |       | suite runs, traced with              | coverage map"; every    | suites            |
-|     |       | sys.monitoring; a survivor gets a    | survivor so far was a   |                   |
-|     |       | guard test                           | real gap                |                   |
-+-----+-------+--------------------------------------+-------------------------+-------------------+
++-----+-------+--------------------------------------+------------------------+--------------------+
+| #   | Date  | Decision                             | Why                    | Revisit if         |
++=====+=======+======================================+========================+====================+
+| D1  | 4 Dec | Track 1: Coding Task Factory         | Half the score is      | Never              |
+|     |       |                                      | working implementation |                    |
+|     |       |                                      | plus accuracy and      |                    |
+|     |       |                                      | validation, which      |                    |
+|     |       |                                      | Track 1 proves with    |                    |
+|     |       |                                      | checks anyone can      |                    |
+|     |       |                                      | re-run                 |                    |
++-----+-------+--------------------------------------+------------------------+--------------------+
+| D2  | 4 Dec | Repository: pallets/click            | BSD-3-Clause, pure     | The Day-1 census   |
+|     |       |                                      | Python, 575 fast test  | fails              |
+|     |       |                                      | functions, many open   |                    |
+|     |       |                                      | feature requests       |                    |
++-----+-------+--------------------------------------+------------------------+--------------------+
+| D3  | 4 Dec | Base: click 8.5.1, commit cf19179    | A real release; the    | Organisers name a  |
+|     |       |                                      | guide forbids modified | base               |
+|     |       |                                      | repos                  |                    |
++-----+-------+--------------------------------------+------------------------+--------------------+
+| D4  | 4 Dec | Forward features from real open      | The guide says         | Never              |
+|     |       | issues only                          | features must not      |                    |
+|     |       |                                      | exist upstream, and    |                    |
+|     |       |                                      | new features cannot be |                    |
+|     |       |                                      | recalled from training |                    |
+|     |       |                                      | data                   |                    |
++-----+-------+--------------------------------------+------------------------+--------------------+
+| D5  | 4 Dec | harbor==0.25.0                       | The only stable        | Organisers name    |
+|     |       |                                      | 0.25.x; the guide      | another version    |
+|     |       |                                      | requires 0.25.x        |                    |
++-----+-------+--------------------------------------+------------------------+--------------------+
+| D6  | 4 Dec | Name: Tugboat                        | Short, friendly, and   | Never              |
+|     |       |                                      | it fits the harbor     |                    |
+|     |       |                                      | names                  |                    |
++-----+-------+--------------------------------------+------------------------+--------------------+
+| D7  | 4 Dec | claude-opus-5-5 generates;           | The strongest model    | Event credits      |
+|     |       | claude-sonnet-5-5 solves             | builds; a different    | favour other       |
+|     |       | independently                        | model keeps check G6   | models             |
+|     |       |                                      | independent            |                    |
++-----+-------+--------------------------------------+------------------------+--------------------+
+| D8  | 4 Dec | Checks G0 to G7 decide docking;      | Validity must be       | Never              |
+|     |       | agent tests only measure difficulty  | proven, not voted      |                    |
++-----+-------+--------------------------------------+------------------------+--------------------+
+| D9  | 4 Dec | Web app: React with JavaScript       | The team wants a UI    | Test users get     |
+|     |       | (Vite, React Router), light theme,   | anyone can understand; | lost               |
+|     |       | multi-page (hero, dashboard, tasks,  | judges reach the proof |                    |
+|     |       | checks, agent tests, costs, how it   | in two clicks          |                    |
+|     |       | works), plain words                  |                        |                    |
++-----+-------+--------------------------------------+------------------------+--------------------+
+| D10 | 4 Dec | Planning files as .txt in            | The team asked for     | Never              |
+|     |       | tugboat-docs/                        | plain-text files in    |                    |
+|     |       |                                      | the workspace          |                    |
++-----+-------+--------------------------------------+------------------------+--------------------+
+| D11 | 4 Dec | Push to GitHub (Mukul07777/Innodata) | One shared history the | The team moves to  |
+|     |       | after every task; commits by Mukul   | whole team can follow  | another repo       |
+|     |       | only                                 |                        |                    |
++-----+-------+--------------------------------------+------------------------+--------------------+
+| D12 | 4 Dec | Look: pixel-art harbor pictures      | Memorable at a glance, | Test users find it |
+|     |       | drawn by code, Newsreader serif      | and the tug and buoys  | hard to read       |
+|     |       | headlines, cream pages               | show how the checks    |                    |
+|     |       |                                      | work; drawn by code,   |                    |
+|     |       |                                      | so no image files to   |                    |
+|     |       |                                      | license                |                    |
++-----+-------+--------------------------------------+------------------------+--------------------+
+| D13 | 4 Dec | Harbor runs in a runner image        | Windows Smart App      | Harbor ships       |
+|     |       | (Python 3.12, harbor 0.25.0, Docker  | Control blocks         | signed Windows     |
+|     |       | CLI) on every platform               | Harbor's native        | builds             |
+|     |       |                                      | libraries; one way to  |                    |
+|     |       |                                      | run for the team and   |                    |
+|     |       |                                      | the judges             |                    |
++-----+-------+--------------------------------------+------------------------+--------------------+
+| D14 | 4 Dec | Separate verifier: a collect hook    | `harbor lint` passes,  | A task needs state |
+|     |       | saves the agent's diff against the   | and nothing the agent  | outside the        |
+|     |       | base commit, and the tests run on a  | leaves behind can      | repository         |
+|     |       | fresh container with that diff       | touch the tests        |                    |
+|     |       | applied                              |                        |                    |
++-----+-------+--------------------------------------+------------------------+--------------------+
+| D15 | 4 Dec | Task image:                          | Same image on every    | Click's lock file  |
+|     |       | python:3.12-slim-bookworm pinned by  | rebuild; pytest from   | changes the pytest |
+|     |       | digest, pytest 9.0.2, git and less   | click's lock file;     | pin                |
+|     |       |                                      | less for click's pager |                    |
+|     |       |                                      | tests                  |                    |
++-----+-------+--------------------------------------+------------------------+--------------------+
+| D16 | 4 Dec | Work in task order, not by the       | The team asked to      | Never              |
+|     |       | calendar                             | follow tasks, not days |                    |
++-----+-------+--------------------------------------+------------------------+--------------------+
+| D17 | 4 Dec | G4 and G5 use a standard-library     | No native code, so it  | Mutants need       |
+|     |       | mutator (line operators, checked     | runs inside every task | formatting-aware   |
+|     |       | with ast) instead of libcst          | image with networking  | rewrites           |
+|     |       |                                      | off                    |                    |
++-----+-------+--------------------------------------+------------------------+--------------------+
+| D18 | 4 Dec | G5 only sabotages code that the test | Matches "built from    | Tracing slows big  |
+|     |       | suite runs, traced with              | the coverage map";     | suites             |
+|     |       | sys.monitoring; a survivor gets a    | every survivor so far  |                    |
+|     |       | guard test                           | was a real gap         |                    |
++-----+-------+--------------------------------------+------------------------+--------------------+
+| D19 | 4 Dec | Secrets live in .env (never          | Keys never reach git;  | Judges need the    |
+|     |       | committed; .env.example is); run     | every gates run is     | replay log: export |
+|     |       | logs in runs/ stay local until the   | recorded               | it then            |
+|     |       | final run is exported to evidence/   |                        |                    |
++-----+-------+--------------------------------------+------------------------+--------------------+
 
 
 ====================================================================================================

@@ -61,6 +61,9 @@ def run(args: list[str], **kw) -> subprocess.CompletedProcess:
 
 
 def main() -> int:
+    from tugboat.config import load_env
+
+    load_env()  # so ANTHROPIC_API_KEY from .env reaches Harbor's agents
     ensure_image()
     return subprocess.run(command(sys.argv[1:])).returncode
 

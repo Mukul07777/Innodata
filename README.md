@@ -13,7 +13,7 @@ Innodata AI Hackathon 2026, Track 1: Coding Task Factory.
 | --- | --- |
 | `tasks/click-cf19179/` | Finished Harbor tasks, built on click 8.5.1 (commit cf19179) |
 | `evidence/` | Proof for each task: check results, rewards, test counts |
-| `tugboat/` | The pipeline (Python). Today: the Harbor runner and check G3 |
+| `tugboat/` | The pipeline (Python): checks G0 to G5, the run log, the Harbor runner |
 | `Dockerfile` | The runner image: Python 3.12, harbor 0.25.0 and the Docker CLI |
 | `tugboat-ui/` | The web app (React). Double-click `run.bat` on Windows to start it |
 | `tugboat-docs/` | Plan, research and progress notes |
@@ -30,8 +30,16 @@ uv run python -m tugboat gates tasks/click-cf19179/no-color-env    # G0 to G5, a
 ```
 
 `tugboat gates` runs every check, prints one line per check and writes the evidence to
-`evidence/click-cf19179/<task>/`: gates.json, mutation.json and sabotage.json. On Windows, if Smart App Control blocks uv's own
-Python, point uv at the python.org one: `uv sync --python <path to python.exe>`.
+`evidence/click-cf19179/<task>/`: gates.json, mutation.json and sabotage.json. On Windows, if
+Smart App Control blocks uv's own Python, point uv at the python.org one:
+`uv sync --python <path to python.exe>`.
+
+Every `tugboat gates` run is recorded in a run log under `runs/`. `tugboat log` shows what the
+latest run did, step by step; `tugboat costs` shows model calls, tokens and dollars per stage, and
+minutes per check.
+
+API keys go in `.env` at the top of the repository (copy `.env.example`); it is never committed.
+The checks above need no key; the stages that call a model do.
 
 The same checks, one Harbor command at a time:
 

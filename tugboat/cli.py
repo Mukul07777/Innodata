@@ -1,6 +1,8 @@
 """The tugboat command.
 
     tugboat gates tasks/click-cf19179/no-color-env    check one task: G0 to G5, evidence written
+    tugboat log                                      what the latest run did, step by step
+    tugboat costs                                    tokens, dollars and minutes per stage
     tugboat harbor run -p <task> -a oracle           any Harbor command, run in the runner image
     tugboat ui                                       start the web app
 """
@@ -15,13 +17,24 @@ from pathlib import Path
 import typer
 
 from tugboat import __version__, harbor as harbor_runner
-from tugboat.config import ROOT, path, settings
+from tugboat.config import ROOT, load_env, path, settings
+from tugboat.ledger import Ledger
 
 app = typer.Typer(
     help="Tugboat turns real feature requests into proven coding tasks for AI agents.",
     no_args_is_help=True,
     add_completion=False,
 )
+
+
+@app.callback()
+def startup() -> None:
+    load_env()  # secrets such as ANTHROPIC_API_KEY come from .env at the top of the repository
+
+
+def open_run(run: str | None) -> Ledger:
+    """A run log to write to: the named run (resumed if it exists) or a new one."""
+    return Ledger.create(path("runs"), run, prices=settings().get("prices"), settings=settings())
 
 
 @app.command()
@@ -31,8 +44,9 @@ def gates(
     write_lists: bool = typer.Option(False, "--write-lists", help="Re-sort the tests and rewrite both lists first"),
     mutation: bool = typer.Option(True, "--mutation/--no-mutation", help="Run G4 and G5 too"),
     shards: int = typer.Option(4, help="Containers that run G4 and G5 side by side"),
+    run: str = typer.Option(None, help="Run log to record in (default: a new run)"),
 ) -> None:
-    """Check one task with G0 to G5 and write its evidence."""
+    """Check one task with G0 to G5, write its evidence and record every step in the run log."""
     from tugboat.gates.checks import check
 
     task = task.resolve()
@@ -40,14 +54,51 @@ def gates(
         raise typer.BadParameter(f"{task} has no task.toml")
     runs = runs or settings()["gates"]["reference_runs"]
     evidence = path("evidence") / task.name
-    results = check(task, path("jobs"), evidence, runs, write=write_lists, say=typer.echo,
-                    mutation=mutation, shards=shards)
+    with open_run(run) as ledger:
+        results = check(task, path("jobs"), evidence, runs, write=write_lists, say=typer.echo,
+                        mutation=mutation, shards=shards, ledger=ledger)
+        run_name = ledger.run
     for g in results:
         typer.echo(f"  {'ok  ' if g.passed else 'FAIL'}  {g.gate}  {short(g.detail)}")
     ok = all(g.passed for g in results)
     typer.echo(f"{task.name}: {'all checks passed' if ok else 'checks failed'}. "
-               f"Evidence: {(evidence / 'gates.json').relative_to(ROOT).as_posix()}")
+               f"Evidence: {(evidence / 'gates.json').relative_to(ROOT).as_posix()}. Run log: runs/{run_name}")
     raise typer.Exit(0 if ok else 1)
+
+
+@app.command()
+def log(
+    run: str = typer.Argument(None, help="Run name (default: the latest run)"),
+    task: str = typer.Option(None, help="Only this task"),
+    last: int = typer.Option(0, help="Only the last N events"),
+) -> None:
+    """Show what a run did, step by step."""
+    folder = Ledger.find(path("runs"), run)
+    with Ledger(folder, folder.name) as led:
+        for e in led.events(task=task, last=last or None):
+            typer.echo(f"{e['at'][11:]}  {e['kind']:<6} {e['message']}")
+
+
+@app.command()
+def costs(run: str = typer.Argument(None, help="Run name (default: the latest run)")) -> None:
+    """Show model calls, tokens and dollars per stage, and minutes per check."""
+    folder = Ledger.find(path("runs"), run)
+    with Ledger(folder, folder.name) as led:
+        rows = led.costs()
+        if rows:
+            typer.echo(f"{'stage':<28}{'model':<22}{'calls':>6}{'tokens in':>12}{'out':>10}{'dollars':>10}")
+            for r in rows:
+                tokens_in = (r["input_tokens"] or 0) + (r["cache_read_tokens"] or 0) + (r["cache_write_tokens"] or 0)
+                typer.echo(f"{r['stage']:<28}{r['model']:<22}{r['calls']:>6}{tokens_in:>12,}"
+                           f"{r['output_tokens'] or 0:>10,}{r['cost_usd'] or 0:>10.2f}")
+            typer.echo(f"{'total':<56}{sum(r['cost_usd'] or 0 for r in rows):>32.2f}")
+        else:
+            typer.echo("No model calls in this run.")
+        steps = led.step_times()
+        if steps:
+            typer.echo("\nMinutes per step:")
+            for s in steps:
+                typer.echo(f"  {s['task']:<24}{s['stage']:<18}{s['status']:<8}{(s['seconds'] or 0) / 60:>6.1f}")
 
 
 def short(detail: dict) -> str:

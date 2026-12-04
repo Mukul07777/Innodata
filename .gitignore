@@ -4,6 +4,7 @@ dist/
 # secrets and local settings
 .env
 .env.*
+!.env.example
 # logs and system files
 *.log
 .DS_Store
@@ -18,3 +19,6 @@ __pycache__/
 *.pyc
 .pytest_cache/
 *.egg-info/
+
+# Run logs (the final run's log is exported to evidence/)
+runs/

@@ -14,6 +14,7 @@ import json
 import shutil
 import subprocess
 import time
+from contextlib import nullcontext
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -166,50 +167,76 @@ def write_lists(task: Path, base: Trial, after: Trial) -> dict:
 
 
 def check(task: Path, jobs: Path, evidence: Path, runs: int, write: bool = False, say=print,
-          mutation: bool = True, shards: int = 4) -> list[Gate]:
+          mutation: bool = True, shards: int = 4, ledger=None) -> list[Gate]:
+    """Run the checks and write the evidence. With a ledger, every check is a timed step in the run log."""
     stamp = time.strftime("%Y%m%d-%H%M%S")
+    name = task.name
+
+    def step(stage: str):
+        return ledger.step(name, stage) if ledger else nullcontext({})
+
+    def record(box: dict, gate: Gate) -> Gate:
+        box["result"] = asdict(gate)
+        box["kind"] = "pass" if gate.passed else "fail"
+        box["message"] = f"{name}: {gate.gate} {'passed' if gate.passed else 'failed'}"
+        return gate
+
     f2p, p2p = load_lists(task)
     if write or not f2p:
         say("Sorting tests from one empty-agent run and one reference run ...")
-        base = run_agent(task, "nop", 1, jobs, f"{task.name}-{stamp}-sort-nop")[0]
-        after = run_agent(task, "oracle", 1, jobs, f"{task.name}-{stamp}-sort-oracle")[0]
-        m = write_lists(task, base, after)
+        with step("sort tests") as box:
+            base = run_agent(task, "nop", 1, jobs, f"{name}-{stamp}-sort-nop")[0]
+            after = run_agent(task, "oracle", 1, jobs, f"{name}-{stamp}-sort-oracle")[0]
+            m = write_lists(task, base, after)
+            box["result"] = {"fail_to_pass": len(m["fail_to_pass"]), "pass_to_pass": len(m["pass_to_pass"])}
         say(f"  wrote {len(m['fail_to_pass'])} fail_to_pass and {len(m['pass_to_pass'])} pass_to_pass tests")
         f2p, p2p = load_lists(task)
 
+    gates: list[Gate] = []
     say("G0 lint ...")
-    gates = [g0_lint(task)]
+    with step("G0 lint") as box:
+        gates.append(record(box, g0_lint(task)))
     say("G1 empty agent ...")
-    nop = run_agent(task, "nop", 1, jobs, f"{task.name}-{stamp}-g1")
+    with step("G1 empty agent") as box:
+        nop = run_agent(task, "nop", 1, jobs, f"{name}-{stamp}-g1")
+        gate = g1_empty_agent(nop[0], f2p, p2p) if nop else Gate("G1 empty agent", False, {"error": "no trial"})
+        gates.append(record(box, gate))
     say(f"G2 reference, {runs} runs side by side ...")
-    oracle = run_agent(task, "oracle", runs, jobs, f"{task.name}-{stamp}-g2")
-    if nop:
-        gates.append(g1_empty_agent(nop[0], f2p, p2p))
-    else:
-        gates.append(Gate("G1 empty agent", False, {"error": "no trial finished"}))
-    gates.append(g2_reference(oracle, runs))
-    if nop and oracle:
-        gates.append(g3_sorting(nop[0], oracle[0], f2p, p2p))
-    else:
-        gates.append(Gate("G3 sorting", False, {"error": "needs a finished G1 and G2"}))
+    with step("G2 reference") as box:
+        oracle = run_agent(task, "oracle", runs, jobs, f"{name}-{stamp}-g2")
+        gates.append(record(box, g2_reference(oracle, runs)))
+    with step("G3 sorting") as box:
+        gate = (g3_sorting(nop[0], oracle[0], f2p, p2p) if nop and oracle
+                else Gate("G3 sorting", False, {"error": "needs a finished G1 and G2"}))
+        gates.append(record(box, gate))
 
     evidence.mkdir(parents=True, exist_ok=True)
     if mutation:
         say(f"G4 mutation and G5 sabotage, {shards} containers side by side, networking off ...")
-        m = run_mutants(task, jobs / f"{task.name}-{stamp}-g4g5", shards)
-        gates += [g4_mutation(m), g5_sabotage(m)]
-        for gate, name in (("G4", "mutation.json"), ("G5", "sabotage.json")):
-            body = {"control_reward": m["control"], "errors": m["errors"], "mutants": m[gate]}
-            if gate == "G5":
+        with step("G4 and G5 runs") as box:
+            m = run_mutants(task, jobs / f"{name}-{stamp}-g4g5", shards)
+            box["result"] = {"mutants": len(m["G4"]), "sabotages": len(m["G5"]), "control": m["control"]}
+        for gate_fn, stage in ((g4_mutation, "G4 mutation"), (g5_sabotage, "G5 sabotage")):
+            with step(stage) as box:
+                gates.append(record(box, gate_fn(m)))
+        for gate_key, file in (("G4", "mutation.json"), ("G5", "sabotage.json")):
+            body = {"control_reward": m["control"], "errors": m["errors"], "mutants": m[gate_key]}
+            if gate_key == "G5":
                 body["coverage"] = m["coverage"]
-            (evidence / name).write_text(json.dumps(body, indent=1) + "\n", encoding="utf-8", newline="\n")
+            (evidence / file).write_text(json.dumps(body, indent=1) + "\n", encoding="utf-8", newline="\n")
     report = {
-        "task": task.name,
+        "task": name,
         "checked_at": time.strftime("%Y-%m-%d %H:%M:%S"),
         "harbor": settings()["harbor"]["version"],
-        "jobs": [f"{task.name}-{stamp}-g1", f"{task.name}-{stamp}-g2"],
+        "run": ledger.run if ledger else None,
+        "jobs": [f"{name}-{stamp}-g1", f"{name}-{stamp}-g2"],
         "all_passed": all(g.passed for g in gates),
         "gates": [asdict(g) for g in gates],
     }
     (evidence / "gates.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8", newline="\n")
+    if ledger:
+        ok = report["all_passed"]
+        summary = ", ".join(f"{g.gate.split()[0]} {'ok' if g.passed else 'FAIL'}" for g in gates)
+        ledger.event(name, "gates", "pass" if ok else "fail",
+                     f"{name} {'passed every check' if ok else 'failed a check'}: {summary}")
     return gates
