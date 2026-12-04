@@ -2,6 +2,7 @@
 
     tugboat gates tasks/click-cf19179/no-color-env    check one task: G0 to G7, evidence written
     tugboat chart                                    census, code map and coverage at the base commit
+    tugboat repackage <task> --check                 do the templates reproduce a task exactly?
     tugboat log                                      what the latest run did, step by step
     tugboat costs                                    tokens, dollars and minutes per stage
     tugboat harbor run -p <task> -a oracle           any Harbor command, run in the runner image
@@ -90,6 +91,36 @@ def chart(run: str = typer.Option(None, help="Run log to record in (default: a n
     typer.echo(f"Coverage: the tests run {s['statement_share']:.0%} of statement lines; "
                f"{s['functions_never_run']} functions never run. Files: {out.relative_to(ROOT).as_posix()}/")
     raise typer.Exit(0 if c["every_test_passes"] else 1)
+
+
+@app.command()
+def repackage(
+    task: Path = typer.Argument(..., help="Task folder to rebuild from its own spec, patch and tests"),
+    check: bool = typer.Option(False, "--check", help="Only report whether the templates reproduce it exactly"),
+) -> None:
+    """Rebuild a task folder from the templates (for example after a template changes)."""
+    import tempfile
+
+    from tugboat.dock import TaskSpec, package
+
+    task = task.resolve()
+    spec = TaskSpec.from_task(task)
+    cache = ROOT / ".cache" / "upstream" / settings()["repo"]["name"]
+    if not check:
+        package(spec, task.parent, cache=cache if cache.exists() else None, keep_lists=True)
+        typer.echo(f"Rebuilt {task.relative_to(ROOT).as_posix()} from the templates; run tugboat gates on it next.")
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        out = package(spec, Path(tmp), cache=cache if cache.exists() else None, keep_lists=True)
+        skip = {"tests/fail_to_pass.json", "tests/pass_to_pass.json"}  # G3 writes these, not the templates
+        skip |= set() if cache.exists() else {"tests/regression"}
+        differ = [p.relative_to(task).as_posix() for p in sorted(task.rglob("*")) if p.is_file()
+                  and not any(p.relative_to(task).as_posix().startswith(s) for s in skip)
+                  and (not (out / p.relative_to(task)).exists() or (out / p.relative_to(task)).read_bytes() != p.read_bytes())]
+    if differ:
+        typer.echo("The templates do not reproduce: " + ", ".join(differ))
+        raise typer.Exit(1)
+    typer.echo(f"The templates reproduce {task.name} exactly.")
 
 
 @app.command()

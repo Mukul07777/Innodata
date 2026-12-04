@@ -5,6 +5,7 @@ name = "click"
 url = "https://github.com/pallets/click"
 tag = "8.5.1"
 base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+license = "BSD-3-Clause"
 
 [paths]
 tasks = "tasks/click-cf19179"
@@ -16,6 +17,10 @@ runs = "runs"            # run logs: runs/<run>/ledger.sqlite and events.jsonl
 # The task image every task and the cartographer build from tugboat/dock/templates/Dockerfile.
 base = "python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64"
 pytest = "9.0.2"          # the version in click's uv.lock at the base commit
+
+[dock]
+# A unique string in every task file, so training data that contains a task can be found.
+canary = "tugboat-canary-7f3e2a91-5c4d-4b8e-9a61-2d0c8e4f1b37"
 
 [harbor]
 version = "0.25.0"

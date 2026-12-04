@@ -1,0 +1,41 @@
+schema_version = "1.4"
+# The agent's changes as one diff against the base commit; the verifier applies it to a fresh copy.
+artifacts = ["/tmp/tugboat/agent.patch"]
+
+[task]
+name = @@task_name@@
+version = "1.0.0"
+description = @@description@@
+keywords = @@keywords@@
+
+[[task.authors]]
+name = "Tugboat"
+
+[metadata]
+base_commit = @@base_commit@@
+repo = @@url@@
+repo_tag = @@tag@@
+license = @@license@@
+upstream_request = @@upstream_request@@
+surface = @@surface@@
+change_kind = @@change_kind@@
+difficulty = @@difficulty@@
+generator = @@generator@@
+models = @@models@@
+canary = @@canary@@
+
+[verifier]
+timeout_sec = 600.0
+# Tests run in a fresh container, so nothing the agent leaves behind can touch them.
+environment_mode = "separate"
+
+[[verifier.collect]]
+command = """mkdir -p /tmp/tugboat && cd @@workdir@@ && git add -A \
+  && git diff --cached --binary @@base_commit_raw@@ \
+  > /tmp/tugboat/agent.patch"""
+
+[agent]
+timeout_sec = 1800.0
+
+[environment]
+build_timeout_sec = 900.0

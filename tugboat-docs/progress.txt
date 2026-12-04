@@ -30,10 +30,10 @@ CONTENTS
   PHASE        Phase A "Seaworthy": the spike is done; templates and checks are next
   HEALTH       On track
   DONE         Research · plan · web app · spike · skeleton · `tugboat gates` runs G0 to G5
-  PROGRESS     17 of 37 board items (46%) · milestones 2 of 14 · hero tasks 1 of 5 through G0-G3
-  NEXT 3       1. Packager templates for task.toml, tests/ and solution/ (no model needed)
-               2. Seed miner: snapshot of click's open feature requests
-               3. Add the API key to .env: G6's solve runs, and the builder can start
+  PROGRESS     18 of 37 board items (49%) · milestones 3 of 14 · hero tasks 1 of 5 through G0-G3
+  NEXT 3       1. Seed miner: snapshot of click's open feature requests, filtered and sorted
+               2. Add the API key to .env: G6's solve runs, and the spec writer can start
+               3. Spec writer, builder and test writer: the first automatic task (M3)
   TOP RISK     No API key yet (B3): it blocks the builder, the test writer and agent tests
   COUNTERS     ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0
 
@@ -45,15 +45,15 @@ work board, fill the check scoreboard, add a work log entry, and log every decis
 2. How much is done
 ====================================================================================================
 
-  Whole work board          █████████░░░░░░░░░░░   46%   17 of 37 items
+  Whole work board          ██████████░░░░░░░░░░   49%   18 of 37 items
 
   Planning and research     ██████████░░░░░░░░░░   50%   2 of 4
   Web app and story         █████████░░░░░░░░░░░   44%   4 of 9
-  Pipeline                  ████████░░░░░░░░░░░░   38%   3 of 8
+  Pipeline                  ██████████░░░░░░░░░░   50%   4 of 8
   Checks G0 to G7           ████████████████░░░░   80%   8 of 10
   Agents and agent tests    ░░░░░░░░░░░░░░░░░░░░    0%   0 of 6
 
-  Milestones                ███░░░░░░░░░░░░░░░░░   14%   2 of 14 (M0 and M1 done, M2 in progress)
+  Milestones                ████░░░░░░░░░░░░░░░░   21%   3 of 14 (M0, M1 and M2 done; M3 next)
   Hero tasks through G0-G3  ████░░░░░░░░░░░░░░░░   20%   1 of 5
   Ready tasks               ░░░░░░░░░░░░░░░░░░░░    0%   0 of 20 to 30
 
@@ -80,11 +80,13 @@ Done so far:
   - Check G6 without a model: every rule is tested, every test names its rule, and nothing leaks.
   - Cartographer: click's census (every test passes), a map of its code and which functions each
     test runs.
+  - Packager: templates that turn a spec, a patch and tests into a full task; they rebuild hero task
+    1 exactly.
 
 Still to do, the core of the entry:
 
-  - Pipeline (Captain, 5 items): the packager templates next, then the seed miner, the spec writer,
-    `tugboat run` and `tugboat replay`.
+  - Pipeline (Captain, 4 items): the seed miner next, then the spec writer, `tugboat run` and
+    `tugboat replay`.
   - Checks (Engineer, 2 items): G6's independent solve and G4's model-written wrong versions, both
     waiting for the API key.
   - Agents (Navigator, 6 items): builder, blind test writer, independent solver and agent tests.
@@ -106,53 +108,53 @@ calls a model can start without an API key. By effort the project is still furth
 Status values: Not started, In progress, Done, Blocked. Work goes in task order; the dates are
 targets, not a pace to wait for.
 
-+-----+-------------+------------------+-------------+----------+----------------------------------+
-| #   | Date        | Milestone        | Owner       | Status   | Done when                        |
-+=====+=============+==================+=============+==========+==================================+
-| M0  | Fri 4 Dec   | Research and     | All         | Done     | plan, research and progress      |
-|     |             | plan             |             |          | files written; web app built in  |
-|     |             |                  |             |          | React                            |
-+-----+-------------+------------------+-------------+----------+----------------------------------+
-| M1  | Sat 5 Dec   | The spike        | Engineer    | Done     | Hand-built task scores 0.0 with  |
-|     |             |                  |             |          | nop and 1.0 with oracle; spike   |
-|     |             |                  |             |          | checks answered                  |
-+-----+-------------+------------------+-------------+----------+----------------------------------+
-| M2  | Sun 6 Dec   | Templates and    | Engineer,   | In       | Templates frozen; G0 to G3 run   |
-|     |             | checks G0 to G3  | Captain     | progress | on the hand-built task           |
-+-----+-------------+------------------+-------------+----------+----------------------------------+
-| M3  | Mon 7 Dec   | First automatic  | Captain     | Not      | One seed becomes a ready task    |
-|     |             | task             |             | started  | with no human edits              |
-+-----+-------------+------------------+-------------+----------+----------------------------------+
-| M4  | Tue 8 Dec   | MVP freeze, v0.1 | All         | Not      | Five hero tasks pass G0 to G3    |
-|     |             |                  |             | started  |                                  |
-+-----+-------------+------------------+-------------+----------+----------------------------------+
-| M5  | Wed 9 Dec   | Checks G4 and G5 | Engineer    | Not      | Mutation at least 80%, sabotage  |
-|     |             |                  |             | started  | 0.0 on hero tasks                |
-+-----+-------------+------------------+-------------+----------+----------------------------------+
-| M6  | Thu 10 Dec  | Checks G6 and G7 | Engineer,   | Not      | Trace, leak check, independent   |
-|     |             |                  | Navigator   | started  | solve, novelty all run           |
-+-----+-------------+------------------+-------------+----------+----------------------------------+
-| M7  | Fri 11 Dec  | Full run         | All         | Not      | 20 to 30 ready tasks; agent      |
-|     |             |                  |             | started  | tests; web app reads the run log |
-+-----+-------------+------------------+-------------+----------+----------------------------------+
-| M8  | Sat 12 Dec  | Evidence and     | Captain,    | Not      | Judge mode and CI pass on a      |
-|     |             | judge mode       | Bosun       | started  | clean machine                    |
-+-----+-------------+------------------+-------------+----------+----------------------------------+
-| M9  | Sun 13 Dec  | Code freeze and  | All         | Not      | TECHNICAL, MODELS, VALIDATION    |
-|     |             | docs             |             | started  | docs and README done             |
-+-----+-------------+------------------+-------------+----------+----------------------------------+
-| M10 | Mon 14 Dec  | Video and deck   | Bosun       | Not      | 3 to 4 minute video; deck from   |
-|     |             |                  |             | started  | the template                     |
-+-----+-------------+------------------+-------------+----------+----------------------------------+
-| M11 | Tue 15 to   | Buffer           | All         | Not      | Dry-run findings fixed           |
-|     | Wed 16 Dec  |                  |             | started  |                                  |
-+-----+-------------+------------------+-------------+----------+----------------------------------+
-| M12 | Thu 17 to   | Rehearsals       | All         | Not      | Two timed run-throughs a day;    |
-|     | Sat 19 Dec  |                  |             | started  | offline fallback tested          |
-+-----+-------------+------------------+-------------+----------+----------------------------------+
-| M13 | Sun 20 Dec  | Grand Finale,    | All         | Not      | Live demo given                  |
-|     |             | New Delhi        |             | started  |                                  |
-+-----+-------------+------------------+-------------+----------+----------------------------------+
++-----+------------+------------------+--------------+----------+----------------------------------+
+| #   | Date       | Milestone        | Owner        | Status   | Done when                        |
++=====+============+==================+==============+==========+==================================+
+| M0  | Fri 4 Dec  | Research and     | All          | Done     | plan, research and progress      |
+|     |            | plan             |              |          | files written; web app built in  |
+|     |            |                  |              |          | React                            |
++-----+------------+------------------+--------------+----------+----------------------------------+
+| M1  | Sat 5 Dec  | The spike        | Engineer     | Done     | Hand-built task scores 0.0 with  |
+|     |            |                  |              |          | nop and 1.0 with oracle; spike   |
+|     |            |                  |              |          | checks answered                  |
++-----+------------+------------------+--------------+----------+----------------------------------+
+| M2  | Sun 6 Dec  | Templates and    | Engineer,    | Done     | Templates frozen; G0 to G3 run   |
+|     |            | checks G0 to G3  | Captain      |          | on the hand-built task           |
++-----+------------+------------------+--------------+----------+----------------------------------+
+| M3  | Mon 7 Dec  | First automatic  | Captain      | Not      | One seed becomes a ready task    |
+|     |            | task             |              | started  | with no human edits              |
++-----+------------+------------------+--------------+----------+----------------------------------+
+| M4  | Tue 8 Dec  | MVP freeze, v0.1 | All          | Not      | Five hero tasks pass G0 to G3    |
+|     |            |                  |              | started  |                                  |
++-----+------------+------------------+--------------+----------+----------------------------------+
+| M5  | Wed 9 Dec  | Checks G4 and G5 | Engineer     | Not      | Mutation at least 80%, sabotage  |
+|     |            |                  |              | started  | 0.0 on hero tasks                |
++-----+------------+------------------+--------------+----------+----------------------------------+
+| M6  | Thu 10 Dec | Checks G6 and G7 | Engineer,    | Not      | Trace, leak check, independent   |
+|     |            |                  | Navigator    | started  | solve, novelty all run           |
++-----+------------+------------------+--------------+----------+----------------------------------+
+| M7  | Fri 11 Dec | Full run         | All          | Not      | 20 to 30 ready tasks; agent      |
+|     |            |                  |              | started  | tests; web app reads the run log |
++-----+------------+------------------+--------------+----------+----------------------------------+
+| M8  | Sat 12 Dec | Evidence and     | Captain,     | Not      | Judge mode and CI pass on a      |
+|     |            | judge mode       | Bosun        | started  | clean machine                    |
++-----+------------+------------------+--------------+----------+----------------------------------+
+| M9  | Sun 13 Dec | Code freeze and  | All          | Not      | TECHNICAL, MODELS, VALIDATION    |
+|     |            | docs             |              | started  | docs and README done             |
++-----+------------+------------------+--------------+----------+----------------------------------+
+| M10 | Mon 14 Dec | Video and deck   | Bosun        | Not      | 3 to 4 minute video; deck from   |
+|     |            |                  |              | started  | the template                     |
++-----+------------+------------------+--------------+----------+----------------------------------+
+| M11 | Tue 15 to  | Buffer           | All          | Not      | Dry-run findings fixed           |
+|     | Wed 16 Dec |                  |              | started  |                                  |
++-----+------------+------------------+--------------+----------+----------------------------------+
+| M12 | Thu 17 to  | Rehearsals       | All          | Not      | Two timed run-throughs a day;    |
+|     | Sat 19 Dec |                  |              | started  | offline fallback tested          |
++-----+------------+------------------+--------------+----------+----------------------------------+
+| M13 | Sun 20 Dec | Grand Finale,    | All          | Not      | Live demo given                  |
+|     |            | New Delhi        |              | started  |                                  |
++-----+------------+------------------+--------------+----------+----------------------------------+
 
 
 ====================================================================================================
@@ -171,7 +173,7 @@ Captain (pipeline lead)
       seconds)
   [ ] Seed Miner: issue snapshot, bug and exploit filter, capability miner, novelty pre-check
   [ ] Spec Writer and ambiguity critic, writing instruction.md and spec.json
-  [ ] Packager templates for the five task parts
+  [x] Packager templates for the five task parts (they rebuild no-color-env byte for byte)
   [ ] `tugboat run --target N` end to end, with resume after a crash
   [ ] `tugboat replay` that rebuilds every task without API keys
 
@@ -301,6 +303,20 @@ almost-right code caught · G5 broken old feature caught · G6 fairness · G7 ne
 ====================================================================================================
 
 One entry per finished task, newest first.
+
+
+Task: the Packager templates (Captain), done 4 December 2026; milestone M2 done
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  - Done: tugboat/dock/. Templates for task.toml, solve.sh, test.sh and the harness were derived
+    from the hand-built task, with @@key@@ placeholders filled from tugboat.toml. A TaskSpec
+    (instruction, reference patch, hidden tests, metadata) becomes a full task folder, including the
+    pristine copy of click's tests. Re-packaging no-color-env from its own spec rebuilds all 73
+    files byte for byte; `tugboat repackage <task> --check` repeats that proof. 38 unit tests.
+  - Numbers: ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0
+  - Next: the seed miner (a saved snapshot of click's open feature requests), then the spec writer,
+    which needs the API key.
+  - Blockers: B3, the API key in .env.
 
 
 Task: the Cartographer (Captain), done 4 December 2026
