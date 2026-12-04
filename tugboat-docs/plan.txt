@@ -7,7 +7,7 @@
 #   Version: Friday 4 December 2026  ·  Owner: Ash
 #
 #   Companion files: research.txt (evidence and sources)  ·  progress.txt (status, board, logs)
-#   Web app prototype: ../tugboat-ui/index.html (open it in any browser)
+#   Web app: ../tugboat-ui (React; run npm install, then npm run dev)
 #
 ####################################################################################################
 
@@ -652,14 +652,14 @@ G7 do that.
 9. The web app explains the factory to anyone, page by page
 ====================================================================================================
 
-Tugboat ships with a light, multi-page web app. A first-time visitor lands on a hero page that
-explains the idea on one screen. One click opens the dashboard, where a judge can watch a run and
-open the proof for any task. Every page uses plain words, and every technical term has a one-line
-explanation on hover and in the glossary.
+Tugboat ships with a light, multi-page web app built in React with JavaScript. A first-time visitor
+lands on a hero page that explains the idea on one screen. One click opens the dashboard, where a
+judge can watch a run and open the proof for any task. Every page uses plain words, every status
+explains itself on hover, and the glossary on the How it works page explains every term.
 
-A clickable prototype with sample data is in the tugboat-ui folder: open tugboat-ui/index.html in
-any browser, no install needed. It is the design spec for the real app, which shows the same pages
-with live data from the run log.
+The app is in the tugboat-ui folder. Run npm install, then npm run dev, and the browser opens it at
+http://localhost:5173. It runs on sample data now and shows the same pages with live data once the
+run log is connected.
 
 
 Site map
@@ -671,90 +671,97 @@ Site map
                                 ├──► Costs and run log (the ledger)
                                 └──► How it works (the pipeline and a glossary)
 
+Every page ends with a link to the next one, so a visitor can walk the whole app in order: Home,
+Dashboard, Tasks, Checks, Agent tests, Costs, How it works.
+
 
 Pages
 ~~~~~
 
-+------------+---------------------------------------------+-------------------+-------------------+
-| Page       | What a visitor sees                         | Question it       | Criterion it      |
-|            |                                             | answers           | serves            |
-+============+=============================================+===================+===================+
-| Home       | A headline, the problem in three numbers,   | What is Tugboat,  | Practical impact  |
-|            | how it works in four steps, the eight       | and why does it   | and clarity       |
-|            | checks, the five hero tasks, and one button | matter?           |                   |
-|            | to the dashboard                            |                   |                   |
-+------------+---------------------------------------------+-------------------+-------------------+
-| Dashboard  | Run status, five headline numbers, progress | Is it working     | Working           |
-|            | from ideas to ready tasks, a live board of  | right now?        | implementation    |
-|            | tasks moving through the checks, an         |                   |                   |
-|            | activity feed in plain sentences, and the   |                   |                   |
-|            | budget meter                                |                   |                   |
-+------------+---------------------------------------------+-------------------+-------------------+
-| Tasks      | Every task as a card with a plain title,    | What has it made, | Meaningful        |
-|            | its source issue, status, difficulty and    | and how different | variation         |
-|            | eight check dots; filters, search, and a    | are the tasks?    |                   |
-|            | variety map of part of click by kind of     |                   |                   |
-|            | change                                      |                   |                   |
-+------------+---------------------------------------------+-------------------+-------------------+
-| Task       | What the AI must build (R1 to Rn), which    | Can I trust this  | Accuracy and      |
-| detail     | tests prove each requirement, all eight     | one task?         | validation        |
-|            | check results, the reference diff, agent    |                   |                   |
-|            | results and the package files               |                   |                   |
-+------------+---------------------------------------------+-------------------+-------------------+
-| Checks     | Each check as a question with its pass      | How is every task | Accuracy and      |
-|            | rule, and a table of tasks by checks with   | proven?           | validation        |
-|            | values and links to the logs                |                   |                   |
-+------------+---------------------------------------------+-------------------+-------------------+
-| Agent      | Results of real agents on every task, and   | How hard are the  | Originality,      |
-| tests      | the kinds of requirement agents miss most   | tasks for real    | practical impact  |
-|            |                                             | agents?           |                   |
-+------------+---------------------------------------------+-------------------+-------------------+
-| Costs and  | The funnel from ideas to ready tasks, cost  | What does it      | Practical impact, |
-| run log    | and minutes per ready task, tokens by       | cost, and was     | honesty           |
-|            | stage, manual fixes (zero) and the declared | anything done by  |                   |
-|            | models                                      | hand?             |                   |
-+------------+---------------------------------------------+-------------------+-------------------+
-| How it     | The pipeline step by step, the architecture | How does it work  | Originality and   |
-| works      | from section 4, and a glossary              | inside?           | engineering       |
-+------------+---------------------------------------------+-------------------+-------------------+
++---------------+--------------------------------------------+------------------+------------------+
+| Page          | What a visitor sees                        | Question it      | Criterion it     |
+|               |                                            | answers          | serves           |
++===============+============================================+==================+==================+
+| Home          | A headline, the harbor picture (a tug      | What is Tugboat, | Practical impact |
+| /             | pushing a task past eight buoys), the      | and why does it  | and clarity      |
+|               | problem in three numbers, how it works in  | matter?          |                  |
+|               | four steps, the eight checks, the five     |                  |                  |
+|               | hero tasks, and one button to the          |                  |                  |
+|               | dashboard                                  |                  |                  |
++---------------+--------------------------------------------+------------------+------------------+
+| Dashboard     | Five headline numbers, a channel board of  | Is it working    | Working          |
+| /dashboard    | tasks moving through the checks, an        | right now?       | implementation   |
+|               | activity feed in plain sentences, the      |                  |                  |
+|               | budget meter and the reason for every      |                  |                  |
+|               | rejection                                  |                  |                  |
++---------------+--------------------------------------------+------------------+------------------+
+| Tasks         | Every task as a card with a plain title,   | What has it      | Meaningful       |
+| /tasks        | status, difficulty and eight check dots;   | made, and how    | variation        |
+|               | filters and search kept in the address; a  | different are    |                  |
+|               | variety map of part of click by kind of    | the tasks?       |                  |
+|               | change                                     |                  |                  |
++---------------+--------------------------------------------+------------------+------------------+
+| Task detail   | What the AI must build (R1 to Rn), which   | Can I trust this | Accuracy and     |
+| /tasks/:id    | test proves each rule, all eight check     | one task?        | validation       |
+|               | results, the reference diff, agent results |                  |                  |
+|               | and the package files                      |                  |                  |
++---------------+--------------------------------------------+------------------+------------------+
+| Checks        | Each check as a question with its pass     | How is every     | Accuracy and     |
+| /checks       | rule, and a table of every task by every   | task proven?     | validation       |
+|               | check                                      |                  |                  |
++---------------+--------------------------------------------+------------------+------------------+
+| Agent tests   | Results of real agents on every ready      | How hard are the | Originality,     |
+| /agent-tests  | task, and the kinds of rules agents miss   | tasks for real   | practical impact |
+|               | most                                       | agents?          |                  |
++---------------+--------------------------------------------+------------------+------------------+
+| Costs         | The funnel from ideas to ready tasks, cost | What does it     | Practical        |
+| /costs        | and worker minutes per ready task, tokens  | cost, and was    | impact, honesty  |
+|               | by stage, manual fixes (zero) and the      | anything done by |                  |
+|               | declared models                            | hand?            |                  |
++---------------+--------------------------------------------+------------------+------------------+
+| How it works  | The eight stations step by step, why two   | How does it work | Originality and  |
+| /how-it-works | blind agents, why Harbor, and a glossary   | inside?          | engineering      |
++---------------+--------------------------------------------+------------------+------------------+
 
-Judge mode opens the app on the dashboard with a "Replay the demo run" button that plays a recorded
-run from the run log, so the demo works offline.
+On the dashboard, the "Play the next 10 minutes" button replays recorded run-log events, so the demo
+works offline. "Use your own run data" loads a real run-log export into the page.
 
 
 Plain words on screen
 ~~~~~~~~~~~~~~~~~~~~~
 
-The code keeps its harbor names; the screen uses words anyone knows, and each one explains itself on
-hover.
+The code keeps its harbor names; the screen uses words anyone knows, and each status explains itself
+on hover.
 
-+--------------+--------------------+--------------------------------------------------------+
-| In the code  | On screen          | Hover text                                             |
-+==============+====================+========================================================+
-| docked       | Ready              | Passed all eight checks and saved as a Harbor task     |
-+--------------+--------------------+--------------------------------------------------------+
-| in channel   | Being checked      | Built, and now going through the checks                |
-+--------------+--------------------+--------------------------------------------------------+
-| rejected     | Rejected           | Failed a check twice after repair; the reason is shown |
-+--------------+--------------------+--------------------------------------------------------+
-| gate         | Check              | An automatic test that every task must pass            |
-+--------------+--------------------+--------------------------------------------------------+
-| nop run      | Empty-agent run    | An agent that changes nothing must score 0.0           |
-+--------------+--------------------+--------------------------------------------------------+
-| oracle run   | Reference run      | The reference solution must score 1.0                  |
-+--------------+--------------------+--------------------------------------------------------+
-| fail_to_pass | Feature tests      | Fail before the change and pass after it               |
-+--------------+--------------------+--------------------------------------------------------+
-| pass_to_pass | Guard tests        | Pass before and after: old behaviour must not break    |
-+--------------+--------------------+--------------------------------------------------------+
-| mutant       | Almost-right code  | A small deliberate bug that the tests must catch       |
-+--------------+--------------------+--------------------------------------------------------+
-| sabotage     | Broken old feature | The tests must notice when old behaviour breaks        |
-+--------------+--------------------+--------------------------------------------------------+
-| sea trials   | Agent tests        | Real AI agents try the task                            |
-+--------------+--------------------+--------------------------------------------------------+
-| ledger       | Run log            | Every step, model call and cost, recorded              |
-+--------------+--------------------+--------------------------------------------------------+
++--------------+--------------------+--------------------------------------------------------------+
+| In the code  | On screen          | Hover text                                                   |
++==============+====================+==============================================================+
+| docked       | Ready              | Passed all eight checks and saved as a Harbor task           |
++--------------+--------------------+--------------------------------------------------------------+
+| in channel   | Being checked      | Built, and now going through the checks                      |
++--------------+--------------------+--------------------------------------------------------------+
+| building     | Being built        | The reference solution and the tests are still being written |
++--------------+--------------------+--------------------------------------------------------------+
+| rejected     | Rejected           | Failed a check twice after repair; the reason is shown       |
++--------------+--------------------+--------------------------------------------------------------+
+| gate         | Check              | An automatic test that every task must pass                  |
++--------------+--------------------+--------------------------------------------------------------+
+| nop run      | Empty-agent run    | An agent that changes nothing must score 0.0                 |
++--------------+--------------------+--------------------------------------------------------------+
+| oracle run   | Reference run      | The reference solution must score 1.0                        |
++--------------+--------------------+--------------------------------------------------------------+
+| fail_to_pass | Feature tests      | Fail before the change and pass after it                     |
++--------------+--------------------+--------------------------------------------------------------+
+| pass_to_pass | Guard tests        | Pass before and after: old behaviour must not break          |
++--------------+--------------------+--------------------------------------------------------------+
+| mutant       | Almost-right code  | A small deliberate bug that the tests must catch             |
++--------------+--------------------+--------------------------------------------------------------+
+| sabotage     | Broken old feature | The tests must notice when old behaviour breaks              |
++--------------+--------------------+--------------------------------------------------------------+
+| sea trials   | Agent tests        | Real AI agents try the task                                  |
++--------------+--------------------+--------------------------------------------------------------+
+| ledger       | Run log            | Every step, model call and cost, recorded                    |
++--------------+--------------------+--------------------------------------------------------------+
 
 The eight checks, as the app asks them:
 
@@ -772,58 +779,58 @@ The eight checks, as the app asks them:
 Design language (light theme)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-  - Feel. A harbor at daybreak: an off-white ground, white cards with soft shadows, deep navy text,
-    and one tug-orange accent for the task in focus. Only the hero gets a soft sky-to-sea gradient.
+  - Feel. A harbor at daybreak, drawn like a poster: a white ground, deep harbor-teal fields, tug
+    orange-red for the main action, and buoy yellow behind the key figure on each page.
   - Status is never shown by colour alone: every status has an icon, a word and a colour.
-  - Type. Manrope for everything people read (800 for the hero, 700 for headings, 500 for body text,
-    tabular numbers in tables); JetBrains Mono for code, diffs and logs.
-  - Layout. 1200 px content width on a 12-column grid, 8 px spacing steps, 16 px card corners and
-    generous white space. The top navigation folds into a menu below 900 px, and every page works
-    down to 360 px wide.
-  - Motion. Gentle and useful: numbers count up once, cards fade in as they scroll into view, check
-    dots fill as checks pass, and the hero animates a task sailing to "Ready". All motion stops when
-    the system asks for reduced motion.
+  - Type. Barlow Condensed 700 for page titles and big numbers, like harbor signage; Manrope for
+    everything people read, with tabular numbers in tables; JetBrains Mono for code, diffs and logs.
+  - Layout. A 1240 px content column, 16 px card corners and generous white space. Below 760 px the
+    page links become a scrolling row, and below 600 px tables turn into stacked cards, so every
+    page works on a 360 px phone.
+  - Motion. One purposeful motion: on the home page the tug pushes a task past the eight buoys, and
+    each buoy turns green as the task passes. Nothing waits for scrolling to appear, and the picture
+    holds still when the system asks for reduced motion.
   - Accessibility. WCAG 2.2 AA contrast, visible focus rings, full keyboard navigation, a skip link,
-    a table behind every chart, and body text never below 16 px.
+    focus moved to each new page, and a table behind every chart.
 
-+------------+--------------------+--------------------------------------------------+
-| Token      | Value              | Used for                                         |
-+============+====================+==================================================+
-| ground     | #F6F8FB            | Page background                                  |
-+------------+--------------------+--------------------------------------------------+
-| surface    | #FFFFFF            | Cards and panels                                 |
-+------------+--------------------+--------------------------------------------------+
-| line       | #E2E8F0            | Hairline borders and dividers                    |
-+------------+--------------------+--------------------------------------------------+
-| ink        | #0F172A            | Headings and body text                           |
-+------------+--------------------+--------------------------------------------------+
-| ink-soft   | #475569            | Secondary text                                   |
-+------------+--------------------+--------------------------------------------------+
-| navy       | #0B3B5C            | Primary buttons, active navigation               |
-+------------+--------------------+--------------------------------------------------+
-| sea        | #0E7490            | Links, information, charts                       |
-+------------+--------------------+--------------------------------------------------+
-| tug orange | #F26B1D            | Accent: highlights, the focus ring, the live dot |
-+------------+--------------------+--------------------------------------------------+
-| pass       | #15803D on #DCFCE7 | Passed checks, ready tasks                       |
-+------------+--------------------+--------------------------------------------------+
-| fail       | #B91C1C on #FEE2E2 | Failed checks, rejected tasks                    |
-+------------+--------------------+--------------------------------------------------+
-| running    | #1D4ED8 on #DBEAFE | Checks in progress                               |
-+------------+--------------------+--------------------------------------------------+
-| waiting    | #A16207 on #FEF9C3 | Queued or quarantined                            |
-+------------+--------------------+--------------------------------------------------+
++----------+--------------------+-----------------------------------+
+| Token    | Value              | Used for                          |
++==========+====================+===================================+
+| ground   | #FFFFFF            | Page background and cards         |
++----------+--------------------+-----------------------------------+
+| soft     | #F3F7F9            | Tinted bands and bar tracks       |
++----------+--------------------+-----------------------------------+
+| line     | #DCE5EA            | Hairline borders and dividers     |
++----------+--------------------+-----------------------------------+
+| ink      | #0E2430            | Headings and body text            |
++----------+--------------------+-----------------------------------+
+| ink-soft | #4B5F6B            | Secondary text                    |
++----------+--------------------+-----------------------------------+
+| sea      | #0B5E6E            | Links, charts and the footer band |
++----------+--------------------+-----------------------------------+
+| tug      | #D13F14            | Main buttons and the focus ring   |
++----------+--------------------+-----------------------------------+
+| buoy     | #FFC21A            | The key figure on each page       |
++----------+--------------------+-----------------------------------+
+| pass     | #127A45 on #DFF4E8 | Passed checks, ready tasks        |
++----------+--------------------+-----------------------------------+
+| fail     | #B42318 on #FDE6E3 | Failed checks, rejected tasks     |
++----------+--------------------+-----------------------------------+
+| running  | #1E5BB8 on #E3EDFC | Checks in progress                |
++----------+--------------------+-----------------------------------+
+| waiting  | #8A5300 on #FFF1CF | Tasks still being built           |
++----------+--------------------+-----------------------------------+
 
 
 Stack
 ~~~~~
 
-The prototype is plain HTML, CSS and JavaScript with no build step, so anyone can open it. The
-production app ports each page to a Next.js route (/, /dashboard, /tasks, /tasks/[id], /checks,
-/agent-tests, /costs, /how-it-works) with TypeScript, Tailwind CSS, shadcn/ui, Framer Motion, React
-Flow for the pipeline graph, Monaco for diffs, xterm.js for live logs and visx for charts. A FastAPI
-service streams run-log events to the dashboard with server-sent events. In the terminal, Typer and
-Rich draw the same run as live tables.
+React 19 with JavaScript, built with Vite 8, and React Router 7 for the pages (/, /dashboard,
+/tasks, /tasks/:id, /checks, /agent-tests, /costs, /how-it-works). One hand-written stylesheet keeps
+the look exact and the charts are plain HTML and SVG, so the app has only three runtime
+dependencies. All run data flows through one object with the run log's shape (src/data.js today).
+Next, a FastAPI service streams run-log events to the dashboard with server-sent events, and in the
+terminal Typer and Rich draw the same run as live tables.
 
 
 ====================================================================================================
@@ -833,42 +840,42 @@ Rich draw the same run as live tables.
 Tugboat is a Python 3.12 command-line app wrapped around Harbor 0.25.0 and Docker. Claude Opus 5.5
 does the generation, and every model is declared.
 
-+----------------+-------------------------------------------------+-------------------------------+
-| Layer          | Choice                                          | Why                           |
-+================+=================================================+===============================+
-| Language and   | Python 3.12, uv with a committed uv.lock        | Harbor needs Python 3.12 or   |
-| packaging      |                                                 | later; uv gives repeatable    |
-|                |                                                 | installs                      |
-+----------------+-------------------------------------------------+-------------------------------+
-| CLI            | Typer and Rich                                  | Clear commands and live       |
-|                |                                                 | terminal tables               |
-+----------------+-------------------------------------------------+-------------------------------+
-| Sandbox and    | Docker Engine, Harbor 0.25.0                    | Required by the brief         |
-| grading        |                                                 |                               |
-+----------------+-------------------------------------------------+-------------------------------+
-| Tests          | pytest (click's own runner), coverage.py with   | The coverage map drives       |
-|                | per-test contexts                               | sabotage and guard tests      |
-+----------------+-------------------------------------------------+-------------------------------+
-| Mutation       | A libcst mutator limited to the patch's lines   | Fast, keeps formatting, never |
-|                |                                                 | mutates the whole repo        |
-+----------------+-------------------------------------------------+-------------------------------+
-| Model calls    | Anthropic Python SDK with structured outputs    | spec.json and every judge     |
-|                |                                                 | verdict come back as          |
-|                |                                                 | validated JSON                |
-+----------------+-------------------------------------------------+-------------------------------+
-| Similarity     | scikit-learn TF-IDF                             | Runs locally, needs no extra  |
-|                |                                                 | API                           |
-+----------------+-------------------------------------------------+-------------------------------+
-| Storage        | SQLite ledger plus a JSONL event log            | Replay, resume, evidence and  |
-|                |                                                 | the web app all read it       |
-+----------------+-------------------------------------------------+-------------------------------+
-| UI             | Next.js, Tailwind, shadcn/ui, Framer Motion,    | See section 9                 |
-|                | React Flow, Monaco, xterm.js, visx; FastAPI     |                               |
-|                | with server-sent events                         |                               |
-+----------------+-------------------------------------------------+-------------------------------+
-| CI             | GitHub Actions: lint, unit tests, and a replay  | Shows it runs on a clean      |
-|                | smoke test of one task with nop and oracle      | machine                       |
-+----------------+-------------------------------------------------+-------------------------------+
++----------------+--------------------------------------------------+------------------------------+
+| Layer          | Choice                                           | Why                          |
++================+==================================================+==============================+
+| Language and   | Python 3.12, uv with a committed uv.lock         | Harbor needs Python 3.12 or  |
+| packaging      |                                                  | later; uv gives repeatable   |
+|                |                                                  | installs                     |
++----------------+--------------------------------------------------+------------------------------+
+| CLI            | Typer and Rich                                   | Clear commands and live      |
+|                |                                                  | terminal tables              |
++----------------+--------------------------------------------------+------------------------------+
+| Sandbox and    | Docker Engine, Harbor 0.25.0                     | Required by the brief        |
+| grading        |                                                  |                              |
++----------------+--------------------------------------------------+------------------------------+
+| Tests          | pytest (click's own runner), coverage.py with    | The coverage map drives      |
+|                | per-test contexts                                | sabotage and guard tests     |
++----------------+--------------------------------------------------+------------------------------+
+| Mutation       | A libcst mutator limited to the patch's lines    | Fast, keeps formatting,      |
+|                |                                                  | never mutates the whole repo |
++----------------+--------------------------------------------------+------------------------------+
+| Model calls    | Anthropic Python SDK with structured outputs     | spec.json and every judge    |
+|                |                                                  | verdict come back as         |
+|                |                                                  | validated JSON               |
++----------------+--------------------------------------------------+------------------------------+
+| Similarity     | scikit-learn TF-IDF                              | Runs locally, needs no extra |
+|                |                                                  | API                          |
++----------------+--------------------------------------------------+------------------------------+
+| Storage        | SQLite ledger plus a JSONL event log             | Replay, resume, evidence and |
+|                |                                                  | the web app all read it      |
++----------------+--------------------------------------------------+------------------------------+
+| UI             | React 19 with JavaScript, Vite 8, React Router   | See section 9                |
+|                | 7, hand-written CSS and SVG charts; FastAPI with |                              |
+|                | server-sent events                               |                              |
++----------------+--------------------------------------------------+------------------------------+
+| CI             | GitHub Actions: lint, unit tests, and a replay   | Shows it runs on a clean     |
+|                | smoke test of one task with nop and oracle       | machine                      |
++----------------+--------------------------------------------------+------------------------------+
 
 +---------------------------+------------------------------------+---------------------------------+
 | Role                      | Model                              | Setting                         |
@@ -943,7 +950,7 @@ Repo layout
     ├── adapters/click.toml     install and test commands, test-id format
     ├── tasks/click-cf19179/    OUTPUT: docked Harbor tasks
     ├── evidence/               OUTPUT: per-task and run-level evidence
-    ├── web/                    Next.js web app + FastAPI service
+    ├── web/                    React web app + FastAPI service
     └── docs/                   TECHNICAL.md, MODELS.md, VALIDATION.md, VARIATION.md
 
 CLI
@@ -1011,7 +1018,7 @@ Timeline
 | Date       | Phase     | Milestone       | Done when                               | Owner       |
 +============+===========+=================+=========================================+=============+
 | Fri 4 Dec  | Plan      | Research and    | plan, research and progress files       | All         |
-|            |           | plan            | written; web app prototype built        |             |
+|            |           | plan            | written; web app built in React         |             |
 +------------+-----------+-----------------+-----------------------------------------+-------------+
 | Sat 5 Dec  | A         | Day-1 spike     | A hand-built no-color-env task scores   | Engineer    |
 |            | Seaworthy |                 | 0.0 with nop and 1.0 with oracle; every |             |
@@ -1130,7 +1137,7 @@ Deck outline, following the template's slides:
   3. How it is different: forward features from real requests, eight gates, replay.
   4. Features: pipeline stations, gates, variation engine, sea trials, the web app.
   5. Process flow: the architecture diagram from this plan.
-  6. Wireframes: screenshots of the web app prototype in tugboat-ui/.
+  6. Wireframes: screenshots of the React web app in tugboat-ui/.
   7. Architecture: components, and the line between Tugboat, Harbor and Docker.
   8. Technologies: the stack and the declared models.
   9. Estimated cost: per candidate and per docked task, from the ledger.
@@ -1218,4 +1225,6 @@ Day-1 checks
 Change log
   4 Dec 2026  First version. Section 9 rewritten for a light, multi-page web app
               (hero page, dashboard, tasks, checks, agent tests, costs, how it works).
+  4 Dec 2026  Web app rebuilt in React with JavaScript (Vite 8, React Router 7). Section 9
+              updated: addresses, design tokens, motion and stack now match the app.
 ----------------------------------------------------------------------------------------------------

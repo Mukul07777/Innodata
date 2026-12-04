@@ -1,0 +1,156 @@
+import { useEffect } from "react";
+import { Link } from "react-router-dom";
+import { useRun } from "./run.jsx";
+import { STATUS, states } from "./lib.js";
+
+export function useTitle(title) {
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
+}
+
+const LINE = { fill: "none", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round" };
+
+/* Status icons, so status is never shown by colour alone. */
+export function Icon({ k }) {
+  if (k === "p")
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M3 8.6l3.2 3.1L13 4.9" {...LINE} strokeWidth="2.4" />
+      </svg>
+    );
+  if (k === "f")
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M4.6 4.6l6.8 6.8M11.4 4.6l-6.8 6.8" {...LINE} strokeWidth="2.4" />
+      </svg>
+    );
+  if (k === "r")
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <circle cx="8" cy="8" r="5.6" {...LINE} strokeWidth="2" />
+        <path d="M8 4.9V8l2.1 1.5" {...LINE} strokeWidth="2" />
+      </svg>
+    );
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="8" cy="8" r="5.6" {...LINE} strokeWidth="2" strokeDasharray="2.3 2.3" />
+    </svg>
+  );
+}
+
+const W = { fill: "none", stroke: "#fff", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" };
+const STATIONS = [
+  <path {...W} d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5zM9 4v13.5M15 6.5V20" />,
+  <>
+    <circle {...W} cx="10.5" cy="10.5" r="6" />
+    <path {...W} d="M15 15l5.5 5.5" />
+  </>,
+  <path {...W} d="M6 3h9l4 4v14H6zM14 3v5h5M9 12.5h7M9 16.5h5" />,
+  <path {...W} d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5M13.5 5l-3 14" />,
+  <path {...W} d="M4 6.5l1.8 1.8L9 5M12 7h8M4 12.5l1.8 1.8L9 11M12 13h8M4 19h5M12 19h8" />,
+  <path {...W} d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5zM3.5 7.5L12 12l8.5-4.5M12 12v9" />,
+  <>
+    <path {...W} d="M5 20.5h14M8.5 20.5l1.6-10.5h3.8l1.6 10.5M9.4 15.5h5.2M12 10V6.2" />
+    <circle {...W} cx="12" cy="4.4" r="1.7" />
+  </>,
+  <>
+    <circle {...W} cx="12" cy="5" r="2" />
+    <path {...W} d="M12 7v14M5 13.5a7 7 0 0 0 14 0M8.5 10.5h7" />
+  </>
+];
+
+/* Map, search, document, code, checklist, box, buoy, anchor: one per station. */
+export function StationIcon({ i }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      {STATIONS[i] || STATIONS[0]}
+    </svg>
+  );
+}
+
+export function ArrowLeft() {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+      <path d="M10 3L5 8l5 5" {...LINE} strokeWidth="2.2" />
+    </svg>
+  );
+}
+
+export function Pill({ t }) {
+  const s = STATUS[t.st] || STATUS.building;
+  return (
+    <span className={"pill " + t.st} title={s[2]}>
+      <Icon k={s[1]} />
+      {s[0]}
+    </span>
+  );
+}
+
+export function Dots({ D, t }) {
+  const s = states(D, t);
+  const n = s.filter(x => x === "p").length;
+  return (
+    <span className="dots" role="img" aria-label={`${n} of ${s.length} checks passed`}>
+      {s.map((x, i) => (
+        <i key={i} className={x} />
+      ))}
+    </span>
+  );
+}
+
+export function IssueLink({ t }) {
+  if (!t.issue) return "Capability idea";
+  const n = Number(t.issue);
+  return <a href={`https://github.com/pallets/click/issues/${n}`}>#{n}</a>;
+}
+
+export function Bar({ label, value, max, text, low }) {
+  const pct = Math.max(0, Math.min(100, (Number(value) / (Number(max) || 1)) * 100));
+  return (
+    <div className={"bar" + (low ? " low" : "")}>
+      <span className="l">{label}</span>
+      <span className="t">
+        <i style={{ width: pct.toFixed(1) + "%" }} />
+      </span>
+      <span className="v">{text}</span>
+    </div>
+  );
+}
+
+export function Fig({ big, label, note, hot }) {
+  return (
+    <div className={"fc" + (hot ? " key" : "")}>
+      <b>{big}</b>
+      <span>{label}</span>
+      <em>{note}</em>
+    </div>
+  );
+}
+
+/* The link at the foot of each page, so a first-time visitor can walk the app in order. */
+export function NextLink({ to, kicker = "Next page", title, line }) {
+  return (
+    <Link className="next" to={to}>
+      <span>
+        <small>{kicker}</small>
+        <b>{title}</b>
+        {line && <em>{line}</em>}
+      </span>
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M6 3l5 5-5 5" {...LINE} strokeWidth="2.2" />
+      </svg>
+    </Link>
+  );
+}
+
+export function DataNote({ children }) {
+  const { mode } = useRun();
+  return (
+    <p className="note">
+      {mode === "own" ? "Your data, kept in this page until you reload." : "Sample data."}
+      {children ? " " : ""}
+      {children}
+    </p>
+  );
+}

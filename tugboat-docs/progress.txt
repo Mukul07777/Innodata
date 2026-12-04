@@ -28,7 +28,7 @@ CONTENTS
   AS OF        Friday 4 December 2026, end of day
   PHASE        Planning complete. Phase A "Seaworthy" starts Saturday 5 December
   HEALTH       On track
-  DONE TODAY   Research · plan · these three files · light multi-page web app prototype
+  DONE TODAY   Research · plan · these three files · light multi-page web app in React
   NEXT 3       1. Day-1 spike: hand-built no-color-env task, nop 0.0 and oracle 1.0
                2. Answer every Day-1 check in plan.txt section 14
                3. Confirm the submission deadline and give each role a name
@@ -50,8 +50,8 @@ Status values: Not started, In progress, Done, Blocked.
 | #   | Date       | Milestone        | Owner        | Status   | Done when                        |
 +=====+============+==================+==============+==========+==================================+
 | M0  | Fri 4 Dec  | Research and     | All          | Done     | plan, research and progress      |
-|     |            | plan             |              |          | files written; web app prototype |
-|     |            |                  |              |          | built                            |
+|     |            | plan             |              |          | files written; web app built in  |
+|     |            |                  |              |          | React                            |
 +-----+------------+------------------+--------------+----------+----------------------------------+
 | M1  | Sat 5 Dec  | Day-1 spike      | Engineer     | Not      | Hand-built task scores 0.0 with  |
 |     |            |                  |              | started  | nop and 1.0 with oracle; Day-1   |
@@ -139,7 +139,8 @@ Navigator (agents and trials lead)
 Bosun (web app and story lead)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-  [x] Light multi-page web app prototype with sample data (tugboat-ui/)
+  [x] Light multi-page web app in React and JavaScript, with sample data (tugboat-ui/)
+  [x] Everything pushed to GitHub (Mukul07777/Innodata), one commit per task
   [ ] Port the pages to Next.js; FastAPI with server-sent events from the run log
   [ ] Judge mode: one docker compose command and a "Replay the demo run" button
   [ ] README quickstart tested on a clean machine
@@ -223,7 +224,7 @@ Friday 4 December 2026
 
   - Done: researched the brief, Harbor 0.25, click 8.5.1 and the evidence on benchmark quality.
     Wrote plan.txt, research.txt and progress.txt in tugboat-docs/. Built the light multi-page web
-    app prototype in tugboat-ui/.
+    app in React (tugboat-ui/) and pushed everything to GitHub.
   - Decided: D1 to D10 below.
   - Learned: Harbor 0.25.0 gives new tasks a separate verifier by default, so the template sets
     "shared". `-k` changed meaning in 0.28, so check it on 0.25. All nine candidate features are
@@ -246,76 +247,82 @@ Template for the next entries:
 7. Decisions log
 ====================================================================================================
 
-+-----+-------+----------------------------------+---------------------------------+---------------+
-| #   | Date  | Decision                         | Why                             | Revisit if    |
-+=====+=======+==================================+=================================+===============+
-| D1  | 4 Dec | Track 1: Coding Task Factory     | Half the score is working       | Never         |
-|     |       |                                  | implementation plus accuracy    |               |
-|     |       |                                  | and validation, which Track 1   |               |
-|     |       |                                  | proves with checks anyone can   |               |
-|     |       |                                  | re-run                          |               |
-+-----+-------+----------------------------------+---------------------------------+---------------+
-| D2  | 4 Dec | Repository: pallets/click        | BSD-3-Clause, pure Python, 575  | The Day-1     |
-|     |       |                                  | fast test functions, many open  | census fails  |
-|     |       |                                  | feature requests                |               |
-+-----+-------+----------------------------------+---------------------------------+---------------+
-| D3  | 4 Dec | Base: click 8.5.1, commit        | A real release; the guide       | Organisers    |
-|     |       | cf19179                          | forbids modified repos          | name a base   |
-+-----+-------+----------------------------------+---------------------------------+---------------+
-| D4  | 4 Dec | Forward features from real open  | The guide says features must    | Never         |
-|     |       | issues only                      | not exist upstream, and new     |               |
-|     |       |                                  | features cannot be recalled     |               |
-|     |       |                                  | from training data              |               |
-+-----+-------+----------------------------------+---------------------------------+---------------+
-| D5  | 4 Dec | harbor==0.25.0                   | The only stable 0.25.x; the     | Organisers    |
-|     |       |                                  | guide requires 0.25.x           | name another  |
-|     |       |                                  |                                 | version       |
-+-----+-------+----------------------------------+---------------------------------+---------------+
-| D6  | 4 Dec | Name: Tugboat                    | Short, friendly, and it fits    | Never         |
-|     |       |                                  | the harbor names                |               |
-+-----+-------+----------------------------------+---------------------------------+---------------+
-| D7  | 4 Dec | claude-opus-5-5 generates;       | The strongest model builds; a   | Event credits |
-|     |       | claude-sonnet-5-5 solves         | different model keeps check G6  | favour other  |
-|     |       | independently                    | independent                     | models        |
-+-----+-------+----------------------------------+---------------------------------+---------------+
-| D8  | 4 Dec | Checks G0 to G7 decide docking;  | Validity must be proven, not    | Never         |
-|     |       | agent tests only measure         | voted                           |               |
-|     |       | difficulty                       |                                 |               |
-+-----+-------+----------------------------------+---------------------------------+---------------+
-| D9  | 4 Dec | Web app: light theme, multi-page | The team wants a UI anyone can  | Test users    |
-|     |       | (hero, dashboard, tasks, checks, | understand; judges reach the    | get lost      |
-|     |       | agent tests, costs, how it       | proof in two clicks             |               |
-|     |       | works), plain words              |                                 |               |
-+-----+-------+----------------------------------+---------------------------------+---------------+
-| D10 | 4 Dec | Planning files as .txt in        | The team asked for plain-text   | Never         |
-|     |       | tugboat-docs/                    | files in the workspace          |               |
-+-----+-------+----------------------------------+---------------------------------+---------------+
++-----+-------+---------------------------------------+-----------------------------+--------------+
+| #   | Date  | Decision                              | Why                         | Revisit if   |
++=====+=======+=======================================+=============================+==============+
+| D1  | 4 Dec | Track 1: Coding Task Factory          | Half the score is working   | Never        |
+|     |       |                                       | implementation plus         |              |
+|     |       |                                       | accuracy and validation,    |              |
+|     |       |                                       | which Track 1 proves with   |              |
+|     |       |                                       | checks anyone can re-run    |              |
++-----+-------+---------------------------------------+-----------------------------+--------------+
+| D2  | 4 Dec | Repository: pallets/click             | BSD-3-Clause, pure Python,  | The Day-1    |
+|     |       |                                       | 575 fast test functions,    | census fails |
+|     |       |                                       | many open feature requests  |              |
++-----+-------+---------------------------------------+-----------------------------+--------------+
+| D3  | 4 Dec | Base: click 8.5.1, commit cf19179     | A real release; the guide   | Organisers   |
+|     |       |                                       | forbids modified repos      | name a base  |
++-----+-------+---------------------------------------+-----------------------------+--------------+
+| D4  | 4 Dec | Forward features from real open       | The guide says features     | Never        |
+|     |       | issues only                           | must not exist upstream,    |              |
+|     |       |                                       | and new features cannot be  |              |
+|     |       |                                       | recalled from training data |              |
++-----+-------+---------------------------------------+-----------------------------+--------------+
+| D5  | 4 Dec | harbor==0.25.0                        | The only stable 0.25.x; the | Organisers   |
+|     |       |                                       | guide requires 0.25.x       | name another |
+|     |       |                                       |                             | version      |
++-----+-------+---------------------------------------+-----------------------------+--------------+
+| D6  | 4 Dec | Name: Tugboat                         | Short, friendly, and it     | Never        |
+|     |       |                                       | fits the harbor names       |              |
++-----+-------+---------------------------------------+-----------------------------+--------------+
+| D7  | 4 Dec | claude-opus-5-5 generates;            | The strongest model builds; | Event        |
+|     |       | claude-sonnet-5-5 solves              | a different model keeps     | credits      |
+|     |       | independently                         | check G6 independent        | favour other |
+|     |       |                                       |                             | models       |
++-----+-------+---------------------------------------+-----------------------------+--------------+
+| D8  | 4 Dec | Checks G0 to G7 decide docking; agent | Validity must be proven,    | Never        |
+|     |       | tests only measure difficulty         | not voted                   |              |
++-----+-------+---------------------------------------+-----------------------------+--------------+
+| D9  | 4 Dec | Web app: React with JavaScript (Vite, | The team wants a UI anyone  | Test users   |
+|     |       | React Router), light theme,           | can understand; judges      | get lost     |
+|     |       | multi-page (hero, dashboard, tasks,   | reach the proof in two      |              |
+|     |       | checks, agent tests, costs, how it    | clicks                      |              |
+|     |       | works), plain words                   |                             |              |
++-----+-------+---------------------------------------+-----------------------------+--------------+
+| D10 | 4 Dec | Planning files as .txt in             | The team asked for          | Never        |
+|     |       | tugboat-docs/                         | plain-text files in the     |              |
+|     |       |                                       | workspace                   |              |
++-----+-------+---------------------------------------+-----------------------------+--------------+
+| D11 | 4 Dec | Push to GitHub (Mukul07777/Innodata)  | One shared history the      | The team     |
+|     |       | after every task; commits by Mukul    | whole team can follow       | moves to     |
+|     |       | only                                  |                             | another repo |
++-----+-------+---------------------------------------+-----------------------------+--------------+
 
 
 ====================================================================================================
 8. Blockers and open questions
 ====================================================================================================
 
-+----+--------------------------------------------------------------+-----------+---------+--------+
-| #  | Blocker or question                                          | Owner     | Needed  | Status |
-|    |                                                              |           | by      |        |
-+====+==============================================================+===========+=========+========+
-| B1 | Submission deadline: the guide gives only the 20 Dec finale  | All       | Sat 5   | Open   |
-|    |                                                              |           | Dec     |        |
-+----+--------------------------------------------------------------+-----------+---------+--------+
-| B2 | Names for the four roles                                     | All       | Sat 5   | Open   |
-|    |                                                              |           | Dec     |        |
-+----+--------------------------------------------------------------+-----------+---------+--------+
-| B3 | Event API keys and credits; the deck template mentions       | Navigator | Mon 7   | Open   |
-|    | Claude Code subscriptions                                    |           | Dec     |        |
-+----+--------------------------------------------------------------+-----------+---------+--------+
-| B4 | Harbor 0.25 unknowns: verifier mode, mount paths, the        | Engineer  | Sat 5   | Open   |
-|    | meaning of `-k`, fraction rewards, the base_commit key,      |           | Dec     |        |
-|    | network access for claude-code                               |           |         |        |
-+----+--------------------------------------------------------------+-----------+---------+--------+
-| B5 | Windows setup: WSL2 with Ubuntu and Docker Desktop, repo     | Engineer  | Sat 5   | Open   |
-|    | inside the WSL filesystem                                    |           | Dec     |        |
-+----+--------------------------------------------------------------+-----------+---------+--------+
-| B6 | Node.js 20 or later for the production web app (the          | Bosun     | Wed 9   | Open   |
-|    | prototype needs nothing)                                     |           | Dec     |        |
-+----+--------------------------------------------------------------+-----------+---------+--------+
++----+-----------------------------------------------------+-----------+--------+------------------+
+| #  | Blocker or question                                 | Owner     | Needed | Status           |
+|    |                                                     |           | by     |                  |
++====+=====================================================+===========+========+==================+
+| B1 | Submission deadline: the guide gives only the 20    | All       | Sat 5  | Open             |
+|    | Dec finale                                          |           | Dec    |                  |
++----+-----------------------------------------------------+-----------+--------+------------------+
+| B2 | Names for the four roles                            | All       | Sat 5  | Open             |
+|    |                                                     |           | Dec    |                  |
++----+-----------------------------------------------------+-----------+--------+------------------+
+| B3 | Event API keys and credits; the deck template       | Navigator | Mon 7  | Open             |
+|    | mentions Claude Code subscriptions                  |           | Dec    |                  |
++----+-----------------------------------------------------+-----------+--------+------------------+
+| B4 | Harbor 0.25 unknowns: verifier mode, mount paths,   | Engineer  | Sat 5  | Open             |
+|    | the meaning of `-k`, fraction rewards, the          |           | Dec    |                  |
+|    | base_commit key, network access for claude-code     |           |        |                  |
++----+-----------------------------------------------------+-----------+--------+------------------+
+| B5 | Windows setup: WSL2 with Ubuntu and Docker Desktop, | Engineer  | Sat 5  | Open             |
+|    | repo inside the WSL filesystem                      |           | Dec    |                  |
++----+-----------------------------------------------------+-----------+--------+------------------+
+| B6 | Node.js 20 or later for the web app                 | Bosun     | Wed 9  | Closed: Node.js  |
+|    |                                                     |           | Dec    | 24 is installed  |
++----+-----------------------------------------------------+-----------+--------+------------------+
