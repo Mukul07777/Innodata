@@ -1,0 +1,1221 @@
+####################################################################################################
+#
+#   TUGBOAT  ·  PLAN
+#
+#   Innodata AI Hackathon 2026  ·  Track 1: Coding Task Factory
+#   Grand Finale: Sunday 20 December 2026, New Delhi
+#   Version: Friday 4 December 2026  ·  Owner: Ash
+#
+#   Companion files: research.txt (evidence and sources)  ·  progress.txt (status, board, logs)
+#   Web app prototype: ../tugboat-ui/index.html (open it in any browser)
+#
+####################################################################################################
+
+CONTENTS
+
+   1. Summary
+   2. The problem: coding benchmarks leak, mis-grade and skip feature work
+   3. Every rule in the brief maps to a decision and a proof
+   4. How Tugboat works
+   5. The task package is exactly the five parts the guide asks for
+   6. A task docks only after eight gates agree
+   7. Five hero tasks differ in behaviour, rules and interactions
+   8. Sea trials measure difficulty and show where agents fail
+   9. The web app explains the factory to anyone, page by page
+  10. Stack, models and cost
+  11. Four roles and three phases get Tugboat to the finale
+  12. Scorecard: where every point comes from
+  13. Submission kit
+  14. Risks and the Day-1 checks
+
+
+====================================================================================================
+1. Summary
+====================================================================================================
+
+Tugboat is an automated factory that turns pallets/click at release 8.5.1 into Harbor feature tasks.
+It docks only tasks that prove themselves: nop scores 0.0, oracle scores 1.0, and the tests catch
+broken code.
+
+Three decisions carry the score:
+
+  - Build forward, never backward. Every task adds a feature that click lacks at commit
+    `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1` (8.5.1) and on upstream main. The guide forbids
+    modified starting repos, and a brand-new feature cannot be recalled from training data.
+  - Start from real requests. Hero tasks come from open click issues that users asked for, such as
+    NO_COLOR support (#3022 (https://github.com/pallets/click/issues/3022)) and argparse-style help
+    sections (#373 (https://github.com/pallets/click/issues/373)).
+  - Prove every claim. Eight gates turn each rule of the brief into a check with a number, a log and
+    a file a judge can open.
+
++---------------------------+----------------------------------------------------------------------+
+| Commitment                | Target                                                               |
++===========================+======================================================================+
+| Base repository           | pallets/click 8.5.1, commit                                          |
+|                           | `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`                           |
++---------------------------+----------------------------------------------------------------------+
+| Hero tasks                | 5, each on a different part of click and a different kind of change  |
++---------------------------+----------------------------------------------------------------------+
+| Batch run                 | 20 to 30 docked tasks from one command                               |
++---------------------------+----------------------------------------------------------------------+
+| Validation matrix         | nop 0.0 and oracle 1.0 on every docked task; oracle run 3 times      |
++---------------------------+----------------------------------------------------------------------+
+| Mutation kill rate        | At least 80% per task                                                |
++---------------------------+----------------------------------------------------------------------+
+| Regression sabotage       | 100%                                                                 |
+| caught                    |                                                                      |
++---------------------------+----------------------------------------------------------------------+
+| Manual fixes              | 0; any human edit is logged by the tool                              |
++---------------------------+----------------------------------------------------------------------+
+| Rebuild                   | Replay mode rebuilds every submitted task without API keys           |
++---------------------------+----------------------------------------------------------------------+
+
+Evidence and sources live in research.txt. The day-by-day build lives in progress.txt.
+
+
+====================================================================================================
+2. The problem: coding benchmarks leak, mis-grade and skip feature work
+====================================================================================================
+
+AI labs can no longer trust static coding benchmarks, and the tasks they lack most are fresh,
+verified feature tasks.
+
+  - Broken tests. OpenAI stopped reporting SWE-bench Verified on 23 Feb 2026. In the subset it
+    audited, at least 59.4% of problems had tests that reject correct fixes.
+  - Contamination. Epoch AI rated SWE-bench Verified "Flawed" on 3 Sep 2026, assuming every current
+    model has trained on its codebases.
+  - Leaked answers and weak tests. SWE-Bench+ found that 32.67% of successful patches copied a fix
+    already given in the issue or its comments. Another 31.08% passed only because the tests were
+    weak.
+  - Feature work is harder. Claude 4.5 Opus resolves 74.4% on SWE-bench but only 11.0% of
+    FeatureBench's feature-level tasks.
+  - Fresh tasks deflate scores. OpenHands with Claude 3.7 Sonnet scored 43.20% on SWE-bench Verified
+    and 19.25% on fresh SWE-bench-Live tasks, with the same setup.
+
+Labs need a factory: fresh feature tasks made on demand, each with proof that its tests are right.
+Tugboat is that factory for click, built so another repository only needs an adapter.
+
++-------------------------------------------------------+------------------------------------------+
+| Who                                                   | What Tugboat gives them                  |
++=======================================================+==========================================+
+| AI labs                                               | Fresh evaluation and RL tasks that no    |
+|                                                       | model has seen, with the evidence        |
+|                                                       | attached                                 |
++-------------------------------------------------------+------------------------------------------+
+| Data vendors such as Innodata, which released twelve  | Task production with QA built in and a   |
+| coding-agent datasets and evaluation systems on 4 Aug | measured cost per task                   |
+| 2026                                                  |                                          |
++-------------------------------------------------------+------------------------------------------+
+| Engineering teams                                     | A way to compare coding agents on their  |
+|                                                       | own private repositories                 |
++-------------------------------------------------------+------------------------------------------+
+
+Sources for every figure: research.txt.
+
+
+====================================================================================================
+3. Every rule in the brief maps to a decision and a proof
+====================================================================================================
+
+The participant guide is strict, so each rule below has a build decision and an artifact a judge can
+open.
+
++---------------------------------------+----------------------------------------+-----------------+
+| Rule in the participant guide         | Tugboat decision                       | Proof a judge   |
+|                                       |                                        | can open        |
++=======================================+========================================+=================+
+| An automated pipeline that            | `tugboat run --target N` runs end to   | Run ledger      |
+| continuously produces task packages,  | end, resumes after a crash, and        | showing 0       |
+| not hand-made tasks                   | re-runs on each new click release      | manual edits    |
++---------------------------------------+----------------------------------------+-----------------+
+| Feature development or behaviour      | The seed classifier drops bug reports; | Seed log with   |
+| changes only; bug fixes are out of    | every spec must add a capability or an | the reason for  |
+| scope                                 | opt-in behaviour change                | each drop       |
++---------------------------------------+----------------------------------------+-----------------+
+| Start from a real commit where all    | Base = click 8.5.1, commit `cf19179e8e | census.json:    |
+| existing tests pass; never from a     | 2fd54c601378cec9e0d21bb12b6fb1`; the   | every existing  |
+| modified repo                         | Dockerfile fetches exactly that commit | test passes in  |
+|                                       |                                        | the image       |
++---------------------------------------+----------------------------------------+-----------------+
+| Generated features must not exist     | The novelty gate searches 8.5.1 and    | novelty.json    |
+| upstream                              | upstream main (08b803c on 4 Dec 2026)  | per task        |
++---------------------------------------+----------------------------------------+-----------------+
+| Five distinct tasks from one repo     | Taxonomy quotas plus a                 | Variation       |
+| that differ in behaviour, rules or    | behaviour-fingerprint distance check   | report and      |
+| interactions; rewording does not      |                                        | variety map     |
+| count                                 |                                        |                 |
++---------------------------------------+----------------------------------------+-----------------+
+| Five-part task folder:                | Every package comes from fixed         | G0 lint log     |
+| instruction.md, solution/ patch,      | templates and passes `harbor lint`     |                 |
+| tests/ with fail_to_pass.json and     | (new in Harbor 0.25.0)                 |                 |
+| pass_to_pass.json,                    |                                        |                 |
+| environment/Dockerfile, task.toml     |                                        |                 |
+| with base_commit and licence          |                                        |                 |
++---------------------------------------+----------------------------------------+-----------------+
+| nop must score 0.0 and oracle 1.0;    | test.sh and score.py implement this    | Harbor job      |
+| any regression failure scores 0.0,    | rule exactly                           | folders for     |
+| otherwise the reward is the share of  |                                        | both runs       |
+| feature tests passing                 |                                        |                 |
++---------------------------------------+----------------------------------------+-----------------+
+| Harbor 0.25.x                         | Pin `harbor==0.25.0`, the only stable  | uv.lock and     |
+|                                       | 0.25 release on PyPI                   | `harbor         |
+|                                       |                                        | --version` in   |
+|                                       |                                        | every log       |
++---------------------------------------+----------------------------------------+-----------------+
+| No tests that need network access or  | Gates run tests with networking off;   | Offline run     |
+| real credentials; no tasks that       | the seed filter drops exploit ideas    | logs            |
+| create or exploit vulnerabilities     |                                        |                 |
++---------------------------------------+----------------------------------------+-----------------+
+| Declare every AI tool and model used  | docs/MODELS.md, plus the model ID      | Ledger export   |
+|                                       | logged on every call                   |                 |
++---------------------------------------+----------------------------------------+-----------------+
+| API keys stay in environment          | .env.example and a budget guard that   | Cost report     |
+| variables, within event limits        | stops the run at a set spend           |                 |
++---------------------------------------+----------------------------------------+-----------------+
+| Judges re-run submissions in a        | Judge mode: one `docker compose`       | README          |
+| standard Docker setup; reliable       | command, plus replay mode that needs   | quickstart,     |
+| automation beats manual output fixes  | no API keys                            | tested on a     |
+|                                       |                                        | clean machine   |
++---------------------------------------+----------------------------------------+-----------------+
+
+
+====================================================================================================
+4. How Tugboat works
+====================================================================================================
+
+        ┌──────────────────────────────────┐               ┌──────────────────────────────────┐
+        │ CARTOGRAPHER                     │               │ SEED MINER                       │
+        │ census: every click test passes  │               │ open feature requests + ideas    │
+        │ code map + per-test coverage     │               │ drops bugs, exploits, upstream   │
+        └─────────────────┬────────────────┘               └─────────────────┬────────────────┘
+                          │ code map, census                                 │ real requests
+                          └────────────────────────┬─────────────────────────┘
+                                                   │
+                                                   ▼
+                                 ┌──────────────────────────────────┐
+                                 │ SPEC WRITER                      │
+                                 │ instruction.md with R1 .. Rn     │
+                                 │ spec.json + ambiguity critic     │
+                                 └─────────────────┬────────────────┘
+                                                   │
+                          ┌────────────────────────┴─────────────────────────┐
+                          │ instruction.md       spec only, never the patch  │
+                          ▼                                                  ▼
+        ┌──────────────────────────────────┐               ┌──────────────────────────────────┐
+        │ BUILDER                          │     blind     │ TEST WRITER                      │
+    ┌──►│ claude-code in the task image    │     split     │ sees the spec, never the patch   │◄──┐
+    │   │ writes solution.patch            │ (never meet)  │ feature + guard tests, R-tagged  │   │
+    │   └─────────────────┬────────────────┘               └─────────────────┬────────────────┘   │
+    │                     │ solution.patch                tests with R tags  │                    │
+    │                     └────────────────────────┬─────────────────────────┘                    │
+    │                                              ▼                                              │
+    │ old test                   ┌──────────────────────────────────┐             new test fails  │
+    │ breaks:                    │ PACKAGER                         │                or a mutant  │
+    │ fix the patch              │ five-part Harbor task folder     │                  survives:  │
+    │                            │ fixed templates + harbor lint    │                 fix or add  │
+    │                            └─────────────────┬────────────────┘                     a test  │
+    │                                              │ task folder                                  │
+    │                                              ▼                                              │
+    │   ╔═════════════════════════════════════════════════════════════════════════════════════╗   │
+    │   ║ GATEKEEPER  ·  every check runs in Docker through Harbor 0.25.0                     ║   │
+    │   ║ [G0 lint]   [G1 nop = 0.0]   [G2 oracle = 1.0, x3]   [G3 test matrix]               ║   │
+    └───║ [G4 mutation >= 80%]   [G5 sabotage = 0.0]   [G6 fidelity]   [G7 novelty]           ║───┘
+        ║ a failed check is repaired at most twice, then the task is rejected with its reason ║
+        ╚═════════════════╤═══════════════════════════════════════════════════════════════════╝
+                          │ all eight green
+                          ▼
+        ┌──────────────────────────────────┐               ┌──────────────────────────────────┐
+        │ DOCK                             │  docked tasks │ SEA TRIALS (agent tests)         │
+        │ tasks/ + evidence/ per task      │──────────────►│ real agents x tasks x 3 tries    │
+        │ tagged to base commit cf19179    │               │ difficulty + where agents fail   │
+        └──────────────────────────────────┘               └──────────────────────────────────┘
+
+        ┌─────────────────────────────────────────────────────────────────────────────────────┐
+        │ LEDGER (run log)  ·  SQLite + JSONL                                                 │
+        │ every station logs events, model calls, tokens and cost:                            │
+        │ replay without API keys, resume after a crash, feed the web app                     │
+        └─────────────────────────────────────────────────────────────────────────────────────┘
+
+A seed becomes a spec, two agents that never see each other build the patch and the tests, and the
+Gatekeeper sends failures back until every gate passes or the candidate is rejected.
+
++--------------+--------------------------------------------------+--------------------------------+
+| Station      | What it does                                     | Output                         |
++==============+==================================================+================================+
+| Cartographer | Builds the task image at cf19179, runs click's   | census.json, code map,         |
+|              | full suite to prove every test passes, and maps  | coverage map                   |
+|              | the code and per-test coverage                   |                                |
++--------------+--------------------------------------------------+--------------------------------+
+| Seed Miner   | Reads a saved snapshot of click's GitHub issues  | seeds.jsonl, each with part,   |
+|              | and the code map's extension points. Drops bugs, | kind and source                |
+|              | exploit ideas, network-bound ideas and anything  |                                |
+|              | that exists upstream                             |                                |
++--------------+--------------------------------------------------+--------------------------------+
+| Spec Writer  | Writes instruction.md with the public interface, | instruction.md, spec.json      |
+|              | numbered requirements, examples and out-of-scope |                                |
+|              | notes. An ambiguity critic reviews it, at most   |                                |
+|              | twice                                            |                                |
++--------------+--------------------------------------------------+--------------------------------+
+| Builder      | Runs Harbor's claude-code agent inside the task  | solution.patch                 |
+|              | image on a draft task, whose verifier saves `git |                                |
+|              | diff` as the patch                               |                                |
++--------------+--------------------------------------------------+--------------------------------+
+| Test Writer  | Writes feature and guard tests from the spec     | feature/ and guard/ tests      |
+|              | alone, each tagged with its requirement          |                                |
++--------------+--------------------------------------------------+--------------------------------+
+| Packager     | Fills the five-part templates and copies click's | Task folder                    |
+|              | tests at base into tests/regression              |                                |
++--------------+--------------------------------------------------+--------------------------------+
+| Gatekeeper   | Runs G0 to G7, sends failures back for repair,   | evidence/<task>/               |
+|              | and rejects after two failed repairs             |                                |
++--------------+--------------------------------------------------+--------------------------------+
+| Dock         | Accepts a task only when every gate is green,    | tasks/click-cf19179/<task>/    |
+|              | and writes its evidence card                     |                                |
++--------------+--------------------------------------------------+--------------------------------+
+| Sea trials   | Runs real agents on docked tasks                 | trials.json, difficulty label  |
++--------------+--------------------------------------------------+--------------------------------+
+
+Why two blind agents. When a patch and tests written apart agree, both are probably right. When they
+disagree, a triage judge reads the spec and decides which side to fix, so tests are never written to
+fit one implementation.
+
+Why build inside Harbor. The Builder runs as a Harbor trial in the same image the judges grade, so
+the reference patch is proven in the exact grading environment. If verifier logs do not reach the
+job folder in 0.25, the fallback runs the agent through `docker exec` in the same image.
+
+
+====================================================================================================
+5. The task package is exactly the five parts the guide asks for
+====================================================================================================
+
+Every task is a Harbor folder built from fixed templates, so all packages share one shape and pass
+`harbor lint`.
+
+    tasks/click-cf19179/no-color-env/
+    ├── instruction.md          only file the agent sees
+    ├── task.toml               base_commit, repo, licence, tags, timeouts
+    ├── environment/
+    │   └── Dockerfile          click at the exact base commit
+    ├── solution/
+    │   ├── solve.sh            applies the patch (used by oracle)
+    │   └── solution.patch      reference implementation
+    └── tests/
+        ├── test.sh             runs the suite, writes the reward
+        ├── fail_to_pass.json   feature tests: fail at base, pass after
+        ├── pass_to_pass.json   click's tests + guard tests: always pass
+        ├── feature/            hidden tests for the new feature
+        ├── guard/              hidden tests pinning nearby old behaviour
+        ├── regression/         pristine copy of click's tests at base
+        └── harness/            tugboat_plugin.py, score.py, pytest.ini
+
+Dockerfile. It fetches only the base commit, so the agent cannot read future history.
+
+    FROM python:3.12-slim-bookworm
+    RUN apt-get update && apt-get install -y --no-install-recommends git \
+     && rm -rf /var/lib/apt/lists/*
+    WORKDIR /app/click
+    RUN git init -q . \
+     && git remote add origin https://github.com/pallets/click.git \
+     && git fetch -q --depth 1 origin cf19179e8e2fd54c601378cec9e0d21bb12b6fb1 \
+     && git checkout -q FETCH_HEAD
+    # pytest range from click's changelog; the Day-1 census freezes the exact version
+    RUN pip install --no-cache-dir -e . "pytest>=9.1,<9.2"
+    ENV PYTHONHASHSEED=0 LANG=C.UTF-8
+
+task.toml. `harbor tasks init` from 0.25.0 writes the header and sections; Tugboat adds the
+metadata.
+
+    [metadata]
+    base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+    repo = "https://github.com/pallets/click"
+    repo_tag = "8.5.1"
+    license = "BSD-3-Clause"
+    upstream_request = "https://github.com/pallets/click/issues/3022"
+    surface = "terminal-output"
+    change_kind = "environment-rule"
+    difficulty = "medium"            # measured by sea trials
+    generator = "tugboat 0.1.0"
+    models = ["claude-opus-5-5"]
+    canary = "tugboat-canary-7f3e2a91-5c4d-4b8e-9a61-2d0c8e4f1b37"
+
+    [verifier]
+    timeout_sec = 600
+    environment_mode = "shared"      # tests must see the agent's edits
+
+    [agent]
+    timeout_sec = 1800
+
+tests/test.sh. It applies the guide's reward rule and protects the test suite from tampering.
+
+    #!/usr/bin/env bash
+    # Reward: any pass_to_pass failure -> 0.0, else share of fail_to_pass passing
+    set -uo pipefail
+    shopt -s nullglob
+    LOG=/logs/verifier; mkdir -p "$LOG"
+    cd /app/click
+    rm -rf tests && cp -r /tests/regression tests          # pristine click tests
+    cp /tests/feature/*.py /tests/guard/*.py tests/
+    find . -name conftest.py -not -path "./tests/*" -delete
+    export PYTHONPATH=/tests/harness TUGBOAT_RESULTS="$LOG/results.json"
+    python -m pytest tests -c /tests/harness/pytest.ini --rootdir=/app/click \
+      -p tugboat_plugin -p no:cacheprovider -q > "$LOG/pytest.log" 2>&1
+    python /tests/harness/score.py "$LOG/results.json" \
+      /tests/fail_to_pass.json /tests/pass_to_pass.json > "$LOG/reward.txt" \
+      || echo 0 > "$LOG/reward.txt"
+
+The plugin and the scorer. The plugin records every test by its exact node ID; the scorer applies
+the rule.
+
+    # tests/harness/tugboat_plugin.py: outcome of every test, keyed by node id
+    import json, os
+
+    RESULTS = {}
+
+    def pytest_runtest_logreport(report):
+        if report.when == "call" or report.outcome != "passed":
+            if RESULTS.get(report.nodeid) != "failed":
+                RESULTS[report.nodeid] = report.outcome
+
+    def pytest_sessionfinish(session, exitstatus):
+        with open(os.environ["TUGBOAT_RESULTS"], "w") as f:
+            json.dump(RESULTS, f, indent=1, sort_keys=True)
+
+    # tests/harness/score.py: the participant guide's reward rule
+    import json, sys
+
+    results = json.load(open(sys.argv[1]))
+    f2p = json.load(open(sys.argv[2]))
+    p2p = json.load(open(sys.argv[3]))
+
+    if any(results.get(t) != "passed" for t in p2p):
+        reward = 0.0                      # a regression broke: nothing counts
+    else:
+        reward = sum(results.get(t) == "passed" for t in f2p) / len(f2p)
+    print(f"{reward:.4f}")
+
+A sample instruction.md as the Spec Writer would write it for hero task 1:
+
+    # Honour NO_COLOR and FORCE_COLOR
+
+    Click decides whether to print ANSI styles by checking whether the output
+    stream is a terminal. Users want the common environment variables to
+    override that check, as many command-line tools allow.
+
+    ## Required behaviour
+    R1. If NO_COLOR is set to a non-empty value, click.echo() and click.secho()
+        remove ANSI styles, even on a terminal.
+    R2. If FORCE_COLOR is set to a non-empty value, they keep ANSI styles,
+        even when the output is not a terminal.
+    R3. If both are set to non-empty values, NO_COLOR wins.
+    R4. An empty value counts as unset.
+    R5. An explicit color=True or color=False passed to echo() or secho()
+        always wins over both variables.
+    R6. With neither variable set, behaviour does not change.
+
+    ## Out of scope
+    click.style() keeps returning styled text; only the decision to strip
+    styles at output time changes.
+
+Sample hidden tests. Each test names its requirement in its docstring, and G3 sorts tests by how
+they behave at base.
+
+    import io
+    import click
+
+    class FakeTTY(io.StringIO):
+        def isatty(self):
+            return True
+
+    def test_no_color_strips_styles_on_terminal(monkeypatch):
+        """R1: NO_COLOR removes ANSI styles even on a terminal."""
+        monkeypatch.setenv("NO_COLOR", "1")
+        monkeypatch.delenv("FORCE_COLOR", raising=False)
+        out = FakeTTY()
+        click.secho("ok", fg="green", file=out)
+        assert out.getvalue() == "ok\n"
+
+    def test_force_color_keeps_styles_in_pipe(monkeypatch):
+        """R2: FORCE_COLOR keeps ANSI styles when output is not a terminal."""
+        monkeypatch.delenv("NO_COLOR", raising=False)
+        monkeypatch.setenv("FORCE_COLOR", "1")
+        out = io.StringIO()
+        click.secho("ok", fg="green", file=out)
+        assert out.getvalue() == click.style("ok", fg="green") + "\n"
+
+    def test_unset_variables_keep_terminal_styles(monkeypatch):
+        """R6 guard: with neither variable set, a terminal keeps its styles."""
+        monkeypatch.delenv("NO_COLOR", raising=False)
+        monkeypatch.delenv("FORCE_COLOR", raising=False)
+        out = FakeTTY()
+        click.secho("ok", fg="green", file=out)
+        assert out.getvalue() == click.style("ok", fg="green") + "\n"
+
+Tests for R1, R2 and R3 fail at base, so they become fail_to_pass. Tests for R4, R5 and R6 already
+pass at base, so they become guards in pass_to_pass and stop a solution from breaking old behaviour.
+
+
+====================================================================================================
+6. A task docks only after eight gates agree
+====================================================================================================
+
+Gates G0 to G7 turn each judging phrase into a check with a pass rule. A task that fails one is
+repaired automatically or rejected, and the reason is logged.
+
++----------+----------------------------+----------------------+----------------+------------------+
+| Gate     | What runs                  | Pass rule            | What it proves | Evidence file    |
++==========+============================+======================+================+==================+
+| G0 Lint  | `harbor lint`; schema      | No errors            | The package    | lint.json        |
+|          | check of task.toml         |                      | follows the    |                  |
+|          | (40-character base_commit, |                      | task interface |                  |
+|          | licence, all five parts)   |                      |                |                  |
++----------+----------------------------+----------------------+----------------+------------------+
+| G1       | `harbor run -p <task> -a   | Reward 0.0; every    | Tests detect   | nop job folder,  |
+| Baseline | nop -k 1 -o <out>          | fail_to_pass test    | missing        | matrix.json      |
+|          | --no-delete -y`            | fails; every         | behaviour      |                  |
+|          |                            | pass_to_pass test    |                |                  |
+|          |                            | passes               |                |                  |
++----------+----------------------------+----------------------+----------------+------------------+
+| G2       | `harbor run -p <task> -a   | Reward 1.0 on all    | The reference  | Three oracle job |
+| Oracle   | oracle -k 1 -o <out>       | three runs, with     | works and no   | folders          |
+|          | --no-delete -y`, three     | identical per-test   | test is flaky  |                  |
+|          | times                      | results              |                |                  |
++----------+----------------------------+----------------------+----------------+------------------+
+| G3       | Per-test outcome at base   | fail then pass =     | Both JSON      | matrix.json      |
+| Matrix   | and after the patch        | fail_to_pass; pass   | lists are      |                  |
+|          |                            | then pass = guard in | exact          |                  |
+|          |                            | pass_to_pass; fail   |                |                  |
+|          |                            | then fail or pass    |                |                  |
+|          |                            | then fail = repair   |                |                  |
++----------+----------------------------+----------------------+----------------+------------------+
+| G4       | 15 to 25 small mutants of  | At least 80% score   | Tests detect   | mutation.json    |
+| Mutation | the patch's own lines,     | below 1.0, after     | incorrect      | with every diff  |
+|          | plus 3 to 5                | equivalent mutants   | behaviour      |                  |
+|          | plausible-but-wrong        | are set aside        |                |                  |
+|          | implementations written by |                      |                |                  |
+|          | the model                  |                      |                |                  |
++----------+----------------------------+----------------------+----------------+------------------+
+| G5       | Reference patch plus a     | Every sabotage       | Regression     | sabotage.json    |
+| Sabotage | deliberate break of old    | scores 0.0           | checks protect |                  |
+|          | behaviour near the change  |                      | existing       |                  |
+|          |                            |                      | behaviour      |                  |
++----------+----------------------------+----------------------+----------------+------------------+
+| G6       | Requirement-to-test trace, | Every requirement    | Requirements   | trace.json,      |
+| Fidelity | leak check, and an         | has a test; no test  | are clear and  | solve.json       |
+|          | independent solve by a     | asserts an unstated  | fair           |                  |
+|          | second model from          | rule; no patch code  |                |                  |
+|          | instruction.md alone       | in the instruction   |                |                  |
++----------+----------------------------+----------------------+----------------+------------------+
+| G7       | Feature names searched at  | Absent upstream;     | A new feature, | novelty.json,    |
+| Novelty  | 8.5.1 and on upstream      | distance at least    | not a          | fingerprint.json |
+| and      | main; fingerprint distance | 0.35                 | rewording      |                  |
+| spread   | to every docked task       |                      |                |                  |
++----------+----------------------------+----------------------+----------------+------------------+
+
+G4 and G5 run inside the task's own Docker image with networking off, looping over all mutants in
+one container. That keeps a task's mutation pass to minutes and proves the tests need no network.
+
+Repair loops
+
+  1. A test that fails both before and after the patch goes back to the Test Writer with the error
+     and the spec, never the patch. After two tries, a triage judge reads everything and decides
+     which side is wrong.
+  2. A pass_to_pass test that the patch breaks goes back to the Builder with the failing output, for
+     up to two tries.
+  3. A surviving mutant goes to the Test Writer as a target: write a test for requirement Rn that
+     this mutant fails. Meta's ACH system uses the same mutation-guided approach.
+  4. A surviving sabotage adds a guard test that pins the behaviour it broke.
+  5. A failed independent solve is triaged. An unstated requirement means the spec is rewritten; an
+     over-specific test is loosened; a plain model mistake is kept, because that task is hard.
+  6. After two failed repairs at any gate, the candidate is rejected with its reason. Rejected
+     candidates ship in the evidence as failure cases, as the guide asks.
+
+
+====================================================================================================
+7. Five hero tasks differ in behaviour, rules and interactions
+====================================================================================================
+
+Each hero task changes a different part of click with a different kind of rule. All five come from
+open user requests that we checked are absent from 8.5.1 and upstream main on 4 Dec 2026.
+
+  no-color-env
+  ------------
+    User request ..................... #3022 Support FORCE_COLOR and NO_COLOR
+    Part of click .................... Terminal output
+    Kind of change ................... Environment rule with precedence
+    Interactions that make it hard ... Explicit color arguments, terminals versus pipes, empty
+                                       values
+    Predicted difficulty ............. Medium
+    Link ............................. https://github.com/pallets/click/issues/3022
+
+  exception-notes
+  ---------------
+    User request ..................... #2740 Display exception notes when raising ClickException
+    Part of click .................... Errors and exit codes
+    Kind of change ................... Extends error rendering
+    Interactions that make it hard ... Usage-error hint line, stderr routing, exit codes unchanged
+    Predicted difficulty ............. Easy to medium
+    Link ............................. https://github.com/pallets/click/issues/2740
+
+  negative-numbers
+  ----------------
+    User request ..................... #2676 Automatically parse negative number arguments
+    Part of click .................... Parser
+    Kind of change ................... New parsing rule, opt-in
+    Interactions that make it hard ... Options that look like numbers, nargs=-1, the `--` separator
+    Predicted difficulty ............. Hard
+    Link ............................. https://github.com/pallets/click/issues/2676
+
+  option-separator
+  ----------------
+    User request ..................... #2771 Allow nargs=-1 in options with a non-whitespace
+                                       separator
+    Part of click .................... Parameters and types
+    Kind of change ................... New parameter capability
+    Interactions that make it hard ... Per-item type conversion, multiple=True, defaults,
+                                       environment variables, help metavar
+    Predicted difficulty ............. Medium to hard
+    Link ............................. https://github.com/pallets/click/issues/2771
+
+  help-sections
+  -------------
+    User request ..................... #373 Equivalent of argparse's add_argument_group
+    Part of click .................... Help formatting
+    Kind of change ................... New help structure
+    Interactions that make it hard ... Hidden options, the help option itself, the Positional
+                                       arguments section, to_info_dict
+    Predicted difficulty ............. Medium
+    Link ............................. https://github.com/pallets/click/issues/373
+
+Difficulty stays a prediction until sea trials measure it.
+
+The batch run adds more real requests, such as #1428 (https://github.com/pallets/click/issues/1428)
+(require that a path does not exist), #1378 (https://github.com/pallets/click/issues/1378) (atomic
+file written only when changed), #2881 (https://github.com/pallets/click/issues/2881) (epilog
+without indentation), #2778 (https://github.com/pallets/click/issues/2778) (mark multiple-use
+options in help) and #2683 (https://github.com/pallets/click/issues/2683) (command path in help
+text). Capability-mined ideas from click's extension points fill the remaining quota.
+
+How variation is enforced
+
+  - Taxonomy. Each seed is placed on three axes: part of click (parser, types, help, errors,
+    terminal output, prompts, shell completion, testing, context), kind of change (new capability,
+    new rule on existing behaviour, new interaction between features, opt-in behaviour change) and
+    scope (one module or several).
+  - Quotas. A run samples across the taxonomy, so no part of click takes more than a fifth of the
+    batch.
+  - Behaviour fingerprint. Each task records its part, its kind, the functions its patch touches and
+    the outputs its tests check (stdout, stderr, exit code, exception, files, environment). A task
+    within 0.35 fingerprint distance of a docked task cannot dock.
+  - Rewording check. Local TF-IDF similarity between instructions, plus overlap of touched
+    functions, catches the same task told in new words.
+  - Variation report. A grid of part by kind places every docked task. It ships in the evidence
+    folder and in the web app.
+
+
+====================================================================================================
+8. Sea trials measure difficulty and show where agents fail
+====================================================================================================
+
+After docking, every task runs against real agents, so each task gets a measured difficulty and the
+demo can say where frontier agents break. Trials never decide whether a task is valid; gates G0 to
+G7 do that.
+
++--------------------+-----------------------------+-----------------------------------------------+
+| Harbor agent       | Model (`-m`)                | Why it is in the trial                        |
+| (`-a`)             |                             |                                               |
++====================+=============================+===============================================+
+| claude-code        | anthropic/claude-opus-5-5   | The strongest Claude setup                    |
++--------------------+-----------------------------+-----------------------------------------------+
+| claude-code        | anthropic/claude-sonnet-5-5 | A second model tier on the same harness       |
++--------------------+-----------------------------+-----------------------------------------------+
+| terminus-2         | anthropic/claude-sonnet-5-5 | The same model on a different harness         |
++--------------------+-----------------------------+-----------------------------------------------+
+| codex or           | Their default models        | Only if event keys exist; declared in         |
+| gemini-cli         |                             | MODELS.md                                     |
++--------------------+-----------------------------+-----------------------------------------------+
+
+  - Runs. Three attempts per task per configuration (`-k 3` in 0.25) on the five hero tasks, and one
+    attempt per task on the batch to control cost.
+  - Metrics. Mean reward (the guide's reward already gives partial credit), full-solve rate,
+    regression-break rate (reward 0.0 because a pass_to_pass test failed), and cost and minutes per
+    attempt.
+  - Difficulty label. Easy when the mean reward across configurations is at least 0.67, medium from
+    0.34 to 0.66, hard at 0.33 or below. A task no configuration solves gets a human read of the
+    agent traces before it is called hard.
+  - Where agents fail. Every feature test carries its requirement ID and a requirement type: core
+    behaviour, precedence rule, error text, edge case, interaction or backward compatibility. The
+    trial report shows which types agents miss most, and how often they break old behaviour while
+    adding the new.
+
+
+====================================================================================================
+9. The web app explains the factory to anyone, page by page
+====================================================================================================
+
+Tugboat ships with a light, multi-page web app. A first-time visitor lands on a hero page that
+explains the idea on one screen. One click opens the dashboard, where a judge can watch a run and
+open the proof for any task. Every page uses plain words, and every technical term has a one-line
+explanation on hover and in the glossary.
+
+A clickable prototype with sample data is in the tugboat-ui folder: open tugboat-ui/index.html in
+any browser, no install needed. It is the design spec for the real app, which shows the same pages
+with live data from the run log.
+
+
+Site map
+~~~~~~~~
+
+    Home (hero) ──► Dashboard ──┬──► Tasks ──► Task detail (one task and all of its proof)
+                                ├──► Checks (the eight gates, in plain words)
+                                ├──► Agent tests (sea trials)
+                                ├──► Costs and run log (the ledger)
+                                └──► How it works (the pipeline and a glossary)
+
+
+Pages
+~~~~~
+
++------------+---------------------------------------------+-------------------+-------------------+
+| Page       | What a visitor sees                         | Question it       | Criterion it      |
+|            |                                             | answers           | serves            |
++============+=============================================+===================+===================+
+| Home       | A headline, the problem in three numbers,   | What is Tugboat,  | Practical impact  |
+|            | how it works in four steps, the eight       | and why does it   | and clarity       |
+|            | checks, the five hero tasks, and one button | matter?           |                   |
+|            | to the dashboard                            |                   |                   |
++------------+---------------------------------------------+-------------------+-------------------+
+| Dashboard  | Run status, five headline numbers, progress | Is it working     | Working           |
+|            | from ideas to ready tasks, a live board of  | right now?        | implementation    |
+|            | tasks moving through the checks, an         |                   |                   |
+|            | activity feed in plain sentences, and the   |                   |                   |
+|            | budget meter                                |                   |                   |
++------------+---------------------------------------------+-------------------+-------------------+
+| Tasks      | Every task as a card with a plain title,    | What has it made, | Meaningful        |
+|            | its source issue, status, difficulty and    | and how different | variation         |
+|            | eight check dots; filters, search, and a    | are the tasks?    |                   |
+|            | variety map of part of click by kind of     |                   |                   |
+|            | change                                      |                   |                   |
++------------+---------------------------------------------+-------------------+-------------------+
+| Task       | What the AI must build (R1 to Rn), which    | Can I trust this  | Accuracy and      |
+| detail     | tests prove each requirement, all eight     | one task?         | validation        |
+|            | check results, the reference diff, agent    |                   |                   |
+|            | results and the package files               |                   |                   |
++------------+---------------------------------------------+-------------------+-------------------+
+| Checks     | Each check as a question with its pass      | How is every task | Accuracy and      |
+|            | rule, and a table of tasks by checks with   | proven?           | validation        |
+|            | values and links to the logs                |                   |                   |
++------------+---------------------------------------------+-------------------+-------------------+
+| Agent      | Results of real agents on every task, and   | How hard are the  | Originality,      |
+| tests      | the kinds of requirement agents miss most   | tasks for real    | practical impact  |
+|            |                                             | agents?           |                   |
++------------+---------------------------------------------+-------------------+-------------------+
+| Costs and  | The funnel from ideas to ready tasks, cost  | What does it      | Practical impact, |
+| run log    | and minutes per ready task, tokens by       | cost, and was     | honesty           |
+|            | stage, manual fixes (zero) and the declared | anything done by  |                   |
+|            | models                                      | hand?             |                   |
++------------+---------------------------------------------+-------------------+-------------------+
+| How it     | The pipeline step by step, the architecture | How does it work  | Originality and   |
+| works      | from section 4, and a glossary              | inside?           | engineering       |
++------------+---------------------------------------------+-------------------+-------------------+
+
+Judge mode opens the app on the dashboard with a "Replay the demo run" button that plays a recorded
+run from the run log, so the demo works offline.
+
+
+Plain words on screen
+~~~~~~~~~~~~~~~~~~~~~
+
+The code keeps its harbor names; the screen uses words anyone knows, and each one explains itself on
+hover.
+
++--------------+--------------------+--------------------------------------------------------+
+| In the code  | On screen          | Hover text                                             |
++==============+====================+========================================================+
+| docked       | Ready              | Passed all eight checks and saved as a Harbor task     |
++--------------+--------------------+--------------------------------------------------------+
+| in channel   | Being checked      | Built, and now going through the checks                |
++--------------+--------------------+--------------------------------------------------------+
+| rejected     | Rejected           | Failed a check twice after repair; the reason is shown |
++--------------+--------------------+--------------------------------------------------------+
+| gate         | Check              | An automatic test that every task must pass            |
++--------------+--------------------+--------------------------------------------------------+
+| nop run      | Empty-agent run    | An agent that changes nothing must score 0.0           |
++--------------+--------------------+--------------------------------------------------------+
+| oracle run   | Reference run      | The reference solution must score 1.0                  |
++--------------+--------------------+--------------------------------------------------------+
+| fail_to_pass | Feature tests      | Fail before the change and pass after it               |
++--------------+--------------------+--------------------------------------------------------+
+| pass_to_pass | Guard tests        | Pass before and after: old behaviour must not break    |
++--------------+--------------------+--------------------------------------------------------+
+| mutant       | Almost-right code  | A small deliberate bug that the tests must catch       |
++--------------+--------------------+--------------------------------------------------------+
+| sabotage     | Broken old feature | The tests must notice when old behaviour breaks        |
++--------------+--------------------+--------------------------------------------------------+
+| sea trials   | Agent tests        | Real AI agents try the task                            |
++--------------+--------------------+--------------------------------------------------------+
+| ledger       | Run log            | Every step, model call and cost, recorded              |
++--------------+--------------------+--------------------------------------------------------+
+
+The eight checks, as the app asks them:
+
+  1. G0 Package check. Is the task folder complete and valid?
+  2. G1 Empty-agent check. Do the tests fail when nobody does the work? Must score 0.0.
+  3. G2 Reference check. Does the reference solution pass every test, three runs in a row? Must
+     score 1.0.
+  4. G3 Test sorting. Is every test in the right list, feature or guard?
+  5. G4 Almost-right check. Do the tests catch code that is nearly correct? At least 80% caught.
+  6. G5 Old-features check. Do the tests catch a broken old feature? Must score 0.0.
+  7. G6 Fairness check. Is every tested rule written in the instructions, with no answer leaked?
+  8. G7 Newness check. Is the feature absent upstream and different from every other task?
+
+
+Design language (light theme)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  - Feel. A harbor at daybreak: an off-white ground, white cards with soft shadows, deep navy text,
+    and one tug-orange accent for the task in focus. Only the hero gets a soft sky-to-sea gradient.
+  - Status is never shown by colour alone: every status has an icon, a word and a colour.
+  - Type. Manrope for everything people read (800 for the hero, 700 for headings, 500 for body text,
+    tabular numbers in tables); JetBrains Mono for code, diffs and logs.
+  - Layout. 1200 px content width on a 12-column grid, 8 px spacing steps, 16 px card corners and
+    generous white space. The top navigation folds into a menu below 900 px, and every page works
+    down to 360 px wide.
+  - Motion. Gentle and useful: numbers count up once, cards fade in as they scroll into view, check
+    dots fill as checks pass, and the hero animates a task sailing to "Ready". All motion stops when
+    the system asks for reduced motion.
+  - Accessibility. WCAG 2.2 AA contrast, visible focus rings, full keyboard navigation, a skip link,
+    a table behind every chart, and body text never below 16 px.
+
++------------+--------------------+--------------------------------------------------+
+| Token      | Value              | Used for                                         |
++============+====================+==================================================+
+| ground     | #F6F8FB            | Page background                                  |
++------------+--------------------+--------------------------------------------------+
+| surface    | #FFFFFF            | Cards and panels                                 |
++------------+--------------------+--------------------------------------------------+
+| line       | #E2E8F0            | Hairline borders and dividers                    |
++------------+--------------------+--------------------------------------------------+
+| ink        | #0F172A            | Headings and body text                           |
++------------+--------------------+--------------------------------------------------+
+| ink-soft   | #475569            | Secondary text                                   |
++------------+--------------------+--------------------------------------------------+
+| navy       | #0B3B5C            | Primary buttons, active navigation               |
++------------+--------------------+--------------------------------------------------+
+| sea        | #0E7490            | Links, information, charts                       |
++------------+--------------------+--------------------------------------------------+
+| tug orange | #F26B1D            | Accent: highlights, the focus ring, the live dot |
++------------+--------------------+--------------------------------------------------+
+| pass       | #15803D on #DCFCE7 | Passed checks, ready tasks                       |
++------------+--------------------+--------------------------------------------------+
+| fail       | #B91C1C on #FEE2E2 | Failed checks, rejected tasks                    |
++------------+--------------------+--------------------------------------------------+
+| running    | #1D4ED8 on #DBEAFE | Checks in progress                               |
++------------+--------------------+--------------------------------------------------+
+| waiting    | #A16207 on #FEF9C3 | Queued or quarantined                            |
++------------+--------------------+--------------------------------------------------+
+
+
+Stack
+~~~~~
+
+The prototype is plain HTML, CSS and JavaScript with no build step, so anyone can open it. The
+production app ports each page to a Next.js route (/, /dashboard, /tasks, /tasks/[id], /checks,
+/agent-tests, /costs, /how-it-works) with TypeScript, Tailwind CSS, shadcn/ui, Framer Motion, React
+Flow for the pipeline graph, Monaco for diffs, xterm.js for live logs and visx for charts. A FastAPI
+service streams run-log events to the dashboard with server-sent events. In the terminal, Typer and
+Rich draw the same run as live tables.
+
+
+====================================================================================================
+10. Stack, models and cost
+====================================================================================================
+
+Tugboat is a Python 3.12 command-line app wrapped around Harbor 0.25.0 and Docker. Claude Opus 5.5
+does the generation, and every model is declared.
+
++----------------+-------------------------------------------------+-------------------------------+
+| Layer          | Choice                                          | Why                           |
++================+=================================================+===============================+
+| Language and   | Python 3.12, uv with a committed uv.lock        | Harbor needs Python 3.12 or   |
+| packaging      |                                                 | later; uv gives repeatable    |
+|                |                                                 | installs                      |
++----------------+-------------------------------------------------+-------------------------------+
+| CLI            | Typer and Rich                                  | Clear commands and live       |
+|                |                                                 | terminal tables               |
++----------------+-------------------------------------------------+-------------------------------+
+| Sandbox and    | Docker Engine, Harbor 0.25.0                    | Required by the brief         |
+| grading        |                                                 |                               |
++----------------+-------------------------------------------------+-------------------------------+
+| Tests          | pytest (click's own runner), coverage.py with   | The coverage map drives       |
+|                | per-test contexts                               | sabotage and guard tests      |
++----------------+-------------------------------------------------+-------------------------------+
+| Mutation       | A libcst mutator limited to the patch's lines   | Fast, keeps formatting, never |
+|                |                                                 | mutates the whole repo        |
++----------------+-------------------------------------------------+-------------------------------+
+| Model calls    | Anthropic Python SDK with structured outputs    | spec.json and every judge     |
+|                |                                                 | verdict come back as          |
+|                |                                                 | validated JSON                |
++----------------+-------------------------------------------------+-------------------------------+
+| Similarity     | scikit-learn TF-IDF                             | Runs locally, needs no extra  |
+|                |                                                 | API                           |
++----------------+-------------------------------------------------+-------------------------------+
+| Storage        | SQLite ledger plus a JSONL event log            | Replay, resume, evidence and  |
+|                |                                                 | the web app all read it       |
++----------------+-------------------------------------------------+-------------------------------+
+| UI             | Next.js, Tailwind, shadcn/ui, Framer Motion,    | See section 9                 |
+|                | React Flow, Monaco, xterm.js, visx; FastAPI     |                               |
+|                | with server-sent events                         |                               |
++----------------+-------------------------------------------------+-------------------------------+
+| CI             | GitHub Actions: lint, unit tests, and a replay  | Shows it runs on a clean      |
+|                | smoke test of one task with nop and oracle      | machine                       |
++----------------+-------------------------------------------------+-------------------------------+
+
++---------------------------+------------------------------------+---------------------------------+
+| Role                      | Model                              | Setting                         |
++===========================+====================================+=================================+
+| Seed triage, novelty and  | claude-opus-5-5                    | Effort medium, structured       |
+| fidelity judges           |                                    | output                          |
++---------------------------+------------------------------------+---------------------------------+
+| Spec Writer               | claude-opus-5-5                    | Effort high                     |
++---------------------------+------------------------------------+---------------------------------+
+| Builder (reference patch) | claude-opus-5-5 through Harbor's   | Effort high                     |
+|                           | claude-code agent                  |                                 |
++---------------------------+------------------------------------+---------------------------------+
+| Test Writer (blind to the | claude-opus-5-5                    | Effort high                     |
+| patch)                    |                                    |                                 |
++---------------------------+------------------------------------+---------------------------------+
+| Independent solver for G6 | claude-sonnet-5-5 through          | A different model, so its       |
+|                           | claude-code                        | mistakes are independent        |
++---------------------------+------------------------------------+---------------------------------+
+| Sea trials                | As listed in the trials section    | Declared in MODELS.md           |
++---------------------------+------------------------------------+---------------------------------+
+
+Opus 5.5 accepts no temperature setting and defaults to medium effort, so Tugboat sets effort
+explicitly. Repeatability comes from the replay cache, not from sampling settings.
+
+Planning cost per candidate task, at list prices of $4 / $20 per million input / output tokens for
+Opus 5.5 and $2 / $10 for Sonnet 5.5. These are estimates; the ledger replaces them with measured
+numbers on Day 3.
+
++--------------------------------+------------------------------------+-------------------+
+| Stage                          | Tokens, approximate                | Cost, approximate |
++================================+====================================+===================+
+| Spec                           | 40k in, 5k out                     | $0.26             |
++--------------------------------+------------------------------------+-------------------+
+| Test Writer with repairs       | 80k in, 15k out                    | $0.62             |
++--------------------------------+------------------------------------+-------------------+
+| Builder agent                  | 1.5M in (90% cache reads), 40k out | $1.67             |
++--------------------------------+------------------------------------+-------------------+
+| Judges                         | 100k in, 10k out                   | $0.60             |
++--------------------------------+------------------------------------+-------------------+
+| Plausible-wrong mutants        | 150k in, 15k out                   | $0.90             |
++--------------------------------+------------------------------------+-------------------+
+| Independent solve (Sonnet 5.5) | 1.5M in (90% cache reads), 40k out | $0.84             |
++--------------------------------+------------------------------------+-------------------+
+| Total per candidate            |                                    | about $4.90       |
++--------------------------------+------------------------------------+-------------------+
+
+At a 50% acceptance rate that is about $10 per docked task, before sea trials. The deck template
+mentions organizer-provided Claude Code subscriptions and event credits, which may cover the agent
+runs.
+
+Repo layout
+
+    tugboat/
+    ├── README.md               judge quickstart: three commands
+    ├── docker-compose.yml      judge mode (mounts the Docker socket for Harbor)
+    ├── Dockerfile              runner image: Python 3.12, uv, harbor==0.25.0, docker CLI
+    ├── pyproject.toml, uv.lock
+    ├── tugboat.toml            repo, base commit, targets, budget, models
+    ├── tugboat/
+    │   ├── cli.py              Typer entry point
+    │   ├── ledger.py           SQLite events + LLM response cache (replay)
+    │   ├── llm.py              Anthropic client, structured outputs, cost meter
+    │   ├── chart/              census, AST map, coverage map
+    │   ├── seeds/              GitHub issue snapshot, capability miner, novelty
+    │   ├── spec/               instruction.md + spec.json, ambiguity critic
+    │   ├── build/              Builder via Harbor claude-code, patch harvest
+    │   ├── testwriter/         blind tests, guard tests, repair loop
+    │   ├── gates/              g0_lint ... g7_novelty, mutator, sabotage
+    │   ├── dock/               templates for the five package parts
+    │   ├── variation/          taxonomy, fingerprints, report
+    │   └── trials/             sea trials and analysis
+    ├── adapters/click.toml     install and test commands, test-id format
+    ├── tasks/click-cf19179/    OUTPUT: docked Harbor tasks
+    ├── evidence/               OUTPUT: per-task and run-level evidence
+    ├── web/                    Next.js web app + FastAPI service
+    └── docs/                   TECHNICAL.md, MODELS.md, VALIDATION.md, VARIATION.md
+
+CLI
+
+    tugboat chart  --repo ./click --commit cf19179e8e2fd54c601378cec9e0d21bb12b6fb1
+    tugboat run    --target 25 --workers 4 --budget-usd 250   # resumable
+    tugboat gates  tasks/click-cf19179/no-color-env            # re-check one task
+    tugboat replay --ledger runs/latest.sqlite                 # rebuild, no API keys
+    tugboat trials --config trials.toml -k 3
+    tugboat ui                                                 # web app on localhost
+
+
+====================================================================================================
+11. Four roles and three phases get Tugboat to the finale
+====================================================================================================
+
+Teams can have one to four people. Each role owns a set of stations and a "done when" test, so
+progress is measured, not guessed.
+
++--------------------+---------------------------------------+-------------------------------------+
+| Role               | Owns                                  | Done when                           |
++====================+=======================================+=====================================+
+| Captain (pipeline  | Cartographer, Seed Miner, Spec        | `tugboat run --target 1` produces a |
+| lead)              | Writer, Packager, the CLI, the run    | ready task with no human edits      |
+|                    | log and replay                        |                                     |
++--------------------+---------------------------------------+-------------------------------------+
+| Engineer           | test.sh, score.py, the Gatekeeper and | All five hero tasks pass G0 to G7   |
+| (validation lead)  | checks G0 to G7, the mutator and      | and their evidence folders are      |
+|                    | sabotage                              | complete                            |
++--------------------+---------------------------------------+-------------------------------------+
+| Navigator (agents  | Builder and Test Writer prompts,      | The agent-test table for the hero   |
+| and trials lead)   | model routing, the budget guard,      | tasks: 3 configurations, 3 tries    |
+|                    | agent tests                           | each                                |
++--------------------+---------------------------------------+-------------------------------------+
+| Bosun (web app and | The web app, README, deck and demo    | A judge can run judge mode and      |
+| story lead)        | video                                 | follow the demo without help        |
++--------------------+---------------------------------------+-------------------------------------+
+
+With fewer people, merge roles:
+
+  - Three people: the Captain also takes the Navigator role.
+  - Two people: Captain plus Navigator, and Engineer plus Bosun.
+  - Solo: build in this order: one task end to end, checks G0 to G3, checks G4 to G7, the batch run,
+    the web app, then the story.
+
+
+Timeline
+~~~~~~~~
+
+                        Fr Sa Su Mo Tu We Th Fr Sa Su Mo Tu We Th Fr Sa Su
+  December 2026          4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20
+                        ──────────────────────────────────────────────────
+  Research and plan     ██
+  A  Seaworthy             ███████████
+  B  Full fleet                        ███████████
+  C  Showtime                                      ████████████████████
+  Grand Finale                                                           ●
+                        ──────────────────────────────────────────────────
+  Key moments               ▲        ▲        ▲     ▲  ▲
+
+    ▲  5 Dec Day-1 spike  ·  8 Dec MVP freeze  ·  11 Dec full run  ·  13 Dec code freeze
+       14 Dec video and deck  ·  15-16 Dec buffer  ·  17-19 Dec rehearsals  ·  ● 20 Dec finale
+
++------------+-----------+-----------------+-----------------------------------------+-------------+
+| Date       | Phase     | Milestone       | Done when                               | Owner       |
++============+===========+=================+=========================================+=============+
+| Fri 4 Dec  | Plan      | Research and    | plan, research and progress files       | All         |
+|            |           | plan            | written; web app prototype built        |             |
++------------+-----------+-----------------+-----------------------------------------+-------------+
+| Sat 5 Dec  | A         | Day-1 spike     | A hand-built no-color-env task scores   | Engineer    |
+|            | Seaworthy |                 | 0.0 with nop and 1.0 with oracle; every |             |
+|            |           |                 | Day-1 check in section 14 is answered   |             |
++------------+-----------+-----------------+-----------------------------------------+-------------+
+| Sun 6 Dec  | A         | Templates and   | Packager templates frozen; G0 to G3 run | Engineer,   |
+|            | Seaworthy | checks G0 to G3 | on the hand-built task                  | Captain     |
++------------+-----------+-----------------+-----------------------------------------+-------------+
+| Mon 7 Dec  | A         | First automatic | One seed becomes a ready task with no   | Captain     |
+|            | Seaworthy | task            | human edits                             |             |
++------------+-----------+-----------------+-----------------------------------------+-------------+
+| Tue 8 Dec  | A         | MVP freeze,     | The five hero tasks pass G0 to G3       | All         |
+|            | Seaworthy | v0.1            |                                         |             |
++------------+-----------+-----------------+-----------------------------------------+-------------+
+| Wed 9 Dec  | B Full    | Checks G4 and   | Mutation at least 80% and sabotage 0.0  | Engineer    |
+|            | fleet     | G5              | on the hero tasks                       |             |
++------------+-----------+-----------------+-----------------------------------------+-------------+
+| Thu 10 Dec | B Full    | Checks G6 and   | Trace, leak check, independent solve,   | Engineer,   |
+|            | fleet     | G7              | novelty and spread all run              | Navigator   |
++------------+-----------+-----------------+-----------------------------------------+-------------+
+| Fri 11 Dec | B Full    | Full run        | 20 to 30 ready tasks; agent tests run;  | All         |
+|            | fleet     |                 | web app reads the run log               |             |
++------------+-----------+-----------------+-----------------------------------------+-------------+
+| Sat 12 Dec | B Full    | Evidence and    | Evidence bundle complete; judge mode    | Captain,    |
+|            | fleet     | judge mode      | and CI pass on a clean machine          | Bosun       |
++------------+-----------+-----------------+-----------------------------------------+-------------+
+| Sun 13 Dec | C         | Code freeze and | TECHNICAL.md, MODELS.md, VALIDATION.md  | All         |
+|            | Showtime  | docs            | and the README done                     |             |
++------------+-----------+-----------------+-----------------------------------------+-------------+
+| Mon 14 Dec | C         | Video and deck  | 3 to 4 minute video; deck built from    | Bosun       |
+|            | Showtime  |                 | the template                            |             |
++------------+-----------+-----------------+-----------------------------------------+-------------+
+| Tue 15 to  | C         | Buffer          | Everything the dry run found is fixed   | All         |
+| Wed 16 Dec | Showtime  |                 |                                         |             |
++------------+-----------+-----------------+-----------------------------------------+-------------+
+| Thu 17 to  | C         | Rehearsals      | Two timed 5-minute run-throughs a day;  | All         |
+| Sat 19 Dec | Showtime  |                 | the offline fallback tested             |             |
++------------+-----------+-----------------+-----------------------------------------+-------------+
+| Sun 20 Dec | Finale    | Grand Finale,   | Live demo given                         | All         |
+|            |           | New Delhi       |                                         |             |
++------------+-----------+-----------------+-----------------------------------------+-------------+
+
+The guide gives no submission deadline. If the portal sets one before 13 Dec, code freeze moves to
+two days before it, and the batch shrinks to the hero tasks plus whatever is green.
+
+
+====================================================================================================
+12. Scorecard: where every point comes from
+====================================================================================================
+
+Each judging criterion has a proof in the repo and a moment in the demo where judges see it happen.
+
++------------------+-----------------------+---------------------------------+---------------------+
+| Criterion        | What judges check     | Tugboat's proof                 | Demo moment         |
+| (weight)         |                       |                                 |                     |
++==================+=======================+=================================+=====================+
+| Working          | It runs end to end in | Judge-mode command, replay      | `tugboat run        |
+| implementation   | their Docker setup;   | mode, CI badge, a manual-fix    | --target 1` live,   |
+| (25%)            | reliable automation   | log with 0 entries              | then a replay of    |
+|                  | over manual fixes     |                                 | the whole batch     |
++------------------+-----------------------+---------------------------------+---------------------+
+| Accuracy and     | Strict adherence to   | G1 and G2 on every task with    | Apply a mutant      |
+| validation (25%) | the nop and oracle    | oracle run three times, the     | live: the reward    |
+|                  | matrix; test-suite    | per-test matrix, pristine       | drops below 1.0.    |
+|                  | integrity             | regression copies, mutation and | Apply a sabotage:   |
+|                  |                       | sabotage scores                 | it drops to 0.0     |
++------------------+-----------------------+---------------------------------+---------------------+
+| Meaningful       | Tasks differ in       | Five parts of click and four    | The variety map: no |
+| variation (20%)  | behaviour, rules or   | kinds of change, fingerprint    | two hero tasks      |
+|                  | interactions, not     | distances, the variety map      | share a cell        |
+|                  | wording               |                                 |                     |
++------------------+-----------------------+---------------------------------+---------------------+
+| Originality and  | A design that is new  | Blind two-key build and test,   | A surviving mutant  |
+| engineering      | and well built        | mutation-guided test            | turns into a new    |
+| (15%)            |                       | strengthening, the sabotage     | test that kills it  |
+|                  |                       | gate, Harbor as the build       |                     |
+|                  |                       | sandbox, the replay ledger      |                     |
++------------------+-----------------------+---------------------------------+---------------------+
+| Practical impact | A real problem,       | Real click issues, cost per     | The Costs page:     |
+| and clarity      | explained clearly     | docked task, the benchmark      | dollars and minutes |
+| (15%)            |                       | evidence, clean docs and deck   | per docked task     |
++------------------+-----------------------+---------------------------------+---------------------+
+
+
+====================================================================================================
+13. Submission kit
+====================================================================================================
+
+The submission has the guide's five components, each mapped to a place in the repo.
+
++---------------+-------------------------------------------------------+--------------------------+
+| Component     | What we ship                                          | Where                    |
++===============+=======================================================+==========================+
+| Runnable      | Clean repo, README with a judge quickstart,           | Repo root                |
+| source code   | .env.example, Makefile, docker-compose.yml            |                          |
++---------------+-------------------------------------------------------+--------------------------+
+| Sample        | Five hero tasks plus the batch, each tagged to base   | tasks/click-cf19179/     |
+| outputs       | commit cf19179                                        |                          |
++---------------+-------------------------------------------------------+--------------------------+
+| Validation    | Per-task nop and oracle logs, matrix, mutation,       | evidence/, REPORT.md,    |
+| evidence      | sabotage, trace and trial files; a run report with    | MANUAL_FIXES.md          |
+|               | metrics; rejected candidates with reasons; the        |                          |
+|               | manual-fix log                                        |                          |
++---------------+-------------------------------------------------------+--------------------------+
+| Technical     | Design decisions, assumptions, reused components,     | docs/TECHNICAL.md,       |
+| explanation   | model choices, variation strategy                     | docs/MODELS.md           |
++---------------+-------------------------------------------------------+--------------------------+
+| Walkthrough   | A 3 to 4 minute video of a full run                   | Linked from the README   |
+| demo          |                                                       |                          |
++---------------+-------------------------------------------------------+--------------------------+
+
+Deck outline, following the template's slides:
+
+  1. Team name, problem statement (Track 1: Coding Task Factory), team leader.
+  2. Brief about the idea: Tugboat in one sentence and its three decisions.
+  3. How it is different: forward features from real requests, eight gates, replay.
+  4. Features: pipeline stations, gates, variation engine, sea trials, the web app.
+  5. Process flow: the architecture diagram from this plan.
+  6. Wireframes: screenshots of the web app prototype in tugboat-ui/.
+  7. Architecture: components, and the line between Tugboat, Harbor and Docker.
+  8. Technologies: the stack and the declared models.
+  9. Estimated cost: per candidate and per docked task, from the ledger.
+  10. Deliverables: the five components.
+
+Demo video script (3 to 4 minutes)
+
+  1. 0:00 to 0:20. The problem: one chart of scores falling on fresh feature tasks.
+  2. 0:20 to 0:45. Tugboat in one line, then the architecture.
+  3. 0:45 to 1:45. `tugboat run --target 1`, sped up: seed from issue #3022, spec, blind build and
+     tests, checks turning green on the dashboard.
+  4. 1:45 to 2:30. Open the task: instruction with requirement tags, the diff, the tests. Run nop
+     (0.0) and oracle (1.0) live.
+  5. 2:30 to 3:00. Break it: a mutant scores below 1.0 and a sabotage scores 0.0.
+  6. 3:00 to 3:30. The variety map and the sea-trial findings.
+  7. 3:30 to 3:50. Repeatability: replay rebuilds the batch, 0 manual fixes, cost per task.
+
+At the 20 Dec finale, the live demo follows the same arc in 5 minutes. The fallback is replay mode,
+which works offline, plus a recorded run.
+
+
+====================================================================================================
+14. Risks and the Day-1 checks
+====================================================================================================
+
+The biggest risk is a Harbor 0.25 detail that the docs leave open, so Day 1 settles every one of
+them with a hand-built task before any automation.
+
++-----------------------------------+---------------------+----------------------------------------+
+| Risk                              | Effect              | Mitigation                             |
++===================================+=====================+========================================+
+| Harbor 0.25 behaves differently   | nop or oracle       | Day-1 spike with one hand-built task;  |
+| from current docs (verifier mode, | rewards come out    | templates frozen only after it passes  |
+| mount paths, `-k`)                | wrong               |                                        |
++-----------------------------------+---------------------+----------------------------------------+
+| Flaky tests from terminal width,  | Oracle results      | Fixtures pin COLUMNS, NO_COLOR, TERM   |
+| colour variables or locale        | change between runs | and LANG; three oracle runs; flaky     |
+|                                   |                     | tests quarantined                      |
++-----------------------------------+---------------------+----------------------------------------+
+| Tests assert rules the            | Unfair tasks        | G6 trace and the independent-solve     |
+| instruction never states          |                     | triage                                 |
++-----------------------------------+---------------------+----------------------------------------+
+| Weak tests                        | Wrong code earns    | G4 mutation gate and the strengthening |
+|                                   | full reward         | loop                                   |
++-----------------------------------+---------------------+----------------------------------------+
+| A feature already exists upstream | Breaks a hard rule  | G7 checks 8.5.1 and main; re-run the   |
+|                                   | of the guide        | check before submitting                |
++-----------------------------------+---------------------+----------------------------------------+
+| Model output varies from run to   | Judges question     | Replay ledger rebuilds identical       |
+| run                               | repeatability       | tasks; live mode is labelled as such   |
++-----------------------------------+---------------------+----------------------------------------+
+| Cost or rate limits               | The run stalls      | Budget guard, prompt caching, a        |
+|                                   |                     | concurrency cap, resume                |
++-----------------------------------+---------------------+----------------------------------------+
+| Containers kept by `--no-delete`  | Later runs fail     | Clean up after evidence is captured    |
+| fill the disk                     |                     |                                        |
++-----------------------------------+---------------------+----------------------------------------+
+| An agent edits or deletes tests   | False rewards       | Pristine regression copies, a fixed    |
+|                                   |                     | pytest config, scoring by node ID      |
++-----------------------------------+---------------------+----------------------------------------+
+| Windows laptops                   | Docker and bash     | WSL2 with Ubuntu plus Docker Desktop;  |
+|                                   | friction            | keep the repo inside the WSL           |
+|                                   |                     | filesystem                             |
++-----------------------------------+---------------------+----------------------------------------+
+| Scope creep                       | Late delivery       | Phase A must-haves first; UI polish    |
+|                                   |                     | only after G0 to G3 are green          |
++-----------------------------------+---------------------+----------------------------------------+
+
+Day-1 checks
+
+  [ ] `pip install "harbor==0.25.*"` resolves to 0.25.0; record `harbor --version`.
+  [ ] Hand-built no-color-env task: nop gives 0.0 and oracle gives 1.0.
+  [ ] Confirm where tests/ and solution/ land in the container, and the working directory.
+  [ ] Confirm the `[verifier] environment_mode` that lets tests see the agent's edits.
+  [ ] Confirm reward.txt accepts a fraction such as 0.6667.
+  [ ] Confirm what `-k` means in 0.25, and that `--no-delete` leaves containers to clean up.
+  [ ] Confirm the exact task.toml key path for base_commit against the guide's example.
+  [ ] Confirm the claude-code agent reaches the model API from inside the task container.
+  [ ] Census: every click test passes in the image; record the pytest version and the collected
+      count.
+  [ ] Confirm the submission deadline on the portal; the guide gives only the 20 Dec finale.
+
+
+----------------------------------------------------------------------------------------------------
+Change log
+  4 Dec 2026  First version. Section 9 rewritten for a light, multi-page web app
+              (hero page, dashboard, tasks, checks, agent tests, costs, how it works).
+----------------------------------------------------------------------------------------------------

@@ -1,0 +1,10 @@
+# dependencies and builds
+node_modules/
+dist/
+# secrets and local settings
+.env
+.env.*
+# logs and system files
+*.log
+.DS_Store
+Thumbs.db

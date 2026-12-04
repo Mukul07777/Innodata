@@ -1,0 +1,426 @@
+####################################################################################################
+#
+#   TUGBOAT  ·  RESEARCH
+#
+#   Innodata AI Hackathon 2026  ·  Track 1: Coding Task Factory
+#   Version: Friday 4 December 2026  ·  Every figure here was checked against its source
+#
+#   Companion files: plan.txt (what we build)  ·  progress.txt (where we are)
+#
+####################################################################################################
+
+CONTENTS
+
+   1. What the research changed
+   2. The brief, decoded
+   3. Harbor facts
+   4. click facts and the novelty check
+   5. The evidence behind the problem
+   6. Techniques we borrow
+   7. Innodata and market context
+   8. Model and cost facts
+   9. Sources
+
+
+====================================================================================================
+1. What the research changed
+====================================================================================================
+
+Every number in plan.txt comes from a page we opened. These findings changed the plan:
+
+  - Forward features only. The participant guide says "Generated features must not exist upstream"
+    and forbids a modified starting repo. That ruled out re-implementing features that were merged
+    after the base release, so every task now comes from an open feature request that click does not
+    have.
+  - A real release as the base. click 8.5.1 (commit cf19179) is a tagged release whose full suite
+    can be checked in Docker, as the guide requires.
+  - Harbor 0.25.0 exactly. It is the only stable 0.25.x release, and it changed a default: new tasks
+    get a separate verifier. Tugboat sets the verifier to "shared" so the tests see the agent's
+    edits.
+  - Mutation testing as a gate. The guide strongly recommends it, and Meta's ACH work shows mutants
+    can drive better tests. That became check G4 and its repair loop.
+  - The problem statement. OpenAI and Epoch AI both judged SWE-bench Verified flawed in 2026, and
+    feature-level and fresh tasks cut scores sharply. That is the gap Tugboat fills.
+  - Model settings. Claude Opus 5.5 takes no temperature and defaults to medium effort, so Tugboat
+    sets effort explicitly and gets repeatability from a replay cache.
+
+
+====================================================================================================
+2. The brief, decoded
+====================================================================================================
+
+
+The event
+~~~~~~~~~
+
++----------------+---------------------------------------------------------------------------------+
+| Item           | Detail                                                                          |
++================+=================================================================================+
+| Organiser      | Innodata, which describes itself as "a global data engineering company"         |
+|                | (Nasdaq: INOD)                                                                  |
++----------------+---------------------------------------------------------------------------------+
+| Prize pool     | ₹10,00,000: 1st ₹5 lakh, 2nd ₹3 lakh, 3rd ₹2 lakh. Finalists also receive AI    |
+|                | model credits, expert sessions, mentorship and a showcase slot                  |
++----------------+---------------------------------------------------------------------------------+
+| Who can enter  | Ages 18 and up across India; solo or teams of up to 4; no registration fee      |
++----------------+---------------------------------------------------------------------------------+
+| Our track      | Challenge 01, Coding Task Factory: "Build a system that creates, tests, and     |
+|                | validates real-world coding challenges to evaluate AI's coding capabilities."   |
++----------------+---------------------------------------------------------------------------------+
+| Other track    | Challenge 02, Visual Task Factory: generates visual tasks and checks how        |
+|                | accurately AI understands images                                                |
++----------------+---------------------------------------------------------------------------------+
+| Grand Finale   | New Delhi, Sunday 20 December 2026                                              |
++----------------+---------------------------------------------------------------------------------+
+| Submission     | Not stated in the participant guide: open question B1 in progress.txt           |
+| deadline       |                                                                                 |
++----------------+---------------------------------------------------------------------------------+
+
+
+How it is scored
+~~~~~~~~~~~~~~~~
+
+The event page gives these weights:
+
++-------------------------+--------+---------------------------------------------------------------+
+| Criterion               | Weight | Where Tugboat earns it                                        |
++=========================+========+===============================================================+
+| Working Implementation  | 25%    | One-command run, judge mode, replay, zero manual fixes        |
++-------------------------+--------+---------------------------------------------------------------+
+| Accuracy & Validation   | 25%    | Checks G1 to G5 on every task, with logs                      |
++-------------------------+--------+---------------------------------------------------------------+
+| Meaningful Variation    | 20%    | Five parts of click, four kinds of change, fingerprint        |
+|                         |        | distance                                                      |
++-------------------------+--------+---------------------------------------------------------------+
+| Originality &           | 15%    | Blind build and test, mutation-guided tests, sabotage check   |
+| Engineering             |        |                                                               |
++-------------------------+--------+---------------------------------------------------------------+
+| Practical Impact &      | 15%    | Real issues, cost per task, the web app, the evidence on      |
+| Clarity                 |        | benchmark decay                                               |
++-------------------------+--------+---------------------------------------------------------------+
+
+The participant guide lists its judging points without weights: Implementation & Repeatability
+("Automated pipeline reliability takes precedence over manual output corrections."), Validity &
+Validation Evidence ("strict adherence to the validation matrix and test suite integrity"), and Task
+Quality & Novelty (feature realism, requirement clarity, meaningful variation).
+
+
+Track 1 rules (participant guide)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  - An automated pipeline that produces feature-development tasks from one repository. Bug fixes are
+    out of scope.
+  - Start from a real commit where all existing tests pass; never from a modified repo.
+  - Generated features must not exist upstream.
+  - At least five distinct tasks from the same repo that differ in behaviour, rules or interactions.
+    Rewording does not count.
+  - Use Harbor 0.25.x. task.toml carries the full 40-character base_commit and the licence.
+  - Each task has five parts: instruction.md, a solution patch, tests with fail_to_pass.json and
+    pass_to_pass.json, environment/Dockerfile, and task.toml.
+  - Validation matrix: `harbor run -p <task_dir> -a nop -k 1 -o <out_dir> --no-delete -y` must give
+    0.0, and the same command with `-a oracle` must give 1.0.
+  - Reward: if any pass_to_pass test fails, the reward is 0.0; otherwise it is the share of
+    fail_to_pass tests that pass.
+  - Submission: runnable source, sample outputs, validation evidence (mutation testing strongly
+    recommended), a technical explanation and a demo video.
+  - Judges re-run submissions in a standardized Docker environment.
+  - Declare every AI tool and model used. API keys stay in environment variables.
+  - No tests that need network access or real credentials. Security features are allowed as normal
+    feature work; tasks that create or exploit vulnerabilities are out of scope.
+
+
+What the guide leaves open
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  - No submission deadline, only the 20 Dec finale.
+  - No required number of tasks beyond the five-variation rule.
+  - No README by name, only "setup and execution instructions".
+  - Some Harbor 0.25 details (next section), which the Day-1 spike settles.
+
+
+====================================================================================================
+3. Harbor facts
+====================================================================================================
+
++--------------+-----------------------------------------------------------------------------------+
+| Fact         | Detail                                                                            |
++==============+===================================================================================+
+| Latest       | v0.28.0, 3 Dec 2026                                                               |
+| release      |                                                                                   |
++--------------+-----------------------------------------------------------------------------------+
+| Version for  | v0.25.0, 25 Oct 2026: the only stable 0.25.x. The 0.25.1.dev builds (26 Oct to 13 |
+| this event   | Nov) are pre-releases                                                             |
++--------------+-----------------------------------------------------------------------------------+
+| New in       | `harbor lint` checks task config, files, dependencies and verifier setup, with    |
+| 0.25.0       | JSON output; `.harborignore` in tests/ and solution/; shared `--base-url`,        |
+|              | `--api-key-name` and `--api-format` flags                                         |
++--------------+-----------------------------------------------------------------------------------+
+| Breaking in  | "New tasks created with `harbor tasks init` or `harbor init --task` now use       |
+| 0.25.0       | separate verifiers by default." Opt out with `[verifier] environment_mode =       |
+|              | "shared"`                                                                         |
++--------------+-----------------------------------------------------------------------------------+
+| Task layout  | instruction.md, task.toml, environment/Dockerfile, solution/solve.sh,             |
+|              | tests/test.sh                                                                     |
++--------------+-----------------------------------------------------------------------------------+
+| Reward       | tests/test.sh writes one number to /logs/verifier/reward.txt (or reward.json for  |
+|              | labelled rewards)                                                                 |
++--------------+-----------------------------------------------------------------------------------+
+| task.toml    | Current docs show schema_version "1.4": `[verifier]` (timeout, environment_mode   |
+|              | "shared" or "separate", user), `[environment]` (docker_image, cpus, memory_mb,    |
+|              | workdir, env and more) and a free-form `[metadata]` table                         |
++--------------+-----------------------------------------------------------------------------------+
+| Run commands | `harbor run -p <task> -a oracle`; a real agent: `harbor run -p <task> -a          |
+|              | claude-code -m anthropic/<model>`; `-o` jobs folder, `-n` concurrency, `-k`       |
+|              | attempts, `-r` retries                                                            |
++--------------+-----------------------------------------------------------------------------------+
+| Flag change  | `-k` means `--n-samples` from v0.28.0, so its meaning in 0.25 is a Day-1 check    |
++--------------+-----------------------------------------------------------------------------------+
+| Other tools  | `harbor view ./jobs` shows results; `harbor run --dry-run` and `--print-config`   |
++--------------+-----------------------------------------------------------------------------------+
+| Install      | `uv tool install harbor`; pinned for this event: `uv tool install                 |
+|              | "harbor==0.25.*"`                                                                 |
++--------------+-----------------------------------------------------------------------------------+
+| Built-in     | Includes oracle, nop, claude-code, codex, gemini-cli, terminus-2, aider and       |
+| agents       | cline-cli                                                                         |
++--------------+-----------------------------------------------------------------------------------+
+
+Open questions for the Day-1 spike: the verifier mode that lets tests see edits, where tests/ and
+solution/ are mounted, the meaning of `-k` in 0.25, whether reward.txt accepts a fraction such as
+0.6667, the exact task.toml key for base_commit, and whether the claude-code agent can reach the
+model API from inside the task container.
+
+
+====================================================================================================
+4. click facts and the novelty check
+====================================================================================================
+
++-------------------+------------------------------------------------------------------------------+
+| Fact              | Value                                                                        |
++===================+==============================================================================+
+| Repository        | github.com/pallets/click, licence BSD-3-Clause                               |
++-------------------+------------------------------------------------------------------------------+
+| Base release      | 8.5.1, commit cf19179e8e2fd54c601378cec9e0d21bb12b6fb1, 5 Nov 2026 ("Release |
+|                   | version 8.5.1")                                                              |
++-------------------+------------------------------------------------------------------------------+
+| Previous release  | 8.5.0, commit 8b19813f2bfca99f1018a587a8cf54fc959f2e5d, 21 Aug 2026          |
++-------------------+------------------------------------------------------------------------------+
+| Upstream main on  | 08b803cf32ceb2ae6a772c62d5da42757a897d44 (16 Nov 2026, "Python 3.11 cleanups |
+| 4 Dec 2026        | (#3921)"), 28 commits after 8.5.1                                            |
++-------------------+------------------------------------------------------------------------------+
+| Python            | requires-python ">=3.10"; tox runs 3.10 to 3.14 and PyPy 3.11                |
++-------------------+------------------------------------------------------------------------------+
+| Test suite        | 575 test functions under tests/, with 200 parametrize decorators             |
++-------------------+------------------------------------------------------------------------------+
+| pytest settings   | filterwarnings = error; a "stress" marker that is deselected by default (`-m |
+|                   | 'not stress'`); conftest gives a CliRunner fixture named runner              |
++-------------------+------------------------------------------------------------------------------+
+
+The novelty check searched click's source at 8.5.1 and on main for each feature's telltale names. A
+name search is the first filter; check G7 repeats it for every task before docking.
+
++--------------------+-------------------------+------------+--------------------------------------+
+| Feature request    | Searched for            | Hits at    | Verdict                              |
+|                    |                         | 8.5.1 /    |                                      |
+|                    |                         | main       |                                      |
++====================+=========================+============+======================================+
+| #3022 NO_COLOR and | NO_COLOR, FORCE_COLOR   | 0 / 0      | Absent                               |
+| FORCE_COLOR        |                         |            |                                      |
++--------------------+-------------------------+------------+--------------------------------------+
+| #2740 exception    | __notes__, add_note     | 0 / 0      | Absent                               |
+| notes              |                         |            |                                      |
++--------------------+-------------------------+------------+--------------------------------------+
+| #2676 negative     | negative                | 2 / 2      | Absent: both hits are docstrings     |
+| numbers            |                         |            | (negative boolean flags; a negative  |
+|                    |                         |            | answer in confirm)                   |
++--------------------+-------------------------+------------+--------------------------------------+
+| #2771 option       | separator               | 1 / 1      | Absent: the one hit is the progress  |
+| separator          |                         |            | bar's info_sep docstring             |
++--------------------+-------------------------+------------+--------------------------------------+
+| #373 help sections | option_group,           | 0 / 0      | Absent                               |
+|                    | OptionGroup,            |            |                                      |
+|                    | help_section            |            |                                      |
++--------------------+-------------------------+------------+--------------------------------------+
+| #1428 path must    | must_not_exist,         | 0 / 0      | Absent                               |
+| not exist          | not_exists              |            |                                      |
++--------------------+-------------------------+------------+--------------------------------------+
+| #1378 write file   | only_if_changed         | 0 / 0      | Absent                               |
+| only when changed  |                         |            |                                      |
++--------------------+-------------------------+------------+--------------------------------------+
+| #2881 epilog       | epilog_indent           | 0 / 0      | Absent (dedent has 4 hits, all the   |
+| without            |                         |            | help formatter's own indentation)    |
+| indentation        |                         |            |                                      |
++--------------------+-------------------------+------------+--------------------------------------+
+| #2683 command path | {command_path}          | 0 / 0      | Absent ({prog} has 1 hit, in usage   |
+| in help text       |                         |            | formatting)                          |
++--------------------+-------------------------+------------+--------------------------------------+
+
+
+====================================================================================================
+5. The evidence behind the problem
+====================================================================================================
+
+Scores fall sharply when the same agents meet fresh or feature-level tasks.
+
+  Resolved rate: well-known benchmark (first row) vs fresh or feature-level tasks (second row)
+  1 block = 2 percentage points
+
+  Claude 4.5 Opus         SWE-bench                  74.4%  █████████████████████████████████████
+                          FeatureBench               11.0%  ██████
+
+  OpenHands + Claude 3.7  SWE-bench Verified        43.20%  ██████████████████████
+  Sonnet                  SWE-bench-Live            19.25%  ██████████
+
+  SWE-Agent + GPT-4       SWE-bench                 12.47%  ██████
+                          after SWE-Bench+ filter    3.97%  ██
+
+The pairs come from different studies and benchmarks, so they show the direction of the gap, not one
+comparable scale.
+
+  - OpenAI, "Why we no longer evaluate SWE-bench Verified" (23 Feb 2026). OpenAI audited a 27.6%
+    subset of the dataset that models often failed to solve. At least 59.4% of the audited problems
+    have flawed test cases that reject functionally correct submissions. Because the problems come
+    from open-source repositories that many model providers train on, gains "no longer reflect
+    meaningful improvements in models' real-world software development abilities". OpenAI now
+    recommends SWE-bench Pro.
+  - Epoch AI, SWE-bench Verified review (3 Sep 2026). Verdict: "Flawed". Because the benchmark is
+    static, "it can be assumed that all current and future models have been trained on the
+    codebases" in its tasks. It is "unlikely to meet our bar of fewer than 20% of questions having
+    accuracy-impacting issues". The review is partial: Epoch stopped once errors passed its
+    threshold.
+  - SWE-Bench+ (Aleithan et al., arXiv 2410.06992, v2 10 Oct 2024). 32.67% of successful patches
+    involve "cheating", because the solution was given in the issue report or its comments. 31.08%
+    of passed patches are suspicious because of weak test cases. After filtering, the resolution
+    rate of SWE-Agent + GPT-4 dropped from 12.47% to 3.97%. Other versions of the paper report
+    33.47% and 24.70%; plan.txt quotes v2.
+  - FeatureBench (arXiv 2602.10975, 11 Feb 2026). 200 evaluation tasks and 3,825 executable
+    environments from 24 open-source repositories. Claude 4.5 Opus, which resolves 74.4% on
+    SWE-bench, "succeeds on only 11.0% of tasks".
+  - SWE-bench-Live (arXiv 2505.23419). The first release has 1,319 tasks from real GitHub issues
+    created since 2024, across 93 repositories. The paper reports OpenHands with Claude 3.7 Sonnet
+    at 19.25% on SWE-bench-Live and 43.20% on SWE-bench Verified under identical evaluation
+    protocols.
+
+
+====================================================================================================
+6. Techniques we borrow
+====================================================================================================
+
++------------------+-----------------+-----------------------------------+-------------------------+
+| Technique        | Source          | What the source shows             | How Tugboat uses it     |
++==================+=================+===================================+=========================+
+| fail_to_pass and | SWE-bench task  | A task is judged by tests that    | Check G3 builds both    |
+| pass_to_pass     | format; the     | must flip, and tests that must    | lists from real         |
+| test lists       | participant     | keep passing                      | outcomes at base and    |
+|                  | guide           |                                   | after the patch         |
++------------------+-----------------+-----------------------------------+-------------------------+
+| Mutation-guided  | Meta ACH (arXiv | Ran on 10,795 Android Kotlin      | Check G4 plus the       |
+| test generation  | 2501.12862)     | classes in 7 platforms: 9,095     | repair loop: every      |
+|                  |                 | mutants and 571 privacy-hardening | surviving mutant        |
+|                  |                 | tests. Engineers accepted 73% of  | becomes a target for a  |
+|                  |                 | the tests and judged 36%          | new test, and an LLM    |
+|                  |                 | privacy-relevant. An LLM          | judge sets aside        |
+|                  |                 | equivalent-mutant detector        | equivalent mutants      |
+|                  |                 | reached precision 0.79 and recall |                         |
+|                  |                 | 0.47, rising to 0.95 and 0.96     |                         |
+|                  |                 | with simple pre-processing        |                         |
++------------------+-----------------+-----------------------------------+-------------------------+
+| Continuous,      | SWE-rebench     | SWE-rebench is "a public dataset  | Tugboat re-runs on each |
+| decontaminated   | (arXiv          | comprising over 21,000            | click release and only  |
+| task pipelines   | 2505.20411);    | interactive Python-based SWE      | builds features that do |
+|                  | SWE-bench-Live  | tasks", and its authors warn that | not exist yet           |
+|                  |                 | "performance of some language     |                         |
+|                  |                 | models might be inflated due to   |                         |
+|                  |                 | contamination issues"             |                         |
++------------------+-----------------+-----------------------------------+-------------------------+
+| Feature-level    | FeatureBench    | Feature work is far harder than   | Only feature and        |
+| tasks            |                 | issue fixing for the same model   | behaviour-change tasks; |
+|                  |                 |                                   | bug fixes are filtered  |
+|                  |                 |                                   | out                     |
++------------------+-----------------+-----------------------------------+-------------------------+
+| Leak and         | SWE-Bench+      | Leaked fixes and weak tests       | Check G6 blocks patch   |
+| weak-test audits |                 | inflate scores                    | code in the             |
+|                  |                 |                                   | instruction; G4 and G5  |
+|                  |                 |                                   | catch weak tests        |
++------------------+-----------------+-----------------------------------+-------------------------+
+| Canary strings   | BIG-bench       | Task files "contain a "canary"    | Every task.toml carries |
+|                  | README          | string, which should not be       | a Tugboat canary        |
+|                  |                 | edited." "This is to prevent      |                         |
+|                  |                 | benchmark tasks from leaking into |                         |
+|                  |                 | web-scraped training data."       |                         |
++------------------+-----------------+-----------------------------------+-------------------------+
+
+
+====================================================================================================
+7. Innodata and market context
+====================================================================================================
+
+  - On 4 Aug 2026, Innodata released the first stage of its AI Cyber Training Suite: "twelve
+    datasets and evaluation systems" that "train AI coding agents to write code that avoids known
+    security flaws".
+  - The hackathon asks for "working AI evaluation solutions". A factory that makes verified coding
+    tasks with QA built in, at a measured cost per task, is the kind of system a data vendor runs
+    for AI labs.
+  - Who benefits: AI labs get fresh evaluation and training tasks that no model has seen; data
+    vendors get repeatable production with evidence; engineering teams can compare coding agents on
+    their own repositories.
+
+
+====================================================================================================
+8. Model and cost facts
+====================================================================================================
+
+Source: the Claude API reference in Claude Code's claude-api skill (model table cached 3 Nov 2026).
+
++---------+-------------------+---------------+----------------------------------------------------+
+| Model   | ID                | Price per     | Notes                                              |
+|         |                   | million       |                                                    |
+|         |                   | tokens        |                                                    |
++=========+===================+===============+====================================================+
+| Claude  | claude-opus-5-5   | $4 input, $20 | 1M context, 128K output. Thinking cannot be turned |
+| Opus    |                   | output, $0.20 | off; effort is the control and defaults to medium, |
+| 5.5     |                   | cache reads   | so set it explicitly. Forced tool_choice "any" or  |
+|         |                   |               | "tool" returns a 400: use "auto" with strict tools |
+|         |                   |               | or structured outputs                              |
++---------+-------------------+---------------+----------------------------------------------------+
+| Claude  | claude-sonnet-5-5 | $2 input, $10 | Used as the independent solver in check G6 and in  |
+| Sonnet  |                   | output, $0.10 | agent tests                                        |
+| 5.5     |                   | cache reads   |                                                    |
++---------+-------------------+---------------+----------------------------------------------------+
+
+The cost model in plan.txt section 10 (about $4.90 per candidate, about $10 per ready task at 50%
+acceptance) uses these prices and is replaced by measured numbers from the run log on Day 3.
+
+
+====================================================================================================
+9. Sources
+====================================================================================================
+
+All accessed on 4 Dec 2026.
+
+  1. Innodata AI Hackathon 2026 event page (pasted by the team): tracks, evaluation weights, prizes,
+     eligibility.
+  2. Participant guide:
+     https://docs.google.com/document/d/1dk_C057AJFQsL5UzmNZ1YoQB7AWSml7go0NUrX-UrCM/edit
+  3. Deck template:
+     https://docs.google.com/presentation/d/1fXZJ86GvJ-UnR4C7CkeWoTnzNqC7-gznV7efty8Su50/edit
+  4. Harbor documentation (overview, configuration, create a task, changelog, pre-integrated agents,
+     lint): https://docs.harborframework.com
+  5. Harbor on PyPI (release history): https://pypi.org/project/harbor/
+  6. click repository (tags 8.5.0 and 8.5.1, main, pyproject.toml, tests):
+     https://github.com/pallets/click
+  7. click issues: #3022, #2740, #2676, #2771, #373, #1428, #1378, #2881, #2778, #2683 at
+     https://github.com/pallets/click/issues/<number>
+  8. OpenAI, "Why we no longer evaluate SWE-bench Verified", 23 Feb 2026:
+     https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/
+  9. Epoch AI, SWE-bench Verified review, 3 Sep 2026:
+     https://epoch.ai/benchmarks/swe-bench-verified/review
+  10. Aleithan et al., SWE-Bench+, arXiv 2410.06992: https://arxiv.org/abs/2410.06992
+  11. FeatureBench, arXiv 2602.10975: https://arxiv.org/abs/2602.10975
+  12. SWE-bench-Live, arXiv 2505.23419 (full text v2): https://arxiv.org/abs/2505.23419
+  13. SWE-rebench, arXiv 2505.20411: https://arxiv.org/abs/2505.20411
+  14. Meta ACH, mutation-guided LLM test generation, arXiv 2501.12862:
+      https://arxiv.org/abs/2501.12862
+  15. Innodata press release, 4 Aug 2026:
+      https://www.financialcontent.com/article/accwirecq-2026-8-4-innodata-releases-the-first-stage-of-its-ai-cyber-training-suite-to-enable-ai-coding-agents-to-write-and-repair-secure-code
+  16. BIG-bench README (canary strings): https://github.com/google/BIG-bench
+  17. Claude API reference (claude-api skill in Claude Code), model table cached 3 Nov 2026.
