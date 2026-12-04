@@ -29,10 +29,10 @@ CONTENTS
   AS OF        Friday 4 December 2026, end of day
   PHASE        Phase A "Seaworthy": the spike is done; templates and checks are next
   HEALTH       On track
-  DONE         Research · plan · web app · run.bat · pixel-art look · the spike (G0 to G3 green)
-  PROGRESS     10 of 34 board items (29%) · milestones 2 of 14 · hero tasks 1 of 5 through G0-G3
-  NEXT 3       1. Repo skeleton: pyproject.toml, Typer CLI, tugboat.toml
-               2. G4 mutation and G5 sabotage on no-color-env
+  DONE         Research · plan · web app · the spike · repo skeleton with `tugboat gates`
+  PROGRESS     11 of 34 board items (32%) · milestones 2 of 14 · hero tasks 1 of 5 through G0-G3
+  NEXT 3       1. G4 mutation and G5 sabotage on no-color-env
+               2. Run log: SQLite events, JSONL log, model-response cache
                3. Get an API key for the builder and test writer (B3)
   TOP RISK     No API key yet (B3): it blocks the builder, the test writer and agent tests
   COUNTERS     ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0
@@ -45,16 +45,16 @@ work board, fill the check scoreboard, add a work log entry, and log every decis
 2. How much is done
 ====================================================================================================
 
-  Whole work board          ██████░░░░░░░░░░░░░░   29%   10 of 34 items
+  Whole work board          ██████░░░░░░░░░░░░░░   32%   11 of 34 items
 
   Planning and research     ██████████░░░░░░░░░░   50%   2 of 4
   Web app and story         █████████░░░░░░░░░░░   44%   4 of 9
-  Pipeline                  ░░░░░░░░░░░░░░░░░░░░    0%   0 of 8
+  Pipeline                  ██░░░░░░░░░░░░░░░░░░   12%   1 of 8
   Checks G0 to G7           ███████████░░░░░░░░░   57%   4 of 7
   Agents and agent tests    ░░░░░░░░░░░░░░░░░░░░    0%   0 of 6
 
   Milestones                ███░░░░░░░░░░░░░░░░░   14%   2 of 14 (M0 and M1 done, M2 in progress)
-  Hero tasks through G0-G3  ████░░░░░░░░░░░░░░░░   20%   1 of 5 (no-color-env)
+  Hero tasks through G0-G3  ████░░░░░░░░░░░░░░░░   20%   1 of 5
   Ready tasks               ░░░░░░░░░░░░░░░░░░░░    0%   0 of 20 to 30
 
 The bars count work-board items, so every item weighs the same.
@@ -70,10 +70,11 @@ Done so far:
     evidence/click-cf19179/no-color-env/.
   - Harbor runs in a runner image (Dockerfile at the top), so it works the same on Windows, Linux
     and macOS.
+  - Repo skeleton: the `tugboat` command, with `tugboat gates <task>` running G0 to G3 in one go.
 
 Still to do, the core of the entry:
 
-  - Pipeline (Captain, 8 items): repo skeleton next, then the run log, the seed miner, the spec
+  - Pipeline (Captain, 7 items): the run log next, then the cartographer, the seed miner, the spec
     writer, the packager templates and `tugboat run`.
   - Checks (Engineer, 3 items): G4 mutation and G5 sabotage next; then G6 and G7.
   - Agents (Navigator, 6 items): builder, blind test writer, independent solver and agent tests.
@@ -151,7 +152,8 @@ targets, not a pace to wait for.
 Captain (pipeline lead)
 ~~~~~~~~~~~~~~~~~~~~~~~
 
-  [ ] Repo skeleton: pyproject.toml, uv.lock, Typer CLI, tugboat.toml
+  [x] Repo skeleton: pyproject.toml, uv.lock, Typer CLI (`tugboat gates`, `tugboat harbor`, `tugboat
+      ui`), tugboat.toml, unit tests
   [ ] Run log: SQLite events, JSONL log, model-response cache for replay
   [ ] Cartographer: census in the task image, code map, per-test coverage
   [ ] Seed Miner: issue snapshot, bug and exploit filter, capability miner, novelty pre-check
@@ -280,6 +282,21 @@ almost-right code caught · G5 broken old feature caught · G6 fairness · G7 ne
 ====================================================================================================
 
 One entry per finished task, newest first.
+
+
+Task: repo skeleton (Captain), done 4 December 2026
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  - Done: pyproject.toml and uv.lock, tugboat.toml (repo, paths, gates, targets, budget, models),
+    and the `tugboat` command. `tugboat gates <task>` runs G0 to G3 through Harbor, with the three
+    reference runs side by side, and writes evidence/<repo>/<task>/gates.json. It passed on
+    no-color-env in 3 min 36 s. 7 unit tests cover the check rules.
+  - Numbers: ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0
+  - Learned: Windows Smart App Control also blocks the .exe launchers uv writes for scripts, so on
+    this machine every command runs as `uv run python -m ...`. The laptop's GPU (RTX 4050) cannot
+    speed up this work; parallel trials on its 12 CPU threads can.
+  - Next: G4 mutation and G5 sabotage on no-color-env, then the run log.
+  - Blockers: B3, an API key.
 
 
 Task: the spike (M1), done 4 December 2026

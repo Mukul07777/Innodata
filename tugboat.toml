@@ -1,0 +1,32 @@
+# Tugboat settings: the repository it mines, where tasks and evidence go, and its limits.
+
+[repo]
+name = "click"
+url = "https://github.com/pallets/click"
+tag = "8.5.1"
+base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+
+[paths]
+tasks = "tasks/click-cf19179"
+evidence = "evidence/click-cf19179"
+jobs = "jobs"
+
+[harbor]
+version = "0.25.0"
+runner_image = "tugboat-runner"
+
+[gates]
+reference_runs = 3        # G2 runs the reference this many times, side by side
+lint_ignore = ["root-agent"]  # the verifier runs separately and only sees the agent's diff
+
+[targets]
+ready_tasks = [20, 30]
+hero_tasks = ["no-color-env", "exception-notes", "negative-numbers", "option-separator", "help-sections"]
+
+[budget]
+usd_total = 250
+usd_per_ready_task = 10
+
+[models]
+generator = "claude-opus-5-5"     # writes specs, solutions and tests
+solver = "claude-sonnet-5-5"      # solves blind from instruction.md alone, for G6

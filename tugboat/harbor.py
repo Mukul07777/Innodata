@@ -27,6 +27,14 @@ def docker_path(p: Path) -> str:
     return p.as_posix()
 
 
+def in_container(p: Path) -> str:
+    """Where a file or folder inside the repository appears to Harbor."""
+    p = p.resolve()
+    if not p.is_relative_to(ROOT):
+        raise ValueError(f"{p} is outside the repository, so Harbor cannot see it")
+    return docker_path(p)
+
+
 def ensure_image() -> None:
     have = subprocess.run(["docker", "image", "inspect", IMAGE], capture_output=True)
     if have.returncode:

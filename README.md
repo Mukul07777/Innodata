@@ -20,8 +20,20 @@ Innodata AI Hackathon 2026, Track 1: Coding Task Factory.
 
 ## Check a task yourself
 
-You need Docker and Python 3.11 or later. Harbor runs inside the runner image, so nothing else is
-installed on your machine. The first run builds two images and takes a few minutes.
+You need Docker, Python 3.11 or later and [uv](https://docs.astral.sh/uv/). Harbor runs inside the
+runner image, so nothing else is installed on your machine. The first run builds two images and
+takes a few minutes.
+
+```sh
+uv sync                                                            # once
+uv run python -m tugboat gates tasks/click-cf19179/no-color-env    # G0 to G3, about 4 minutes
+```
+
+`tugboat gates` runs every check below, prints one line per check and writes the evidence to
+`evidence/click-cf19179/<task>/gates.json`. On Windows, if Smart App Control blocks uv's own
+Python, point uv at the python.org one: `uv sync --python <path to python.exe>`.
+
+The same checks, one Harbor command at a time:
 
 ```sh
 # Static checks (G0)

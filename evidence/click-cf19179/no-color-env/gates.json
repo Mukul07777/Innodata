@@ -1,0 +1,53 @@
+{
+ "task": "no-color-env",
+ "checked_at": "2026-12-04 22:26:22",
+ "harbor": "0.25.0",
+ "jobs": [
+  "no-color-env-20261204-222246-g1",
+  "no-color-env-20261204-222246-g2"
+ ],
+ "all_passed": true,
+ "gates": [
+  {
+   "gate": "G0 lint",
+   "passed": true,
+   "detail": {
+    "findings": [],
+    "ignored": [
+     "root-agent"
+    ]
+   }
+  },
+  {
+   "gate": "G1 empty agent",
+   "passed": true,
+   "detail": {
+    "reward": 0.0,
+    "fail_to_pass_not_failing": [],
+    "pass_to_pass_not_passing": []
+   }
+  },
+  {
+   "gate": "G2 reference",
+   "passed": true,
+   "detail": {
+    "rewards": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "identical_per_test_results": true
+   }
+  },
+  {
+   "gate": "G3 sorting",
+   "passed": true,
+   "detail": {
+    "fail_to_pass": 5,
+    "pass_to_pass": 2440,
+    "exact": true,
+    "problems": []
+   }
+  }
+ ]
+}
