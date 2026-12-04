@@ -141,7 +141,9 @@ Bosun (web app and story lead)
 
   [x] Light multi-page web app in React and JavaScript, with sample data (tugboat-ui/)
   [x] Everything pushed to GitHub (Mukul07777/Innodata), one commit per task
-  [ ] Port the pages to Next.js; FastAPI with server-sent events from the run log
+  [x] run.bat in the top folder starts the web app with one double-click and installs the packages
+      when needed
+  [ ] Connect the web app to the run log: a FastAPI service streaming events to the dashboard
   [ ] Judge mode: one docker compose command and a "Replay the demo run" button
   [ ] README quickstart tested on a clean machine
   [ ] Deck from the template, with screenshots of the web app
@@ -224,7 +226,8 @@ Friday 4 December 2026
 
   - Done: researched the brief, Harbor 0.25, click 8.5.1 and the evidence on benchmark quality.
     Wrote plan.txt, research.txt and progress.txt in tugboat-docs/. Built the light multi-page web
-    app in React (tugboat-ui/) and pushed everything to GitHub.
+    app in React (tugboat-ui/) and pushed everything to GitHub. Added run.bat, which starts the app
+    with one double-click.
   - Decided: D1 to D10 below.
   - Learned: Harbor 0.25.0 gives new tasks a separate verifier by default, so the template sets
     "shared". `-k` changed meaning in 0.28, so check it on 0.25. All nine candidate features are

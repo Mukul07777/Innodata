@@ -7,7 +7,7 @@
 #   Version: Friday 4 December 2026  ·  Owner: Ash
 #
 #   Companion files: research.txt (evidence and sources)  ·  progress.txt (status, board, logs)
-#   Web app: ../tugboat-ui (React; run npm install, then npm run dev)
+#   Web app: ../tugboat-ui (React). On Windows, double-click ../run.bat to start it.
 #
 ####################################################################################################
 
@@ -657,9 +657,10 @@ lands on a hero page that explains the idea on one screen. One click opens the d
 judge can watch a run and open the proof for any task. Every page uses plain words, every status
 explains itself on hover, and the glossary on the How it works page explains every term.
 
-The app is in the tugboat-ui folder. Run npm install, then npm run dev, and the browser opens it at
-http://localhost:5173. It runs on sample data now and shows the same pages with live data once the
-run log is connected.
+The app is in the tugboat-ui folder. On Windows, double-click run.bat in the top folder: it installs
+the packages when needed, starts the app and opens it in the browser. From a terminal, run npm
+install, then npm run dev, in tugboat-ui; the browser opens it at http://localhost:5173. It runs on
+sample data now and shows the same pages with live data once the run log is connected.
 
 
 Site map
@@ -1227,4 +1228,5 @@ Change log
               (hero page, dashboard, tasks, checks, agent tests, costs, how it works).
   4 Dec 2026  Web app rebuilt in React with JavaScript (Vite 8, React Router 7). Section 9
               updated: addresses, design tokens, motion and stack now match the app.
+  4 Dec 2026  Added run.bat, which starts the web app on Windows with one double-click.
 ----------------------------------------------------------------------------------------------------

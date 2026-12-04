@@ -8,6 +8,10 @@ Built with React 19 and JavaScript, Vite 8 and React Router 7.
 
 You need Node.js 20 or later.
 
+On Windows, double-click `run.bat` in the top folder of the repository. It installs the packages when they are missing or out of date, starts the app and opens it in your browser.
+
+From a terminal, in this folder:
+
 ```
 npm install
 npm run dev
