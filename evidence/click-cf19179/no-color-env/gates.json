@@ -1,10 +1,10 @@
 {
  "task": "no-color-env",
- "checked_at": "2026-12-04 22:26:22",
+ "checked_at": "2026-12-04 22:50:17",
  "harbor": "0.25.0",
  "jobs": [
-  "no-color-env-20261204-222246-g1",
-  "no-color-env-20261204-222246-g2"
+  "no-color-env-20261204-224305-g1",
+  "no-color-env-20261204-224305-g2"
  ],
  "all_passed": true,
  "gates": [
@@ -44,9 +44,27 @@
    "passed": true,
    "detail": {
     "fail_to_pass": 5,
-    "pass_to_pass": 2440,
+    "pass_to_pass": 2442,
     "exact": true,
     "problems": []
+   }
+  },
+  {
+   "gate": "G4 mutation",
+   "passed": true,
+   "detail": {
+    "caught": "15 of 15",
+    "share": 1.0,
+    "control_reward": 1.0,
+    "survivors": []
+   }
+  },
+  {
+   "gate": "G5 sabotage",
+   "passed": true,
+   "detail": {
+    "caught": "13 of 13",
+    "survivors": []
    }
   }
  ]

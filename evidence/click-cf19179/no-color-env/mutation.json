@@ -1,0 +1,141 @@
+{
+ "control_reward": 1.0,
+ "errors": [],
+ "mutants": [
+  {
+   "operator": "swap-order",
+   "file": "src/click/_compat.py",
+   "line": null,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -506,6 +506,6 @@\n         # https://no-color.org and https://force-color.org: a non-empty value counts.\n+        if os.environ.get(\"FORCE_COLOR\"):\n+            return False\n         if os.environ.get(\"NO_COLOR\"):\n             return True\n-        if os.environ.get(\"FORCE_COLOR\"):\n-            return False\n         if stream is None:\n",
+   "id": "m01",
+   "reward": 0.8,
+   "caught": true
+  },
+  {
+   "operator": "change-string",
+   "file": "src/click/_compat.py",
+   "line": 507,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -506,3 +506,3 @@\n         # https://no-color.org and https://force-color.org: a non-empty value counts.\n-        if os.environ.get(\"NO_COLOR\"):\n+        if os.environ.get(\"NO_COLOR_X\"):\n             return True\n",
+   "id": "m02",
+   "reward": 0.4,
+   "caught": true
+  },
+  {
+   "operator": "drop-block",
+   "file": "src/click/_compat.py",
+   "line": 507,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -506,3 +506,3 @@\n         # https://no-color.org and https://force-color.org: a non-empty value counts.\n-        if os.environ.get(\"NO_COLOR\"):\n+        if False:\n             return True\n",
+   "id": "m03",
+   "reward": 0.4,
+   "caught": true
+  },
+  {
+   "operator": "empty-counts-as-set",
+   "file": "src/click/_compat.py",
+   "line": 507,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -506,3 +506,3 @@\n         # https://no-color.org and https://force-color.org: a non-empty value counts.\n-        if os.environ.get(\"NO_COLOR\"):\n+        if (\"NO_COLOR\" in os.environ):\n             return True\n",
+   "id": "m04",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "negate-condition",
+   "file": "src/click/_compat.py",
+   "line": 507,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -506,3 +506,3 @@\n         # https://no-color.org and https://force-color.org: a non-empty value counts.\n-        if os.environ.get(\"NO_COLOR\"):\n+        if not (os.environ.get(\"NO_COLOR\")):\n             return True\n",
+   "id": "m05",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "unset-counts-as-set",
+   "file": "src/click/_compat.py",
+   "line": 507,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -506,3 +506,3 @@\n         # https://no-color.org and https://force-color.org: a non-empty value counts.\n-        if os.environ.get(\"NO_COLOR\"):\n+        if os.environ.get(\"NO_COLOR\", \"1\"):\n             return True\n",
+   "id": "m06",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-return",
+   "file": "src/click/_compat.py",
+   "line": 508,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -507,3 +507,3 @@\n         if os.environ.get(\"NO_COLOR\"):\n-            return True\n+            pass\n         if os.environ.get(\"FORCE_COLOR\"):\n",
+   "id": "m07",
+   "reward": 0.4,
+   "caught": true
+  },
+  {
+   "operator": "flip-boolean",
+   "file": "src/click/_compat.py",
+   "line": 508,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -507,3 +507,3 @@\n         if os.environ.get(\"NO_COLOR\"):\n-            return True\n+            return False\n         if os.environ.get(\"FORCE_COLOR\"):\n",
+   "id": "m08",
+   "reward": 0.4,
+   "caught": true
+  },
+  {
+   "operator": "change-string",
+   "file": "src/click/_compat.py",
+   "line": 509,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -508,3 +508,3 @@\n             return True\n-        if os.environ.get(\"FORCE_COLOR\"):\n+        if os.environ.get(\"FORCE_COLOR_X\"):\n             return False\n",
+   "id": "m09",
+   "reward": 0.6,
+   "caught": true
+  },
+  {
+   "operator": "drop-block",
+   "file": "src/click/_compat.py",
+   "line": 509,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -508,3 +508,3 @@\n             return True\n-        if os.environ.get(\"FORCE_COLOR\"):\n+        if False:\n             return False\n",
+   "id": "m10",
+   "reward": 0.6,
+   "caught": true
+  },
+  {
+   "operator": "empty-counts-as-set",
+   "file": "src/click/_compat.py",
+   "line": 509,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -508,3 +508,3 @@\n             return True\n-        if os.environ.get(\"FORCE_COLOR\"):\n+        if (\"FORCE_COLOR\" in os.environ):\n             return False\n",
+   "id": "m11",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "negate-condition",
+   "file": "src/click/_compat.py",
+   "line": 509,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -508,3 +508,3 @@\n             return True\n-        if os.environ.get(\"FORCE_COLOR\"):\n+        if not (os.environ.get(\"FORCE_COLOR\")):\n             return False\n",
+   "id": "m12",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "unset-counts-as-set",
+   "file": "src/click/_compat.py",
+   "line": 509,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -508,3 +508,3 @@\n             return True\n-        if os.environ.get(\"FORCE_COLOR\"):\n+        if os.environ.get(\"FORCE_COLOR\", \"1\"):\n             return False\n",
+   "id": "m13",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-return",
+   "file": "src/click/_compat.py",
+   "line": 510,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -509,3 +509,3 @@\n         if os.environ.get(\"FORCE_COLOR\"):\n-            return False\n+            pass\n         if stream is None:\n",
+   "id": "m14",
+   "reward": 0.6,
+   "caught": true
+  },
+  {
+   "operator": "flip-boolean",
+   "file": "src/click/_compat.py",
+   "line": 510,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -509,3 +509,3 @@\n         if os.environ.get(\"FORCE_COLOR\"):\n-            return False\n+            return True\n         if stream is None:\n",
+   "id": "m15",
+   "reward": 0.6,
+   "caught": true
+  }
+ ]
+}

@@ -1,0 +1,129 @@
+{
+ "control_reward": 1.0,
+ "errors": [],
+ "mutants": [
+  {
+   "operator": "drop-block",
+   "file": "src/click/_compat.py",
+   "line": 505,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -504,3 +504,3 @@\n ) -> bool:\n-    if color is None:\n+    if False:\n         # https://no-color.org and https://force-color.org: a non-empty value counts.\n",
+   "id": "s01",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "negate-condition",
+   "file": "src/click/_compat.py",
+   "line": 505,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -504,3 +504,3 @@\n ) -> bool:\n-    if color is None:\n+    if not (color is None):\n         # https://no-color.org and https://force-color.org: a non-empty value counts.\n",
+   "id": "s02",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-block",
+   "file": "src/click/_compat.py",
+   "line": 511,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -510,3 +510,3 @@\n             return False\n-        if stream is None:\n+        if False:\n             stream = sys.stdin\n",
+   "id": "s03",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "negate-condition",
+   "file": "src/click/_compat.py",
+   "line": 511,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -510,3 +510,3 @@\n             return False\n-        if stream is None:\n+        if not (stream is None):\n             stream = sys.stdin\n",
+   "id": "s04",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/_compat.py",
+   "line": 512,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -511,3 +511,3 @@\n         if stream is None:\n-            stream = sys.stdin\n+            pass\n         elif hasattr(stream, \"color\"):\n",
+   "id": "s05",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "change-string",
+   "file": "src/click/_compat.py",
+   "line": 513,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -512,3 +512,3 @@\n             stream = sys.stdin\n-        elif hasattr(stream, \"color\"):\n+        elif hasattr(stream, \"color_X\"):\n             # ._termui_impl._PagerWriter handles stripping ansi itself,\n",
+   "id": "s06",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-block",
+   "file": "src/click/_compat.py",
+   "line": 513,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -512,3 +512,3 @@\n             stream = sys.stdin\n-        elif hasattr(stream, \"color\"):\n+        elif False:\n             # ._termui_impl._PagerWriter handles stripping ansi itself,\n",
+   "id": "s07",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "negate-condition",
+   "file": "src/click/_compat.py",
+   "line": 513,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -512,3 +512,3 @@\n             stream = sys.stdin\n-        elif hasattr(stream, \"color\"):\n+        elif not (hasattr(stream, \"color\")):\n             # ._termui_impl._PagerWriter handles stripping ansi itself,\n",
+   "id": "s08",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-return",
+   "file": "src/click/_compat.py",
+   "line": 516,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -515,3 +515,3 @@\n             # so we don't need to strip it here\n-            return False\n+            pass\n         return not isatty(stream) and not _is_jupyter_kernel_output(stream)\n",
+   "id": "s09",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "flip-boolean",
+   "file": "src/click/_compat.py",
+   "line": 516,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -515,3 +515,3 @@\n             # so we don't need to strip it here\n-            return False\n+            return True\n         return not isatty(stream) and not _is_jupyter_kernel_output(stream)\n",
+   "id": "s10",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-return",
+   "file": "src/click/_compat.py",
+   "line": 517,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -516,3 +516,3 @@\n             return False\n-        return not isatty(stream) and not _is_jupyter_kernel_output(stream)\n+        pass\n     return not color\n",
+   "id": "s11",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-boolean-operator",
+   "file": "src/click/_compat.py",
+   "line": 517,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -516,3 +516,3 @@\n             return False\n-        return not isatty(stream) and not _is_jupyter_kernel_output(stream)\n+        return not isatty(stream) or not _is_jupyter_kernel_output(stream)\n     return not color\n",
+   "id": "s12",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-return",
+   "file": "src/click/_compat.py",
+   "line": 518,
+   "change": "--- src/click/_compat.py\n+++ src/click/_compat.py\n@@ -517,3 +517,3 @@\n         return not isatty(stream) and not _is_jupyter_kernel_output(stream)\n-    return not color\n+    pass\n \n",
+   "id": "s13",
+   "reward": 0.0,
+   "caught": true
+  }
+ ],
+ "coverage": {
+  "not_run_by_any_test": [],
+  "traced_lines": {
+   "src/click/_compat.py": 183
+  }
+ }
+}

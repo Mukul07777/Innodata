@@ -1,6 +1,6 @@
 """The tugboat command.
 
-    tugboat gates tasks/click-cf19179/no-color-env    check one task: G0 to G3, evidence written
+    tugboat gates tasks/click-cf19179/no-color-env    check one task: G0 to G5, evidence written
     tugboat harbor run -p <task> -a oracle           any Harbor command, run in the runner image
     tugboat ui                                       start the web app
 """
@@ -29,8 +29,10 @@ def gates(
     task: Path = typer.Argument(..., help="Task folder, such as tasks/click-cf19179/no-color-env"),
     runs: int = typer.Option(0, help="Reference runs for G2 (default: tugboat.toml)"),
     write_lists: bool = typer.Option(False, "--write-lists", help="Re-sort the tests and rewrite both lists first"),
+    mutation: bool = typer.Option(True, "--mutation/--no-mutation", help="Run G4 and G5 too"),
+    shards: int = typer.Option(4, help="Containers that run G4 and G5 side by side"),
 ) -> None:
-    """Check one task with G0 to G3 and write its evidence."""
+    """Check one task with G0 to G5 and write its evidence."""
     from tugboat.gates.checks import check
 
     task = task.resolve()
@@ -38,7 +40,8 @@ def gates(
         raise typer.BadParameter(f"{task} has no task.toml")
     runs = runs or settings()["gates"]["reference_runs"]
     evidence = path("evidence") / task.name
-    results = check(task, path("jobs"), evidence, runs, write=write_lists, say=typer.echo)
+    results = check(task, path("jobs"), evidence, runs, write=write_lists, say=typer.echo,
+                    mutation=mutation, shards=shards)
     for g in results:
         typer.echo(f"  {'ok  ' if g.passed else 'FAIL'}  {g.gate}  {short(g.detail)}")
     ok = all(g.passed for g in results)
@@ -48,7 +51,8 @@ def gates(
 
 
 def short(detail: dict) -> str:
-    keep = ("reward", "rewards", "findings", "fail_to_pass", "pass_to_pass", "identical_per_test_results", "error")
+    keep = ("reward", "rewards", "findings", "fail_to_pass", "pass_to_pass", "identical_per_test_results",
+            "caught", "survivors", "error")
     return ", ".join(f"{k}={detail[k]}" for k in keep if k in detail)
 
 

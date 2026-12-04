@@ -878,42 +878,42 @@ terminal Typer and Rich draw the same run as live tables.
 Tugboat is a Python 3.12 command-line app wrapped around Harbor 0.25.0 and Docker. Claude Opus 5.5
 does the generation, and every model is declared.
 
-+----------------+--------------------------------------------------+------------------------------+
-| Layer          | Choice                                           | Why                          |
-+================+==================================================+==============================+
-| Language and   | Python 3.12, uv with a committed uv.lock         | Harbor needs Python 3.12 or  |
-| packaging      |                                                  | later; uv gives repeatable   |
-|                |                                                  | installs                     |
-+----------------+--------------------------------------------------+------------------------------+
-| CLI            | Typer and Rich                                   | Clear commands and live      |
-|                |                                                  | terminal tables              |
-+----------------+--------------------------------------------------+------------------------------+
-| Sandbox and    | Docker Engine, Harbor 0.25.0                     | Required by the brief        |
-| grading        |                                                  |                              |
-+----------------+--------------------------------------------------+------------------------------+
-| Tests          | pytest (click's own runner), coverage.py with    | The coverage map drives      |
-|                | per-test contexts                                | sabotage and guard tests     |
-+----------------+--------------------------------------------------+------------------------------+
-| Mutation       | A libcst mutator limited to the patch's lines    | Fast, keeps formatting,      |
-|                |                                                  | never mutates the whole repo |
-+----------------+--------------------------------------------------+------------------------------+
-| Model calls    | Anthropic Python SDK with structured outputs     | spec.json and every judge    |
-|                |                                                  | verdict come back as         |
-|                |                                                  | validated JSON               |
-+----------------+--------------------------------------------------+------------------------------+
-| Similarity     | scikit-learn TF-IDF                              | Runs locally, needs no extra |
-|                |                                                  | API                          |
-+----------------+--------------------------------------------------+------------------------------+
-| Storage        | SQLite ledger plus a JSONL event log             | Replay, resume, evidence and |
-|                |                                                  | the web app all read it      |
-+----------------+--------------------------------------------------+------------------------------+
-| UI             | React 19 with JavaScript, Vite 8, React Router   | See section 9                |
-|                | 7, hand-written CSS and SVG charts; FastAPI with |                              |
-|                | server-sent events                               |                              |
-+----------------+--------------------------------------------------+------------------------------+
-| CI             | GitHub Actions: lint, unit tests, and a replay   | Shows it runs on a clean     |
-|                | smoke test of one task with nop and oracle       | machine                      |
-+----------------+--------------------------------------------------+------------------------------+
++--------------+------------------------------------------+----------------------------------------+
+| Layer        | Choice                                   | Why                                    |
++==============+==========================================+========================================+
+| Language and | Python 3.12, uv with a committed uv.lock | Harbor needs Python 3.12 or later; uv  |
+| packaging    |                                          | gives repeatable installs              |
++--------------+------------------------------------------+----------------------------------------+
+| CLI          | Typer and Rich                           | Clear commands and live terminal       |
+|              |                                          | tables                                 |
++--------------+------------------------------------------+----------------------------------------+
+| Sandbox and  | Docker Engine, Harbor 0.25.0             | Required by the brief                  |
+| grading      |                                          |                                        |
++--------------+------------------------------------------+----------------------------------------+
+| Tests        | pytest (click's own runner), coverage.py | The coverage map drives sabotage and   |
+|              | with per-test contexts                   | guard tests                            |
++--------------+------------------------------------------+----------------------------------------+
+| Mutation     | A standard-library mutator limited to    | No native code, so it runs inside any  |
+|              | the patch's lines; sabotage only of code | task image with networking off;        |
+|              | the tests run, traced with               | equivalent mutants are dropped by      |
+|              | sys.monitoring                           | comparing syntax trees                 |
++--------------+------------------------------------------+----------------------------------------+
+| Model calls  | Anthropic Python SDK with structured     | spec.json and every judge verdict come |
+|              | outputs                                  | back as validated JSON                 |
++--------------+------------------------------------------+----------------------------------------+
+| Similarity   | scikit-learn TF-IDF                      | Runs locally, needs no extra API       |
++--------------+------------------------------------------+----------------------------------------+
+| Storage      | SQLite ledger plus a JSONL event log     | Replay, resume, evidence and the web   |
+|              |                                          | app all read it                        |
++--------------+------------------------------------------+----------------------------------------+
+| UI           | React 19 with JavaScript, Vite 8, React  | See section 9                          |
+|              | Router 7, hand-written CSS and SVG       |                                        |
+|              | charts; FastAPI with server-sent events  |                                        |
++--------------+------------------------------------------+----------------------------------------+
+| CI           | GitHub Actions: lint, unit tests, and a  | Shows it runs on a clean machine       |
+|              | replay smoke test of one task with nop   |                                        |
+|              | and oracle                               |                                        |
++--------------+------------------------------------------+----------------------------------------+
 
 +---------------------------+------------------------------------+---------------------------------+
 | Role                      | Model                              | Setting                         |

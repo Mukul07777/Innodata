@@ -1,6 +1,7 @@
 """Hidden guard tests: behaviour that must not change. They pass at the base commit."""
 
 import io
+import sys
 
 import click
 
@@ -70,3 +71,20 @@ def test_unset_variables_strip_in_pipe(monkeypatch):
     out = io.StringIO()
     click.secho("ok", fg="green", file=out)
     assert out.getvalue() == "ok\n"
+
+
+def test_echo_into_color_pager_keeps_styles(monkeypatch, capsys):
+    """R6: with neither variable set, echo() into a pager opened with color=True keeps styles."""
+    set_env(monkeypatch)
+    with click.get_pager_file(color=True) as pager:
+        click.echo(click.style("paged", fg="red"), file=pager)
+    assert capsys.readouterr().out == click.style("paged", fg="red") + "\n"
+
+
+def test_no_stream_follows_stdin(monkeypatch):
+    """R6: with neither variable set and no stream given, the decision follows stdin."""
+    set_env(monkeypatch)
+    monkeypatch.setattr(sys, "stdin", FakeTTY())
+    assert click._compat.should_strip_ansi() is False
+    monkeypatch.setattr(sys, "stdin", io.StringIO())
+    assert click._compat.should_strip_ansi() is True

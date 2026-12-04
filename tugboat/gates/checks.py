@@ -1,14 +1,18 @@
-"""Checks G0 to G3 for one task, run through Harbor in the runner image.
+"""Checks G0 to G5 for one task: G0 to G3 through Harbor, G4 and G5 in the task's own image.
 
     G0  harbor lint finds nothing
     G1  the empty agent (nop) scores 0.0: every fail_to_pass test fails, every pass_to_pass passes
     G2  the reference (oracle) scores 1.0 on every run, with identical per-test results
     G3  sorting tests by their outcome before and after the reference gives exactly the task's lists
+    G4  at least 80% of small mutants of the reference's added lines score below 1.0
+    G5  every sabotage of old code in the changed functions scores 0.0
 """
 
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -98,6 +102,60 @@ def g3_sorting(base: Trial, after: Trial, f2p: list[str], p2p: list[str]) -> Gat
     return Gate("G3 sorting", exact and not m["problems"] and bool(f2p), detail)
 
 
+MUTATE = Path(__file__).with_name("mutate.py")
+
+
+def task_image(task: Path) -> str:
+    """Build the task's own image (cached by Docker) for G4 and G5."""
+    tag = f"tugboat-task-{task.name}"
+    subprocess.run(["docker", "build", "-q", "-t", tag, str(task / "environment")], check=True, capture_output=True)
+    return tag
+
+
+def run_mutants(task: Path, out: Path, shards: int) -> dict:
+    """Score every mutant and sabotage in the task's image, networking off, split across containers."""
+    tag = task_image(task)
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    procs = []
+    for k in range(shards):
+        cmd = ["docker", "run", "--rm", "--network", "none",
+               "-v", f"{task / 'tests'}:/tests:ro", "-v", f"{task / 'solution'}:/solution:ro",
+               "-v", f"{MUTATE.parent}:/tugboat:ro", "-v", f"{out}:/out",
+               tag, "python", "/tugboat/mutate.py", "--shard", f"{k}/{shards}"]
+        procs.append(subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE))
+    errors = [p.communicate()[1].decode("utf-8", "replace")[-2000:] for p in procs]
+    merged = {"control": None, "coverage": None, "G4": [], "G5": [], "errors": [e for e in errors if e.strip()]}
+    for f in sorted(out.glob("shard-*.json")):
+        part = json.loads(f.read_text(encoding="utf-8"))
+        merged["control"] = merged["control"] if part["control"] is None else part["control"]
+        merged["coverage"] = merged["coverage"] if part.get("coverage") is None else part["coverage"]
+        merged["G4"] += part["G4"]
+        merged["G5"] += part["G5"]
+    for gate in ("G4", "G5"):
+        merged[gate].sort(key=lambda m: m["id"])
+    return merged
+
+
+def g4_mutation(m: dict, need: float = 0.8) -> Gate:
+    mutants = m["G4"]
+    caught = sum(x["caught"] for x in mutants)
+    share = caught / len(mutants) if mutants else 0.0
+    ok = m["control"] == 1.0 and bool(mutants) and share >= need
+    survivors = [{"id": x["id"], "operator": x["operator"], "line": x["line"]} for x in mutants if not x["caught"]]
+    return Gate("G4 mutation", ok, {"caught": f"{caught} of {len(mutants)}", "share": round(share, 3),
+                                    "control_reward": m["control"], "survivors": survivors})
+
+
+def g5_sabotage(m: dict) -> Gate:
+    sab = m["G5"]
+    caught = sum(x["caught"] for x in sab)
+    ok = m["control"] == 1.0 and bool(sab) and caught == len(sab)
+    survivors = [{"id": x["id"], "operator": x["operator"], "line": x["line"], "reward": x["reward"]}
+                 for x in sab if not x["caught"]]
+    return Gate("G5 sabotage", ok, {"caught": f"{caught} of {len(sab)}", "survivors": survivors})
+
+
 def write_lists(task: Path, base: Trial, after: Trial) -> dict:
     """Write fail_to_pass.json and pass_to_pass.json from one run with and without the reference."""
     m = sort_tests(base.results, after.results)
@@ -107,7 +165,8 @@ def write_lists(task: Path, base: Trial, after: Trial) -> dict:
     return m
 
 
-def check(task: Path, jobs: Path, evidence: Path, runs: int, write: bool = False, say=print) -> list[Gate]:
+def check(task: Path, jobs: Path, evidence: Path, runs: int, write: bool = False, say=print,
+          mutation: bool = True, shards: int = 4) -> list[Gate]:
     stamp = time.strftime("%Y%m%d-%H%M%S")
     f2p, p2p = load_lists(task)
     if write or not f2p:
@@ -135,6 +194,15 @@ def check(task: Path, jobs: Path, evidence: Path, runs: int, write: bool = False
         gates.append(Gate("G3 sorting", False, {"error": "needs a finished G1 and G2"}))
 
     evidence.mkdir(parents=True, exist_ok=True)
+    if mutation:
+        say(f"G4 mutation and G5 sabotage, {shards} containers side by side, networking off ...")
+        m = run_mutants(task, jobs / f"{task.name}-{stamp}-g4g5", shards)
+        gates += [g4_mutation(m), g5_sabotage(m)]
+        for gate, name in (("G4", "mutation.json"), ("G5", "sabotage.json")):
+            body = {"control_reward": m["control"], "errors": m["errors"], "mutants": m[gate]}
+            if gate == "G5":
+                body["coverage"] = m["coverage"]
+            (evidence / name).write_text(json.dumps(body, indent=1) + "\n", encoding="utf-8", newline="\n")
     report = {
         "task": task.name,
         "checked_at": time.strftime("%Y-%m-%d %H:%M:%S"),

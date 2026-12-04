@@ -26,11 +26,11 @@ takes a few minutes.
 
 ```sh
 uv sync                                                            # once
-uv run python -m tugboat gates tasks/click-cf19179/no-color-env    # G0 to G3, about 4 minutes
+uv run python -m tugboat gates tasks/click-cf19179/no-color-env    # G0 to G5, about 7 minutes
 ```
 
-`tugboat gates` runs every check below, prints one line per check and writes the evidence to
-`evidence/click-cf19179/<task>/gates.json`. On Windows, if Smart App Control blocks uv's own
+`tugboat gates` runs every check, prints one line per check and writes the evidence to
+`evidence/click-cf19179/<task>/`: gates.json, mutation.json and sabotage.json. On Windows, if Smart App Control blocks uv's own
 Python, point uv at the python.org one: `uv sync --python <path to python.exe>`.
 
 The same checks, one Harbor command at a time:
@@ -55,3 +55,8 @@ Tests run in a fresh container, separate from the agent's. After the agent finis
 the agent's changes as one diff against the base commit. The verifier applies that diff to a clean
 copy of click, puts back click's own tests unchanged, adds the hidden tests, and scores the run:
 any broken old test gives 0.0; otherwise the reward is the share of new-feature tests that pass.
+
+Two more checks try to fool the tests. G4 makes small changes to the lines the reference adds, such
+as a wrong variable name or an empty value counted as set; at least 80% must lose reward. G5 keeps
+the reference and breaks old code next to it; every such break must score 0.0. Both run inside the
+task's own image with networking off, which also proves the tests need no network.
