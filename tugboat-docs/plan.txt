@@ -777,50 +777,64 @@ The eight checks, as the app asks them:
   8. G7 Newness check. Is the feature absent upstream and different from every other task?
 
 
-Design language (light theme)
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Design language (evening harbor)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-  - Feel. A harbor at daybreak, drawn like a poster: a white ground, deep harbor-teal fields, tug
-    orange-red for the main action, and buoy yellow behind the key figure on each page.
+  - Feel. Pixel art like a game title screen, set inside a calm editorial page. The home page opens
+    on a harbor at sunset drawn in crisp pixels; every other page starts with a thin dusk skyline
+    band; the footer shows the same harbor at night. Each picture dissolves pixel by pixel into a
+    warm cream page, where all the reading happens.
+  - Pictures. Drawn by code on a small canvas, about 360 pixels wide, and scaled up by a whole
+    number so every pixel stays square. No image files. Tall parts of a picture keep clear of the
+    text over it.
   - Status is never shown by colour alone: every status has an icon, a word and a colour.
-  - Type. Barlow Condensed 700 for page titles and big numbers, like harbor signage; Manrope for
-    everything people read, with tabular numbers in tables; JetBrains Mono for code, diffs and logs.
-  - Layout. A 1240 px content column, 16 px card corners and generous white space. Below 760 px the
-    page links become a scrolling row, and below 600 px tables turn into stacked cards, so every
-    page works on a 360 px phone.
+  - Type. Newsreader, a light serif, for headlines and big numbers. Geist for everything people
+    read, with tabular numbers in tables. Geist Mono in small spaced capitals for section labels,
+    file names and code.
+  - Layout. A 1200 px content column, 16 px card corners and generous space. The header is clear
+    over the picture and turns into a cream bar once the picture scrolls away. Below 760 px the page
+    links become a scrolling row that fades at its edge, and below 600 px tables turn into stacked
+    cards, so every page works on a 360 px phone.
   - Motion. One purposeful motion: on the home page the tug pushes a task past the eight buoys, and
-    each buoy turns green as the task passes. Nothing waits for scrolling to appear, and the picture
-    holds still when the system asks for reduced motion.
+    each buoy light turns green as the task passes. The pictures draw about 12 frames a second,
+    pause when they are off screen, and hold still when the system asks for reduced motion.
   - Accessibility. WCAG 2.2 AA contrast, visible focus rings, full keyboard navigation, a skip link,
-    focus moved to each new page, and a table behind every chart.
+    focus moved to each new page, a text description of the home picture, and a table behind every
+    chart.
 
-+----------+--------------------+-----------------------------------+
-| Token    | Value              | Used for                          |
-+==========+====================+===================================+
-| ground   | #FFFFFF            | Page background and cards         |
-+----------+--------------------+-----------------------------------+
-| soft     | #F3F7F9            | Tinted bands and bar tracks       |
-+----------+--------------------+-----------------------------------+
-| line     | #DCE5EA            | Hairline borders and dividers     |
-+----------+--------------------+-----------------------------------+
-| ink      | #0E2430            | Headings and body text            |
-+----------+--------------------+-----------------------------------+
-| ink-soft | #4B5F6B            | Secondary text                    |
-+----------+--------------------+-----------------------------------+
-| sea      | #0B5E6E            | Links, charts and the footer band |
-+----------+--------------------+-----------------------------------+
-| tug      | #D13F14            | Main buttons and the focus ring   |
-+----------+--------------------+-----------------------------------+
-| buoy     | #FFC21A            | The key figure on each page       |
-+----------+--------------------+-----------------------------------+
-| pass     | #127A45 on #DFF4E8 | Passed checks, ready tasks        |
-+----------+--------------------+-----------------------------------+
-| fail     | #B42318 on #FDE6E3 | Failed checks, rejected tasks     |
-+----------+--------------------+-----------------------------------+
-| running  | #1E5BB8 on #E3EDFC | Checks in progress                |
-+----------+--------------------+-----------------------------------+
-| waiting  | #8A5300 on #FFF1CF | Tasks still being built           |
-+----------+--------------------+-----------------------------------+
++-----------+--------------------+----------------------------------------------------------------+
+| Token     | Value              | Used for                                                       |
++===========+====================+================================================================+
+| cream     | #F6F2EA            | Page background, and the colour each picture dissolves into    |
++-----------+--------------------+----------------------------------------------------------------+
+| card      | #FFFDF9            | Cards and panels                                               |
++-----------+--------------------+----------------------------------------------------------------+
+| soft      | #EFE8DC            | Bar tracks and tinted bands                                    |
++-----------+--------------------+----------------------------------------------------------------+
+| line      | #E7E0D4            | Hairline borders and dividers                                  |
++-----------+--------------------+----------------------------------------------------------------+
+| ink       | #1B1726            | Headings, body text and the main button                        |
++-----------+--------------------+----------------------------------------------------------------+
+| ink-soft  | #575066            | Secondary text                                                 |
++-----------+--------------------+----------------------------------------------------------------+
+| ink-faint | #6F6880            | Labels and notes (4.7 to 1 on cream)                           |
++-----------+--------------------+----------------------------------------------------------------+
+| dusk      | #241A4D            | The key figure on each page, the all-tasks card and icon tiles |
++-----------+--------------------+----------------------------------------------------------------+
+| sun       | #EE8A52            | Sunset accents: quote rules and the fresh-task bars            |
++-----------+--------------------+----------------------------------------------------------------+
+| rust      | #A84B1A            | Role labels and code accents on cream                          |
++-----------+--------------------+----------------------------------------------------------------+
+| tug       | #D9472B            | The tug, the logo and the focus ring                           |
++-----------+--------------------+----------------------------------------------------------------+
+| pass      | #1B7A4A on #E0F1E5 | Passed checks, ready tasks                                     |
++-----------+--------------------+----------------------------------------------------------------+
+| fail      | #B3332A on #F8E2DD | Failed checks, rejected tasks                                  |
++-----------+--------------------+----------------------------------------------------------------+
+| running   | #3552B5 on #E6E9F8 | Checks in progress                                             |
++-----------+--------------------+----------------------------------------------------------------+
+| waiting   | #875800 on #F6EBD1 | Tasks still being built                                        |
++-----------+--------------------+----------------------------------------------------------------+
 
 
 Stack
@@ -828,8 +842,9 @@ Stack
 
 React 19 with JavaScript, built with Vite 8, and React Router 7 for the pages (/, /dashboard,
 /tasks, /tasks/:id, /checks, /agent-tests, /costs, /how-it-works). One hand-written stylesheet keeps
-the look exact and the charts are plain HTML and SVG, so the app has only three runtime
-dependencies. All run data flows through one object with the run log's shape (src/data.js today).
+the look exact, the charts are plain HTML and SVG, and a small engine (src/pixel.js) draws the
+pixel-art pictures on a canvas, so the app has only three runtime dependencies. Fonts load from
+Google Fonts. All run data flows through one object with the run log's shape (src/data.js today).
 Next, a FastAPI service streams run-log events to the dashboard with server-sent events, and in the
 terminal Typer and Rich draw the same run as live tables.
 
@@ -1229,4 +1244,6 @@ Change log
   4 Dec 2026  Web app rebuilt in React with JavaScript (Vite 8, React Router 7). Section 9
               updated: addresses, design tokens, motion and stack now match the app.
   4 Dec 2026  Added run.bat, which starts the web app on Windows with one double-click.
+  4 Dec 2026  New look for the web app. Section 9 design language and tokens rewritten:
+              pixel-art harbor pictures, Newsreader headlines, cream pages.
 ----------------------------------------------------------------------------------------------------

@@ -143,6 +143,8 @@ Bosun (web app and story lead)
   [x] Everything pushed to GitHub (Mukul07777/Innodata), one commit per task
   [x] run.bat in the top folder starts the web app with one double-click and installs the packages
       when needed
+  [x] New look: pixel-art harbor pictures (sunset hero, dusk band, night footer), serif headlines
+      and cream pages, checked on desktop and on 360 px and 390 px phones
   [ ] Connect the web app to the run log: a FastAPI service streaming events to the dashboard
   [ ] Judge mode: one docker compose command and a "Replay the demo run" button
   [ ] README quickstart tested on a clean machine
@@ -227,8 +229,9 @@ Friday 4 December 2026
   - Done: researched the brief, Harbor 0.25, click 8.5.1 and the evidence on benchmark quality.
     Wrote plan.txt, research.txt and progress.txt in tugboat-docs/. Built the light multi-page web
     app in React (tugboat-ui/) and pushed everything to GitHub. Added run.bat, which starts the app
-    with one double-click.
-  - Decided: D1 to D10 below.
+    with one double-click. Restyled the web app: pixel-art harbor pictures drawn by code, serif
+    headlines, cream pages.
+  - Decided: D1 to D12 below.
   - Learned: Harbor 0.25.0 gives new tasks a separate verifier by default, so the template sets
     "shared". `-k` changed meaning in 0.28, so check it on 0.25. All nine candidate features are
     absent from click 8.5.1 and from main.
@@ -299,6 +302,12 @@ Template for the next entries:
 | D11 | 4 Dec | Push to GitHub (Mukul07777/Innodata)  | One shared history the      | The team     |
 |     |       | after every task; commits by Mukul    | whole team can follow       | moves to     |
 |     |       | only                                  |                             | another repo |
++-----+-------+---------------------------------------+-----------------------------+--------------+
+| D12 | 4 Dec | Look: pixel-art harbor pictures drawn | Memorable at a glance, and  | Test users   |
+|     |       | by code, Newsreader serif headlines,  | the tug and buoys show how  | find it hard |
+|     |       | cream pages                           | the checks work; drawn by   | to read      |
+|     |       |                                       | code, so no image files to  |              |
+|     |       |                                       | license                     |              |
 +-----+-------+---------------------------------------+-----------------------------+--------------+
 
 

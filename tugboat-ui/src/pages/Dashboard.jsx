@@ -63,6 +63,7 @@ export default function Dashboard() {
     <section className="wrap page">
       <div className="head">
         <div>
+          <p className="kicker">Dashboard</p>
           <h1>{plural(c.ready, "task")} ready, none fixed by hand</h1>
           <p className="sub">
             {mode === "own" ? "Your run" : "Sample run"} on click {D.run.release} (commit {D.run.commit}), started at{" "}

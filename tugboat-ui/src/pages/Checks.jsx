@@ -12,6 +12,7 @@ export default function Checks() {
     <section className="wrap page">
       <div className="head">
         <div>
+          <p className="kicker">Checks</p>
           <h1>
             Eight checks kept {plural(c.ready, "task")} and stopped {c.rejected}
           </h1>

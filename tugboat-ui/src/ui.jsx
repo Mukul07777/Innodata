@@ -69,6 +69,19 @@ export function StationIcon({ i }) {
   );
 }
 
+/* The logo: the tug and its task, as a 12 by 8 pixel picture. */
+const TUG_ICON = ["....m.......", "...bbb......", "..wyyw.UUUU.", "k.wwww.CCCC.", "k.wwww.CCCC.", "ooooooofGGGG", "rrrrrrrfgggg", ".ddddd...gg."];
+const ICON_COLOUR = { m: "#8f86a8", b: "#3a3352", w: "#efe3d0", y: "#ffd36b", U: "#ffd37a", C: "#f2b33d", k: "#1b1530", o: "#f2733f", f: "#15101f", G: "#4a4466", r: "#d9472b", g: "#2c2645", d: "#a8321f" };
+const ICON_CELLS = TUG_ICON.flatMap((row, y) => [...row].map((ch, x) => ICON_COLOUR[ch] && <rect key={x + "-" + y} x={x} y={y} width="1" height="1" fill={ICON_COLOUR[ch]} />).filter(Boolean));
+
+export function PixelTug() {
+  return (
+    <svg className="ptug" viewBox="0 0 12 8" width="36" height="24" shapeRendering="crispEdges" aria-hidden="true">
+      {ICON_CELLS}
+    </svg>
+  );
+}
+
 export function ArrowLeft() {
   return (
     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">

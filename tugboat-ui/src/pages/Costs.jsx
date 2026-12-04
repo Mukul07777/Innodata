@@ -27,6 +27,7 @@ export default function Costs() {
     <section className="wrap page">
       <div className="head">
         <div>
+          <p className="kicker">Costs</p>
           <h1>{c.ready ? `${money(per)} per ready task, before agent tests` : `No ready tasks yet, ${money(spend)} spent`}</h1>
           <p className="sub">
             All spending divided by the number of ready tasks, so rejected and unfinished work is included. Prices: Opus

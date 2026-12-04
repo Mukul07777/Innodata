@@ -39,6 +39,7 @@ export default function Tasks() {
     <section className="wrap page">
       <div className="head">
         <div>
+          <p className="kicker">Tasks</p>
           <h1>
             {plural(D.tasks.length, "task")} so far, {c.ready} ready
           </h1>

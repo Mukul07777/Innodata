@@ -11,6 +11,7 @@ export default function AgentTests() {
   if (!ready.length)
     return (
       <section className="wrap page">
+        <p className="kicker">Agent tests</p>
         <h1>No agent tests yet</h1>
         <p className="sub">Agent tests start when the first task is ready.</p>
         <NextLink to="/costs" title="Costs" line="What one ready task costs to make" />
@@ -28,7 +29,8 @@ export default function AgentTests() {
     <section className="wrap page">
       <div className="head">
         <div>
-          <h1>{title}</h1>
+          <p className="kicker">Agent tests</p>
+        <h1>{title}</h1>
           <p className="sub">
             After a task is ready, real AI agents try it three times each. This measures how hard the task is. It never
             decides whether a task is valid: the checks do that.

@@ -42,10 +42,11 @@ src/App.jsx         header, footer, routes, focus and scroll on page change
 src/run.jsx         run state shared by all pages: sample data, the replay, loaded data
 src/data.js         sample data, in the run log's shape
 src/lib.js          helpers for status, checks and numbers
-src/ui.jsx          shared pieces: status pill, check dots, bars, figures, icons, next-page link
-src/scene.js        the harbor picture on the home page
+src/ui.jsx          shared pieces: status pill, check dots, bars, figures, icons, pixel tug logo, next-page link
+src/pixel.js        draws the pixel-art harbor: the sunset hero, the dusk band and the night footer
+src/PixelScene.jsx  puts a picture on a canvas, animates it and keeps it sharp at any size
 src/pages/*.jsx     one file per page
-src/styles.css      all styles: the light theme and harbor colours
+src/styles.css      all styles: cream pages, serif headlines and the harbor colours
 ```
 
 ## Real data

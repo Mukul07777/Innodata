@@ -9,6 +9,7 @@ export default function HowItWorks() {
     <section className="wrap page">
       <div className="head">
         <div>
+          <p className="kicker">How it works</p>
           <h1>From a feature request to a proven task, in eight stations</h1>
           <p className="sub">
             Tugboat is a pipeline. Each station does one job and writes everything it does to the run log, so any run
