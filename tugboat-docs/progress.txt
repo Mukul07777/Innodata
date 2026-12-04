@@ -12,13 +12,14 @@
 CONTENTS
 
    1. Status now
-   2. Milestones
-   3. Work board
-   4. Check scoreboard for the hero tasks
-   5. Metrics
-   6. Daily log
-   7. Decisions log
-   8. Blockers and open questions
+   2. How much is done
+   3. Milestones
+   4. Work board
+   5. Check scoreboard for the hero tasks
+   6. Metrics
+   7. Daily log
+   8. Decisions log
+   9. Blockers and open questions
 
 
 ====================================================================================================
@@ -28,7 +29,8 @@ CONTENTS
   AS OF        Friday 4 December 2026, end of day
   PHASE        Planning complete. Phase A "Seaworthy" starts Saturday 5 December
   HEALTH       On track
-  DONE TODAY   Research · plan · these three files · light multi-page web app in React
+  DONE TODAY   Research · plan · these three files · React web app · run.bat · pixel-art look
+  PROGRESS     6 of 34 work-board items (18%) · milestone 1 of 14 · day 1 of 17
   NEXT 3       1. Day-1 spike: hand-built no-color-env task, nop 0.0 and oracle 1.0
                2. Answer every Day-1 check in plan.txt section 14
                3. Confirm the submission deadline and give each role a name
@@ -41,7 +43,50 @@ reason.
 
 
 ====================================================================================================
-2. Milestones
+2. How much is done
+====================================================================================================
+
+  Whole work board          ████░░░░░░░░░░░░░░░░   18%   6 of 34 items
+
+  Planning and research     ██████████░░░░░░░░░░   50%   2 of 4
+  Web app and story         █████████░░░░░░░░░░░   44%   4 of 9
+  Pipeline                  ░░░░░░░░░░░░░░░░░░░░    0%   0 of 8
+  Checks G0 to G7           ░░░░░░░░░░░░░░░░░░░░    0%   0 of 7
+  Agents and agent tests    ░░░░░░░░░░░░░░░░░░░░    0%   0 of 6
+
+  Milestones                █░░░░░░░░░░░░░░░░░░░    7%   1 of 14 (M0 done, M1 next)
+  Time to the finale        █░░░░░░░░░░░░░░░░░░░    6%   day 1 of 17 (4 to 20 December)
+  Ready tasks               ░░░░░░░░░░░░░░░░░░░░    0%   0 of 20 to 30
+
+The bars count work-board items, so every item weighs the same.
+
+Done so far:
+
+  - Research and plan: the brief, Harbor 0.25, click 8.5.1 and the evidence on benchmark quality,
+    each with its source (research.txt, plan.txt).
+  - Web app: eight pages in React (home, dashboard, tasks, task detail, checks, agent tests, costs,
+    how it works) with sample data, the pixel-art harbor look, and phone layouts down to 360 px.
+  - run.bat: starts the web app with one double-click.
+  - GitHub: every finished task is pushed to Mukul07777/Innodata.
+
+Still to do, the core of the entry:
+
+  - Pipeline (Captain, 8 items): turn real feature requests into packaged tasks, with a run log and
+    replay.
+  - Checks G0 to G7 (Engineer, 7 items): start with the Day-1 spike on Saturday 5 December.
+  - Agents (Navigator, 6 items): builder, blind test writer, independent solver and agent tests.
+  - Web app and story (Bosun, 5 items): connect the app to a real run, judge mode, a tested README,
+    the deck and the demo video.
+  - Everyone (2 items): confirm the submission deadline and put a name on each role.
+
+Honest reading: what is done is the planning and the demo shell. The hard engineering (pipeline,
+checks and agents) has not started, no real task exists yet, and the web app still shows sample
+data. So by effort the project is further from done than 18% suggests, but on schedule: the build
+starts on day 2 as planned.
+
+
+====================================================================================================
+3. Milestones
 ====================================================================================================
 
 Status values: Not started, In progress, Done, Blocked.
@@ -96,7 +141,7 @@ Status values: Not started, In progress, Done, Blocked.
 
 
 ====================================================================================================
-3. Work board
+4. Work board
 ====================================================================================================
 
 
@@ -162,7 +207,7 @@ Everyone
 
 
 ====================================================================================================
-4. Check scoreboard for the hero tasks
+5. Check scoreboard for the hero tasks
 ====================================================================================================
 
 Fill each cell with the measured value. A dash means not run yet.
@@ -188,7 +233,7 @@ almost-right code caught · G5 broken old feature caught · G6 fairness · G7 ne
 
 
 ====================================================================================================
-5. Metrics
+6. Metrics
 ====================================================================================================
 
 +---------------------------------+----------------------------+-----+--------------------+
@@ -219,7 +264,7 @@ almost-right code caught · G5 broken old feature caught · G6 fairness · G7 ne
 
 
 ====================================================================================================
-6. Daily log
+7. Daily log
 ====================================================================================================
 
 
@@ -250,7 +295,7 @@ Template for the next entries:
 
 
 ====================================================================================================
-7. Decisions log
+8. Decisions log
 ====================================================================================================
 
 +-----+-------+---------------------------------------+-----------------------------+--------------+
@@ -312,7 +357,7 @@ Template for the next entries:
 
 
 ====================================================================================================
-8. Blockers and open questions
+9. Blockers and open questions
 ====================================================================================================
 
 +----+-----------------------------------------------------+-----------+--------+------------------+
