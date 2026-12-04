@@ -16,8 +16,22 @@ Innodata AI Hackathon 2026, Track 1: Coding Task Factory.
 | `evidence/` | Proof for each task: check results, rewards, test counts |
 | `tugboat/` | The pipeline (Python): checks G0 to G7, the Cartographer, the Packager, the run log |
 | `Dockerfile` | The runner image: Python 3.12, harbor 0.25.0 and the Docker CLI |
+| `docker-compose.yml` | Judge mode: `docker compose run --rm judge` checks everything |
 | `tugboat-ui/` | The web app (React). `tugboat ui` shows it on live run data; on Windows, double-click `run.bat` |
 | `tugboat-docs/` | Plan, research and progress notes |
+
+## Judge mode: check everything with one command
+
+You need only Docker. From the repository's folder on Linux or macOS:
+
+```sh
+docker compose run --rm judge
+```
+
+It proves click's own tests all pass at the base commit (the census), runs checks G0 to G7 on every
+task, prints one row per task and writes `evidence/click-cf19179/judge.json`. A check that needs an
+API key (G6's second-model solve) shows "wait" unless `ANTHROPIC_API_KEY` is set in `.env`. On
+Windows, run `uv run python -m tugboat judge` instead, which does the same without Compose.
 
 ## Check a task yourself
 

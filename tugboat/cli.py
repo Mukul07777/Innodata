@@ -1,5 +1,6 @@
 """The tugboat command.
 
+    tugboat judge                                    everything: census, every task's checks, a report
     tugboat gates tasks/click-cf19179/no-color-env    check one task: G0 to G7, evidence written
     tugboat chart                                    census, code map and coverage at the base commit
     tugboat repackage <task> --check                 do the templates reproduce a task exactly?
@@ -73,6 +74,67 @@ def gates(
     typer.echo(f"{task.name}: {verdict}. "
                f"Evidence: {(evidence / 'gates.json').relative_to(ROOT).as_posix()}. Run log: runs/{run_name}")
     raise typer.Exit(0 if ok else 2 if not failed else 1)
+
+
+@app.command()
+def judge(
+    task: list[str] = typer.Option(None, "--task", help="Only this task (repeat for more)"),
+    mutation: bool = typer.Option(True, "--mutation/--no-mutation", help="Run G4 and G5 too"),
+) -> None:
+    """Check everything: click's census, then G0 to G7 on every task, a summary and judge.json."""
+    import json
+    import time
+
+    from tugboat.chart import chart as make_chart
+    from tugboat.gates.checks import check
+
+    tasks = sorted(p for p in path("tasks").iterdir() if (p / "task.toml").exists() and (not task or p.name in task))
+    report = {"started_at": time.strftime("%Y-%m-%d %H:%M:%S"), "census": None, "tasks": {}}
+    with open_run(f"judge-{time.strftime('%Y%m%d-%H%M%S')}") as ledger:
+        typer.echo(f"1. Census: {settings()['repo']['name']}'s own tests at the base commit")
+        c = make_chart(path("evidence") / "chart", path("jobs"), say=typer.echo, ledger=ledger)["census"]
+        report["census"] = {k: c[k] for k in ("selected", "outcomes", "failures", "every_test_passes")}
+        typer.echo(f"   {c['selected']} tests: {c['outcomes']}; every test passes: {c['every_test_passes']}")
+        for i, t in enumerate(tasks, 2):
+            typer.echo(f"{i}. {t.name}: checks G0 to G7")
+            results = check(t, path("jobs"), path("evidence") / t.name, settings()["gates"]["reference_runs"],
+                            say=typer.echo, mutation=mutation, ledger=ledger)
+            report["tasks"][t.name] = {g.gate.split()[0]: "ok" if g.passed else "wait" if g.pending else "FAIL"
+                                       for g in results}
+        report["run"] = ledger.run
+    report["finished_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    failed = not report["census"]["every_test_passes"] or any("FAIL" in r.values() for r in report["tasks"].values())
+    waiting = any("wait" in r.values() for r in report["tasks"].values())
+    report["verdict"] = "failed" if failed else "passed, some checks waiting for an API key" if waiting else "passed"
+    out = path("evidence") / "judge.json"
+    out.write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8", newline="\n")
+
+    codes = ["G0", "G1", "G2", "G3", "G4", "G5", "G6", "G7"]
+    typer.echo("\n" + f"{'task':<28}" + "".join(f"{c:<6}" for c in codes))
+    for name, r in report["tasks"].items():
+        typer.echo(f"{name:<28}" + "".join(f"{r.get(c, '-'):<6}" for c in codes))
+    typer.echo(f"\nJudge mode {report['verdict']}. Report: {out.relative_to(ROOT).as_posix()}; "
+               f"evidence per task under {path('evidence').relative_to(ROOT).as_posix()}/.")
+    give_back_files()
+    raise typer.Exit(1 if failed else 0)
+
+
+def give_back_files() -> None:
+    """In judge mode on Linux the container runs as root: hand the files it wrote to the repo's owner."""
+    import os
+
+    if not os.environ.get("TUGBOAT_IN_CONTAINER") or not hasattr(os, "geteuid") or os.geteuid() != 0:
+        return
+    owner = ROOT.stat()
+    if owner.st_uid == 0:
+        return
+    for top in (path("evidence"), path("jobs"), path("runs"), ROOT / ".cache", path("tasks")):
+        for root, dirs, files in os.walk(top):
+            for name in [*dirs, *files, None]:
+                try:
+                    os.chown(os.path.join(root, name) if name else root, owner.st_uid, owner.st_gid)
+                except OSError:
+                    pass
 
 
 @app.command()

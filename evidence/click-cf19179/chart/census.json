@@ -1,12 +1,12 @@
 {
- "made_at": "2026-12-04 23:35:25",
+ "made_at": "2026-12-04 18:25:35",
  "repo": "https://github.com/pallets/click",
  "tag": "8.5.1",
  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
  "image": "python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
  "python": "3.12.16",
  "pytest": "9.0.2",
- "seconds": 12.77,
+ "seconds": 11.61,
  "selected": 2459,
  "deselected": 31000,
  "outcomes": {

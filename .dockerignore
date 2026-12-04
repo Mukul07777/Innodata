@@ -1,2 +1,4 @@
-# The runner image copies nothing from the repository; Harbor sees the repository through a mount.
+# The images copy nothing from the repository (they see it through a mount), so ignore everything
+# except the Dockerfile itself, which the builder reads.
 *
+!Dockerfile

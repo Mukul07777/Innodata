@@ -1,0 +1,28 @@
+{
+ "started_at": "2026-12-04 18:25:13",
+ "census": {
+  "selected": 2459,
+  "outcomes": {
+   "passed": 2434,
+   "skipped": 24,
+   "xfailed": 1
+  },
+  "failures": [],
+  "every_test_passes": true
+ },
+ "tasks": {
+  "no-color-env": {
+   "G0": "ok",
+   "G1": "ok",
+   "G2": "ok",
+   "G3": "ok",
+   "G4": "ok",
+   "G5": "ok",
+   "G6": "wait",
+   "G7": "ok"
+  }
+ },
+ "run": "judge-20261204-182513",
+ "finished_at": "2026-12-04 18:30:31",
+ "verdict": "passed, some checks waiting for an API key"
+}

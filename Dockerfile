@@ -3,7 +3,7 @@
 # Smart App Control can block the native libraries Harbor installs from PyPI.
 FROM docker:29-cli AS docker
 
-FROM python:3.12-slim-bookworm
+FROM python:3.12-slim-bookworm AS runner
 COPY --from=docker /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=docker /usr/local/libexec/docker/cli-plugins /usr/local/libexec/docker/cli-plugins
 RUN pip install --no-cache-dir "harbor==0.25.0"

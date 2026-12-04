@@ -1,0 +1,36 @@
+# Judge mode: check everything with one command; nothing to install but Docker.
+#
+#   docker compose run --rm judge
+#
+# It builds click's image, proves click's own tests pass (the census), then runs checks G0 to G7
+# on every task and writes evidence/click-cf19179/judge.json. A check that needs an API key (G6's
+# second-model solve) waits unless ANTHROPIC_API_KEY is in .env.
+#
+# Linux and macOS: run it from the repository's folder, as is. On Windows, run instead:
+#   uv run python -m tugboat judge
+services:
+  judge:
+    build:
+      context: .
+      # The image is defined here, so the build needs no file from disk. Keep it in step with the
+      # runner stage of the Dockerfile (Harbor's version and the Docker CLI).
+      dockerfile_inline: |
+        FROM docker:29-cli AS docker
+        FROM python:3.12-slim-bookworm
+        COPY --from=docker /usr/local/bin/docker /usr/local/bin/docker
+        COPY --from=docker /usr/local/libexec/docker/cli-plugins /usr/local/libexec/docker/cli-plugins
+        RUN apt-get update && apt-get install -y --no-install-recommends git \
+         && rm -rf /var/lib/apt/lists/* \
+         && git config --system --add safe.directory '*' \
+         && pip install --no-cache-dir "harbor==0.25.0" "typer>=0.12"
+        ENV TUGBOAT_IN_CONTAINER=1 PYTHONDONTWRITEBYTECODE=1
+        ENTRYPOINT ["python", "-m", "tugboat"]
+        CMD ["judge"]
+    image: tugboat-judge
+    pull_policy: build
+    # The repository is mounted at the same path inside, so the containers Tugboat starts on the
+    # host's Docker can mount the same folders. REPO_DIR overrides the path when needed.
+    working_dir: ${REPO_DIR:-${PWD}}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${REPO_DIR:-${PWD}}:${REPO_DIR:-${PWD}}

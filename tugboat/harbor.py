@@ -38,7 +38,7 @@ def in_container(p: Path) -> str:
 def ensure_image() -> None:
     have = subprocess.run(["docker", "image", "inspect", IMAGE], capture_output=True)
     if have.returncode:
-        subprocess.run(["docker", "build", "-t", IMAGE, str(ROOT)], check=True)
+        subprocess.run(["docker", "build", "--target", "runner", "-t", IMAGE, str(ROOT)], check=True)
 
 
 def command(args: list[str], interactive: bool | None = None) -> list[str]:

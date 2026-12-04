@@ -1,11 +1,11 @@
 {
  "task": "no-color-env",
- "checked_at": "2026-12-04 23:30:01",
+ "checked_at": "2026-12-04 18:30:31",
  "harbor": "0.25.0",
- "run": "20261204-232510",
+ "run": "judge-20261204-182513",
  "jobs": [
-  "no-color-env-20261204-232510-g1",
-  "no-color-env-20261204-232510-g2"
+  "no-color-env-20261204-182535-g1",
+  "no-color-env-20261204-182535-g2"
  ],
  "all_passed": false,
  "waiting_on": [
