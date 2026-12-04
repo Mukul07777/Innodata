@@ -1,11 +1,11 @@
 {
  "task": "no-color-env",
- "checked_at": "2026-12-04 23:15:46",
+ "checked_at": "2026-12-04 23:22:57",
  "harbor": "0.25.0",
- "run": "20261204-231049",
+ "run": "20261204-231813",
  "jobs": [
-  "no-color-env-20261204-231049-g1",
-  "no-color-env-20261204-231049-g2"
+  "no-color-env-20261204-231813-g1",
+  "no-color-env-20261204-231813-g2"
  ],
  "all_passed": true,
  "gates": [
@@ -66,6 +66,19 @@
    "detail": {
     "caught": "13 of 13",
     "survivors": []
+   }
+  },
+  {
+   "gate": "G7 newness",
+   "passed": true,
+   "detail": {
+    "new_names": [
+     "FORCE_COLOR",
+     "NO_COLOR"
+    ],
+    "found_upstream": {},
+    "nearest": null,
+    "upstream_main": "08b803cf32ce"
    }
   }
  ]

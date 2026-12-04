@@ -1,0 +1,21 @@
+{
+ "checked_at": "2026-12-04 23:22:57",
+ "fingerprint": {
+  "task": "no-color-env",
+  "part": "terminal-output",
+  "kind": "environment-rule",
+  "functions": [
+   "src/click/_compat.py::should_strip_ansi"
+  ],
+  "outputs": [
+   "environment",
+   "stdout",
+   "terminal"
+  ]
+ },
+ "compared_with": [],
+ "nearest": null,
+ "min_distance": 0.35,
+ "passed": true,
+ "note": "the first task: nothing to compare with yet"
+}

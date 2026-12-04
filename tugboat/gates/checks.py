@@ -1,4 +1,5 @@
-"""Checks G0 to G5 for one task: G0 to G3 through Harbor, G4 and G5 in the task's own image.
+"""Checks G0 to G5 and G7 for one task: G0 to G3 through Harbor, G4 and G5 in the task's own image,
+G7 against upstream and the other tasks. G6 (fairness) needs a model and comes with the API key.
 
     G0  harbor lint finds nothing
     G1  the empty agent (nop) scores 0.0: every fail_to_pass test fails, every pass_to_pass passes
@@ -6,6 +7,7 @@
     G3  sorting tests by their outcome before and after the reference gives exactly the task's lists
     G4  at least 80% of small mutants of the reference's added lines score below 1.0
     G5  every sabotage of old code in the changed functions scores 0.0
+    G7  the feature's new names are absent upstream, and its fingerprint is far from every other task
 """
 
 from __future__ import annotations
@@ -19,7 +21,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from tugboat import harbor
-from tugboat.config import settings
+from tugboat.config import ROOT, settings
+from tugboat.gates import g7_novelty
 from tugboat.gates.g3_matrix import sort_tests
 
 
@@ -167,7 +170,7 @@ def write_lists(task: Path, base: Trial, after: Trial) -> dict:
 
 
 def check(task: Path, jobs: Path, evidence: Path, runs: int, write: bool = False, say=print,
-          mutation: bool = True, shards: int = 4, ledger=None) -> list[Gate]:
+          mutation: bool = True, shards: int = 4, ledger=None, novelty: bool = True) -> list[Gate]:
     """Run the checks and write the evidence. With a ledger, every check is a timed step in the run log."""
     stamp = time.strftime("%Y%m%d-%H%M%S")
     name = task.name
@@ -224,6 +227,13 @@ def check(task: Path, jobs: Path, evidence: Path, runs: int, write: bool = False
             if gate_key == "G5":
                 body["coverage"] = m["coverage"]
             (evidence / file).write_text(json.dumps(body, indent=1) + "\n", encoding="utf-8", newline="\n")
+    if novelty:
+        say("G7 newness: upstream main and the other tasks ...")
+        with step("G7 newness") as box:
+            repo = settings()["repo"]
+            cache = ROOT / ".cache" / "upstream" / repo["name"]
+            ok, detail = g7_novelty.check(task, task.parent, cache, repo["url"], repo["base_commit"], evidence)
+            gates.append(record(box, Gate("G7 newness", ok, detail)))
     report = {
         "task": name,
         "checked_at": time.strftime("%Y-%m-%d %H:%M:%S"),

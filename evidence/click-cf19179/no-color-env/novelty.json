@@ -1,0 +1,12 @@
+{
+ "checked_at": "2026-12-04 23:22:57",
+ "upstream_main": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "new_names": [
+  "FORCE_COLOR",
+  "NO_COLOR"
+ ],
+ "found_upstream": {},
+ "passed": true,
+ "note": ""
+}

@@ -1,6 +1,6 @@
 """The tugboat command.
 
-    tugboat gates tasks/click-cf19179/no-color-env    check one task: G0 to G5, evidence written
+    tugboat gates tasks/click-cf19179/no-color-env    check one task: G0 to G5 and G7, evidence written
     tugboat log                                      what the latest run did, step by step
     tugboat costs                                    tokens, dollars and minutes per stage
     tugboat harbor run -p <task> -a oracle           any Harbor command, run in the runner image
@@ -43,10 +43,11 @@ def gates(
     runs: int = typer.Option(0, help="Reference runs for G2 (default: tugboat.toml)"),
     write_lists: bool = typer.Option(False, "--write-lists", help="Re-sort the tests and rewrite both lists first"),
     mutation: bool = typer.Option(True, "--mutation/--no-mutation", help="Run G4 and G5 too"),
+    novelty: bool = typer.Option(True, "--novelty/--no-novelty", help="Run G7 too (needs the network)"),
     shards: int = typer.Option(4, help="Containers that run G4 and G5 side by side"),
     run: str = typer.Option(None, help="Run log to record in (default: a new run)"),
 ) -> None:
-    """Check one task with G0 to G5, write its evidence and record every step in the run log."""
+    """Check one task (G0 to G5 and G7), write its evidence and record every step in the run log."""
     from tugboat.gates.checks import check
 
     task = task.resolve()
@@ -56,7 +57,7 @@ def gates(
     evidence = path("evidence") / task.name
     with open_run(run) as ledger:
         results = check(task, path("jobs"), evidence, runs, write=write_lists, say=typer.echo,
-                        mutation=mutation, shards=shards, ledger=ledger)
+                        mutation=mutation, shards=shards, ledger=ledger, novelty=novelty)
         run_name = ledger.run
     for g in results:
         typer.echo(f"  {'ok  ' if g.passed else 'FAIL'}  {g.gate}  {short(g.detail)}")
@@ -103,7 +104,7 @@ def costs(run: str = typer.Argument(None, help="Run name (default: the latest ru
 
 def short(detail: dict) -> str:
     keep = ("reward", "rewards", "findings", "fail_to_pass", "pass_to_pass", "identical_per_test_results",
-            "caught", "survivors", "error")
+            "caught", "survivors", "new_names", "found_upstream", "error")
     return ", ".join(f"{k}={detail[k]}" for k in keep if k in detail)
 
 

@@ -22,3 +22,6 @@ __pycache__/
 
 # Run logs (the final run's log is exported to evidence/)
 runs/
+
+# Local caches (upstream checkouts for G7)
+.cache/
