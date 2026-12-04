@@ -3,6 +3,7 @@
     tugboat gates tasks/click-cf19179/no-color-env    check one task: G0 to G7, evidence written
     tugboat chart                                    census, code map and coverage at the base commit
     tugboat repackage <task> --check                 do the templates reproduce a task exactly?
+    tugboat seeds [--refresh]                        open requests sorted into task candidates
     tugboat log                                      what the latest run did, step by step
     tugboat costs                                    tokens, dollars and minutes per stage
     tugboat harbor run -p <task> -a oracle           any Harbor command, run in the runner image
@@ -91,6 +92,27 @@ def chart(run: str = typer.Option(None, help="Run log to record in (default: a n
     typer.echo(f"Coverage: the tests run {s['statement_share']:.0%} of statement lines; "
                f"{s['functions_never_run']} functions never run. Files: {out.relative_to(ROOT).as_posix()}/")
     raise typer.Exit(0 if c["every_test_passes"] else 1)
+
+
+@app.command()
+def seeds(
+    refresh: bool = typer.Option(False, "--refresh", help="Fetch a new snapshot from GitHub first"),
+    top: int = typer.Option(15, help="Show this many candidates, most discussed first"),
+) -> None:
+    """Sort the repository's open requests into candidates for new tasks (no model needed)."""
+    from tugboat import seeds as miner
+
+    repo = settings()["repo"]
+    folder = ROOT / "seeds" / repo["name"]
+    r = miner.run(folder, repo["url"], refresh=refresh, say=typer.echo)
+    typer.echo(f"Snapshot of {r['fetched_at']}: {r['issues']} open issues ({r['pull_requests']} pull requests set "
+               f"aside). {r['candidates']} candidates, {r['dropped']} dropped.")
+    kept = sorted((x for x in r["rows"] if x["status"] == "candidate"), key=lambda x: -x["interest"])
+    for x in kept[:top]:
+        hint = f"  [{'; '.join(x['hints'])}]" if x["hints"] else ""
+        typer.echo(f"  #{x['number']:<5} {(x['part_guess'] or '?'):<17} {x['title'][:62]}{hint}")
+    typer.echo(f"All rows: {(folder / 'candidates.jsonl').relative_to(ROOT).as_posix()}. "
+               "The model's triage (bug or feature, kind of change, testable) needs the API key.")
 
 
 @app.command()

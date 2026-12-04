@@ -30,10 +30,10 @@ CONTENTS
   PHASE        Phase A "Seaworthy": the spike is done; templates and checks are next
   HEALTH       On track
   DONE         Research · plan · web app · spike · skeleton · `tugboat gates` runs G0 to G5
-  PROGRESS     18 of 37 board items (49%) · milestones 3 of 14 · hero tasks 1 of 5 through G0-G3
-  NEXT 3       1. Seed miner: snapshot of click's open feature requests, filtered and sorted
-               2. Add the API key to .env: G6's solve runs, and the spec writer can start
-               3. Spec writer, builder and test writer: the first automatic task (M3)
+  PROGRESS     19 of 38 board items (50%) · milestones 3 of 14 · hero tasks 1 of 5 through G0-G3
+  NEXT 3       1. Add the API key to .env: seed triage, G6's solve and the spec writer start
+               2. Spec writer, builder and test writer: the first automatic task (M3)
+               3. Without a key: the web app reads the run log; judge mode
   TOP RISK     No API key yet (B3): it blocks the builder, the test writer and agent tests
   COUNTERS     ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0
 
@@ -45,11 +45,11 @@ work board, fill the check scoreboard, add a work log entry, and log every decis
 2. How much is done
 ====================================================================================================
 
-  Whole work board          ██████████░░░░░░░░░░   49%   18 of 37 items
+  Whole work board          ██████████░░░░░░░░░░   50%   19 of 38 items
 
   Planning and research     ██████████░░░░░░░░░░   50%   2 of 4
   Web app and story         █████████░░░░░░░░░░░   44%   4 of 9
-  Pipeline                  ██████████░░░░░░░░░░   50%   4 of 8
+  Pipeline                  ███████████░░░░░░░░░   56%   5 of 9
   Checks G0 to G7           ████████████████░░░░   80%   8 of 10
   Agents and agent tests    ░░░░░░░░░░░░░░░░░░░░    0%   0 of 6
 
@@ -82,11 +82,12 @@ Done so far:
     test runs.
   - Packager: templates that turn a spec, a patch and tests into a full task; they rebuild hero task
     1 exactly.
+  - Seed Miner: a saved snapshot of click's 74 open issues, sorted into 63 candidates.
 
 Still to do, the core of the entry:
 
-  - Pipeline (Captain, 4 items): the seed miner next, then the spec writer, `tugboat run` and
-    `tugboat replay`.
+  - Pipeline (Captain, 5 items): the seed triage, the spec writer, the builder hand-off, `tugboat
+    run` and `tugboat replay`.
   - Checks (Engineer, 2 items): G6's independent solve and G4's model-written wrong versions, both
     waiting for the API key.
   - Agents (Navigator, 6 items): builder, blind test writer, independent solver and agent tests.
@@ -171,7 +172,10 @@ Captain (pipeline lead)
       (`tugboat log`, `tugboat costs`)
   [x] Cartographer: census in the task image, code map, per-test coverage (`tugboat chart`, 20
       seconds)
-  [ ] Seed Miner: issue snapshot, bug and exploit filter, capability miner, novelty pre-check
+  [x] Seed Miner, first sort: saved snapshot of click's open issues, docs and typing drops, part
+      guess, open-PR and bug hints (`tugboat seeds`)
+  [ ] Seed triage by the model (bug or feature, kind of change, testable, exploit-free) and the
+      capability miner (needs B3)
   [ ] Spec Writer and ambiguity critic, writing instruction.md and spec.json
   [x] Packager templates for the five task parts (they rebuild no-color-env byte for byte)
   [ ] `tugboat run --target N` end to end, with resume after a crash
@@ -303,6 +307,23 @@ almost-right code caught · G5 broken old feature caught · G6 fairness · G7 ne
 ====================================================================================================
 
 One entry per finished task, newest first.
+
+
+Task: the Seed Miner's first sort (Captain), done 4 December 2026
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  - Done: tugboat/seeds/. `tugboat seeds --refresh` saves every open issue and pull request of
+    pallets/click from GitHub's public API (no login) to seeds/click/snapshot.json, then sorts the
+    issues into seeds/click/candidates.jsonl. Pull requests are set aside, docs-only and typing-only
+    issues are dropped, the part of click is guessed from labels, and hints are added for the
+    model's triage: an open pull request that mentions the issue, a title that sounds like a bug,
+    words that suggest network access. Issue text is treated as data, never as instructions. 40 unit
+    tests.
+  - Numbers: 74 open issues (and 8 open pull requests): 63 candidates, 11 dropped. All ten requests
+    named in plan section 7 are still open.
+  - Next: with the API key, the triage and the spec writer; without it, the web app's live run log
+    and judge mode.
+  - Blockers: B3, the API key in .env.
 
 
 Task: the Packager templates (Captain), done 4 December 2026; milestone M2 done

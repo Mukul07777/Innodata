@@ -5,3 +5,4 @@
 tasks/** text eol=lf
 Dockerfile text eol=lf
 *.sh text eol=lf
+tugboat/dock/templates/** text eol=lf

@@ -12,6 +12,7 @@ Innodata AI Hackathon 2026, Track 1: Coding Task Factory.
 | Folder | What it holds |
 | --- | --- |
 | `tasks/click-cf19179/` | Finished Harbor tasks, built on click 8.5.1 (commit cf19179) |
+| `seeds/click/` | A saved snapshot of click's open issues, sorted into task candidates |
 | `evidence/` | Proof for each task: check results, rewards, test counts |
 | `tugboat/` | The pipeline (Python): checks G0 to G7, the Cartographer, the Packager, the run log |
 | `Dockerfile` | The runner image: Python 3.12, harbor 0.25.0 and the Docker CLI |
