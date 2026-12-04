@@ -1,0 +1,45 @@
+{
+ "task": "click-cf19179/no-color-env",
+ "harbor": "0.25.0, run from the runner image (Dockerfile at the top of the repository)",
+ "image": "python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
+ "pytest": "9.0.2 (the version in click's uv.lock at the base commit)",
+ "census_at_base": {
+  "click_tests_selected": 2459,
+  "passed": 2434,
+  "skipped": 25,
+  "stress_tests_deselected": 31000,
+  "note": "every selected click test passes or is skipped by click itself; 24 pager tests needed `less` in the image"
+ },
+ "G0_lint": {
+  "default_rules": [],
+  "all_rules_except_root_agent": [],
+  "root_agent": "accepted: the verifier runs in a fresh container and only receives the agent's diff"
+ },
+ "G1_empty_agent": {
+  "rewards": [
+   0.0,
+   0.0
+  ],
+  "every_fail_to_pass_fails": true,
+  "every_pass_to_pass_passes": true
+ },
+ "G2_reference": {
+  "rewards": [
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "identical_per_test_results": true
+ },
+ "G3_sorting": {
+  "fail_to_pass": 5,
+  "pass_to_pass": 2440,
+  "guard_tests_in_pass_to_pass": 6,
+  "problems": []
+ },
+ "fraction_check": {
+  "solution": "NO_COLOR only (R1 and R3, not R2)",
+  "reward": 0.6
+ }
+}

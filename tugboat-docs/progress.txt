@@ -3,7 +3,7 @@
 #   TUGBOAT  ·  PROGRESS
 #
 #   Innodata AI Hackathon 2026  ·  Track 1: Coding Task Factory
-#   Living file: update it at the end of every day
+#   Living file: update it whenever a task is done
 #
 #   Companion files: plan.txt (what we build)  ·  research.txt (why, with sources)
 #
@@ -17,7 +17,7 @@ CONTENTS
    4. Work board
    5. Check scoreboard for the hero tasks
    6. Metrics
-   7. Daily log
+   7. Work log
    8. Decisions log
    9. Blockers and open questions
 
@@ -27,35 +27,34 @@ CONTENTS
 ====================================================================================================
 
   AS OF        Friday 4 December 2026, end of day
-  PHASE        Planning complete. Phase A "Seaworthy" starts Saturday 5 December
+  PHASE        Phase A "Seaworthy": the spike is done; templates and checks are next
   HEALTH       On track
-  DONE TODAY   Research · plan · these three files · React web app · run.bat · pixel-art look
-  PROGRESS     6 of 34 work-board items (18%) · milestone 1 of 14 · day 1 of 17
-  NEXT 3       1. Day-1 spike: hand-built no-color-env task, nop 0.0 and oracle 1.0
-               2. Answer every Day-1 check in plan.txt section 14
-               3. Confirm the submission deadline and give each role a name
-  TOP RISK     Harbor 0.25 details the docs leave open (blocker B4)
-  COUNTERS     ready 0 · being checked 0 · rejected 0 · spend $0 · manual fixes 0
+  DONE         Research · plan · web app · run.bat · pixel-art look · the spike (G0 to G3 green)
+  PROGRESS     10 of 34 board items (29%) · milestones 2 of 14 · hero tasks 1 of 5 through G0-G3
+  NEXT 3       1. Repo skeleton: pyproject.toml, Typer CLI, tugboat.toml
+               2. G4 mutation and G5 sabotage on no-color-env
+               3. Get an API key for the builder and test writer (B3)
+  TOP RISK     No API key yet (B3): it blocks the builder, the test writer and agent tests
+  COUNTERS     ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0
 
-How to update this file: at the end of each day, change the Status column in the milestones, tick
-the work board, fill the check scoreboard, add a daily log entry, and log every decision with its
-reason.
+How to update this file: when a task is done, change the Status column in the milestones, tick the
+work board, fill the check scoreboard, add a work log entry, and log every decision with its reason.
 
 
 ====================================================================================================
 2. How much is done
 ====================================================================================================
 
-  Whole work board          ████░░░░░░░░░░░░░░░░   18%   6 of 34 items
+  Whole work board          ██████░░░░░░░░░░░░░░   29%   10 of 34 items
 
   Planning and research     ██████████░░░░░░░░░░   50%   2 of 4
   Web app and story         █████████░░░░░░░░░░░   44%   4 of 9
   Pipeline                  ░░░░░░░░░░░░░░░░░░░░    0%   0 of 8
-  Checks G0 to G7           ░░░░░░░░░░░░░░░░░░░░    0%   0 of 7
+  Checks G0 to G7           ███████████░░░░░░░░░   57%   4 of 7
   Agents and agent tests    ░░░░░░░░░░░░░░░░░░░░    0%   0 of 6
 
-  Milestones                █░░░░░░░░░░░░░░░░░░░    7%   1 of 14 (M0 done, M1 next)
-  Time to the finale        █░░░░░░░░░░░░░░░░░░░    6%   day 1 of 17 (4 to 20 December)
+  Milestones                ███░░░░░░░░░░░░░░░░░   14%   2 of 14 (M0 and M1 done, M2 in progress)
+  Hero tasks through G0-G3  ████░░░░░░░░░░░░░░░░   20%   1 of 5 (no-color-env)
   Ready tasks               ░░░░░░░░░░░░░░░░░░░░    0%   0 of 20 to 30
 
 The bars count work-board items, so every item weighs the same.
@@ -64,80 +63,84 @@ Done so far:
 
   - Research and plan: the brief, Harbor 0.25, click 8.5.1 and the evidence on benchmark quality,
     each with its source (research.txt, plan.txt).
-  - Web app: eight pages in React (home, dashboard, tasks, task detail, checks, agent tests, costs,
-    how it works) with sample data, the pixel-art harbor look, and phone layouts down to 360 px.
-  - run.bat: starts the web app with one double-click.
-  - GitHub: every finished task is pushed to Mukul07777/Innodata.
+  - Web app: eight pages in React with sample data, the pixel-art harbor look, and phone layouts
+    down to 360 px. run.bat starts it.
+  - The spike: hero task 1 (no-color-env) built by hand and run through Harbor 0.25.0. Empty agent
+    0.0, reference 1.0 on three runs with identical results, `harbor lint` clean. Evidence in
+    evidence/click-cf19179/no-color-env/.
+  - Harbor runs in a runner image (Dockerfile at the top), so it works the same on Windows, Linux
+    and macOS.
 
 Still to do, the core of the entry:
 
-  - Pipeline (Captain, 8 items): turn real feature requests into packaged tasks, with a run log and
-    replay.
-  - Checks G0 to G7 (Engineer, 7 items): start with the Day-1 spike on Saturday 5 December.
+  - Pipeline (Captain, 8 items): repo skeleton next, then the run log, the seed miner, the spec
+    writer, the packager templates and `tugboat run`.
+  - Checks (Engineer, 3 items): G4 mutation and G5 sabotage next; then G6 and G7.
   - Agents (Navigator, 6 items): builder, blind test writer, independent solver and agent tests.
+    They need an API key (B3).
   - Web app and story (Bosun, 5 items): connect the app to a real run, judge mode, a tested README,
     the deck and the demo video.
   - Everyone (2 items): confirm the submission deadline and put a name on each role.
 
-Honest reading: what is done is the planning and the demo shell. The hard engineering (pipeline,
-checks and agents) has not started, no real task exists yet, and the web app still shows sample
-data. So by effort the project is further from done than 18% suggests, but on schedule: the build
-starts on day 2 as planned.
+Honest reading: one task is proven end to end by hand, and the checks G0 to G3 work. The pipeline
+that makes tasks automatically does not exist yet, and nothing that calls a model can start without
+an API key. By effort the project is still further from done than 29% suggests.
 
 
 ====================================================================================================
 3. Milestones
 ====================================================================================================
 
-Status values: Not started, In progress, Done, Blocked.
+Status values: Not started, In progress, Done, Blocked. Work goes in task order; the dates are
+targets, not a pace to wait for.
 
-+-----+------------+------------------+--------------+----------+----------------------------------+
-| #   | Date       | Milestone        | Owner        | Status   | Done when                        |
-+=====+============+==================+==============+==========+==================================+
-| M0  | Fri 4 Dec  | Research and     | All          | Done     | plan, research and progress      |
-|     |            | plan             |              |          | files written; web app built in  |
-|     |            |                  |              |          | React                            |
-+-----+------------+------------------+--------------+----------+----------------------------------+
-| M1  | Sat 5 Dec  | Day-1 spike      | Engineer     | Not      | Hand-built task scores 0.0 with  |
-|     |            |                  |              | started  | nop and 1.0 with oracle; Day-1   |
-|     |            |                  |              |          | checks answered                  |
-+-----+------------+------------------+--------------+----------+----------------------------------+
-| M2  | Sun 6 Dec  | Templates and    | Engineer,    | Not      | Templates frozen; G0 to G3 run   |
-|     |            | checks G0 to G3  | Captain      | started  | on the hand-built task           |
-+-----+------------+------------------+--------------+----------+----------------------------------+
-| M3  | Mon 7 Dec  | First automatic  | Captain      | Not      | One seed becomes a ready task    |
-|     |            | task             |              | started  | with no human edits              |
-+-----+------------+------------------+--------------+----------+----------------------------------+
-| M4  | Tue 8 Dec  | MVP freeze, v0.1 | All          | Not      | Five hero tasks pass G0 to G3    |
-|     |            |                  |              | started  |                                  |
-+-----+------------+------------------+--------------+----------+----------------------------------+
-| M5  | Wed 9 Dec  | Checks G4 and G5 | Engineer     | Not      | Mutation at least 80%, sabotage  |
-|     |            |                  |              | started  | 0.0 on hero tasks                |
-+-----+------------+------------------+--------------+----------+----------------------------------+
-| M6  | Thu 10 Dec | Checks G6 and G7 | Engineer,    | Not      | Trace, leak check, independent   |
-|     |            |                  | Navigator    | started  | solve, novelty all run           |
-+-----+------------+------------------+--------------+----------+----------------------------------+
-| M7  | Fri 11 Dec | Full run         | All          | Not      | 20 to 30 ready tasks; agent      |
-|     |            |                  |              | started  | tests; web app reads the run log |
-+-----+------------+------------------+--------------+----------+----------------------------------+
-| M8  | Sat 12 Dec | Evidence and     | Captain,     | Not      | Judge mode and CI pass on a      |
-|     |            | judge mode       | Bosun        | started  | clean machine                    |
-+-----+------------+------------------+--------------+----------+----------------------------------+
-| M9  | Sun 13 Dec | Code freeze and  | All          | Not      | TECHNICAL, MODELS, VALIDATION    |
-|     |            | docs             |              | started  | docs and README done             |
-+-----+------------+------------------+--------------+----------+----------------------------------+
-| M10 | Mon 14 Dec | Video and deck   | Bosun        | Not      | 3 to 4 minute video; deck from   |
-|     |            |                  |              | started  | the template                     |
-+-----+------------+------------------+--------------+----------+----------------------------------+
-| M11 | Tue 15 to  | Buffer           | All          | Not      | Dry-run findings fixed           |
-|     | Wed 16 Dec |                  |              | started  |                                  |
-+-----+------------+------------------+--------------+----------+----------------------------------+
-| M12 | Thu 17 to  | Rehearsals       | All          | Not      | Two timed run-throughs a day;    |
-|     | Sat 19 Dec |                  |              | started  | offline fallback tested          |
-+-----+------------+------------------+--------------+----------+----------------------------------+
-| M13 | Sun 20 Dec | Grand Finale,    | All          | Not      | Live demo given                  |
-|     |            | New Delhi        |              | started  |                                  |
-+-----+------------+------------------+--------------+----------+----------------------------------+
++-----+-------------+------------------+-------------+----------+----------------------------------+
+| #   | Date        | Milestone        | Owner       | Status   | Done when                        |
++=====+=============+==================+=============+==========+==================================+
+| M0  | Fri 4 Dec   | Research and     | All         | Done     | plan, research and progress      |
+|     |             | plan             |             |          | files written; web app built in  |
+|     |             |                  |             |          | React                            |
++-----+-------------+------------------+-------------+----------+----------------------------------+
+| M1  | Sat 5 Dec   | The spike        | Engineer    | Done     | Hand-built task scores 0.0 with  |
+|     |             |                  |             |          | nop and 1.0 with oracle; spike   |
+|     |             |                  |             |          | checks answered                  |
++-----+-------------+------------------+-------------+----------+----------------------------------+
+| M2  | Sun 6 Dec   | Templates and    | Engineer,   | In       | Templates frozen; G0 to G3 run   |
+|     |             | checks G0 to G3  | Captain     | progress | on the hand-built task           |
++-----+-------------+------------------+-------------+----------+----------------------------------+
+| M3  | Mon 7 Dec   | First automatic  | Captain     | Not      | One seed becomes a ready task    |
+|     |             | task             |             | started  | with no human edits              |
++-----+-------------+------------------+-------------+----------+----------------------------------+
+| M4  | Tue 8 Dec   | MVP freeze, v0.1 | All         | Not      | Five hero tasks pass G0 to G3    |
+|     |             |                  |             | started  |                                  |
++-----+-------------+------------------+-------------+----------+----------------------------------+
+| M5  | Wed 9 Dec   | Checks G4 and G5 | Engineer    | Not      | Mutation at least 80%, sabotage  |
+|     |             |                  |             | started  | 0.0 on hero tasks                |
++-----+-------------+------------------+-------------+----------+----------------------------------+
+| M6  | Thu 10 Dec  | Checks G6 and G7 | Engineer,   | Not      | Trace, leak check, independent   |
+|     |             |                  | Navigator   | started  | solve, novelty all run           |
++-----+-------------+------------------+-------------+----------+----------------------------------+
+| M7  | Fri 11 Dec  | Full run         | All         | Not      | 20 to 30 ready tasks; agent      |
+|     |             |                  |             | started  | tests; web app reads the run log |
++-----+-------------+------------------+-------------+----------+----------------------------------+
+| M8  | Sat 12 Dec  | Evidence and     | Captain,    | Not      | Judge mode and CI pass on a      |
+|     |             | judge mode       | Bosun       | started  | clean machine                    |
++-----+-------------+------------------+-------------+----------+----------------------------------+
+| M9  | Sun 13 Dec  | Code freeze and  | All         | Not      | TECHNICAL, MODELS, VALIDATION    |
+|     |             | docs             |             | started  | docs and README done             |
++-----+-------------+------------------+-------------+----------+----------------------------------+
+| M10 | Mon 14 Dec  | Video and deck   | Bosun       | Not      | 3 to 4 minute video; deck from   |
+|     |             |                  |             | started  | the template                     |
++-----+-------------+------------------+-------------+----------+----------------------------------+
+| M11 | Tue 15 to   | Buffer           | All         | Not      | Dry-run findings fixed           |
+|     | Wed 16 Dec  |                  |             | started  |                                  |
++-----+-------------+------------------+-------------+----------+----------------------------------+
+| M12 | Thu 17 to   | Rehearsals       | All         | Not      | Two timed run-throughs a day;    |
+|     | Sat 19 Dec  |                  |             | started  | offline fallback tested          |
++-----+-------------+------------------+-------------+----------+----------------------------------+
+| M13 | Sun 20 Dec  | Grand Finale,    | All         | Not      | Live demo given                  |
+|     |             | New Delhi        |             | started  |                                  |
++-----+-------------+------------------+-------------+----------+----------------------------------+
 
 
 ====================================================================================================
@@ -161,10 +164,12 @@ Captain (pipeline lead)
 Engineer (validation lead)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-  [ ] WSL2 with Ubuntu, Docker Desktop, `uv tool install "harbor==0.25.*"`
-  [ ] Day-1 spike: hand-built no-color-env task through nop and oracle
-  [ ] tests/test.sh, tugboat_plugin.py and score.py
-  [ ] G0 package check, G1 empty-agent check, G2 reference check (three runs), G3 test sorting
+  [x] Harbor 0.25.0 in a runner image (Dockerfile at the top) driving Docker Desktop; `python -m
+      tugboat.harbor` runs it
+  [x] Spike: hand-built no-color-env task through nop (0.0) and oracle (1.0, three runs)
+  [x] tests/test.sh, tugboat_plugin.py and score.py
+  [x] G0 package check, G1 empty-agent check, G2 reference check (three runs), G3 test sorting, all
+      green on the hand-built task; G3 is code (tugboat/gates/g3_matrix.py)
   [ ] G4 mutator: libcst, limited to the patch's lines, plus plausible-wrong versions
   [ ] G5 sabotage built from the coverage map
   [ ] G6 trace and leak check; G7 novelty search and fingerprints
@@ -215,7 +220,7 @@ Fill each cell with the measured value. A dash means not run yet.
 +------------------+----+-----+--------+-------+-------+-----+--------+--------+-------+
 | Task             | G0 | G1  | G2     | G3    | G4    | G5  | G6     | G7     | Ready |
 +==================+====+=====+========+=======+=======+=====+========+========+=======+
-| no-color-env     | -  | -   | -      | -     | -     | -   | -      | -      | no    |
+| no-color-env     | ok | 0.0 | 1.0 x3 | exact | -     | -   | -      | -      | no    |
 +------------------+----+-----+--------+-------+-------+-----+--------+--------+-------+
 | exception-notes  | -  | -   | -      | -     | -     | -   | -      | -      | no    |
 +------------------+----+-----+--------+-------+-------+-----+--------+--------+-------+
@@ -236,40 +241,68 @@ almost-right code caught · G5 broken old feature caught · G6 fairness · G7 ne
 6. Metrics
 ====================================================================================================
 
-+---------------------------------+----------------------------+-----+--------------------+
-| Metric                          | Target                     | Now | Measured by        |
-+=================================+============================+=====+====================+
-| Ready tasks                     | 20 to 30                   | 0   | Run log count      |
-+---------------------------------+----------------------------+-----+--------------------+
-| Hero tasks green on G0 to G7    | 5 of 5                     | 0   | Check scoreboard   |
-+---------------------------------+----------------------------+-----+--------------------+
-| Empty-agent score (G1)          | 0.0 on every task          | -   | Harbor nop jobs    |
-+---------------------------------+----------------------------+-----+--------------------+
-| Reference score (G2)            | 1.0 on all three runs      | -   | Harbor oracle jobs |
-+---------------------------------+----------------------------+-----+--------------------+
-| Almost-right code caught (G4)   | At least 80% per task      | -   | mutation.json      |
-+---------------------------------+----------------------------+-----+--------------------+
-| Broken old features caught (G5) | 100%                       | -   | sabotage.json      |
-+---------------------------------+----------------------------+-----+--------------------+
-| Flaky tests                     | 0                          | -   | Three oracle runs  |
-+---------------------------------+----------------------------+-----+--------------------+
-| Manual fixes                    | 0                          | 0   | MANUAL_FIXES.md    |
-+---------------------------------+----------------------------+-----+--------------------+
-| Acceptance rate                 | At least 50% of candidates | -   | Run-log funnel     |
-+---------------------------------+----------------------------+-----+--------------------+
-| Cost per ready task             | About $10 or less          | -   | Run-log cost meter |
-+---------------------------------+----------------------------+-----+--------------------+
-| Minutes per ready task          | Measured on Day 3          | -   | Run-log timings    |
-+---------------------------------+----------------------------+-----+--------------------+
++--------------------------+----------------------+-----------------------------+------------------+
+| Metric                   | Target               | Now                         | Measured by      |
++==========================+======================+=============================+==================+
+| Ready tasks              | 20 to 30             | 0                           | Run log count    |
++--------------------------+----------------------+-----------------------------+------------------+
+| Hero tasks green on G0   | 5 of 5               | 0 (no-color-env green on G0 | Check scoreboard |
+| to G7                    |                      | to G3)                      |                  |
++--------------------------+----------------------+-----------------------------+------------------+
+| Empty-agent score (G1)   | 0.0 on every task    | 0.0 (1 task)                | Harbor nop jobs  |
++--------------------------+----------------------+-----------------------------+------------------+
+| Reference score (G2)     | 1.0 on all three     | 1.0 on 3 of 3 (1 task)      | Harbor oracle    |
+|                          | runs                 |                             | jobs             |
++--------------------------+----------------------+-----------------------------+------------------+
+| Almost-right code caught | At least 80% per     | -                           | mutation.json    |
+| (G4)                     | task                 |                             |                  |
++--------------------------+----------------------+-----------------------------+------------------+
+| Broken old features      | 100%                 | -                           | sabotage.json    |
+| caught (G5)              |                      |                             |                  |
++--------------------------+----------------------+-----------------------------+------------------+
+| Flaky tests              | 0                    | 0 (1 task)                  | Three oracle     |
+|                          |                      |                             | runs             |
++--------------------------+----------------------+-----------------------------+------------------+
+| Manual fixes             | 0                    | 0                           | MANUAL_FIXES.md  |
++--------------------------+----------------------+-----------------------------+------------------+
+| Acceptance rate          | At least 50% of      | -                           | Run-log funnel   |
+|                          | candidates           |                             |                  |
++--------------------------+----------------------+-----------------------------+------------------+
+| Cost per ready task      | About $10 or less    | -                           | Run-log cost     |
+|                          |                      |                             | meter            |
++--------------------------+----------------------+-----------------------------+------------------+
+| Minutes per ready task   | Measured on Day 3    | -                           | Run-log timings  |
++--------------------------+----------------------+-----------------------------+------------------+
 
 
 ====================================================================================================
-7. Daily log
+7. Work log
 ====================================================================================================
 
+One entry per finished task, newest first.
 
-Friday 4 December 2026
-~~~~~~~~~~~~~~~~~~~~~~
+
+Task: the spike (M1), done 4 December 2026
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  - Done: hand-built hero task 1 (tasks/click-cf19179/no-color-env) and ran it through Harbor
+    0.25.0. Empty agent 0.0 (twice); reference 1.0 on four runs with identical per-test results; a
+    NO_COLOR-only solution scored 0.6. `harbor lint` is clean. Evidence:
+    evidence/click-cf19179/no-color-env/spike.json.
+  - Numbers: ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0
+  - Decided: D13 to D16 below.
+  - Learned: on Windows, Smart App Control blocks the native libraries Harbor installs from PyPI, so
+    Harbor runs in a Linux runner image. 24 of click's pager tests need `less` in the task image.
+    click's lock file pins pytest 9.0.2. In 0.25, `-k` is attempts per trial, `--no-delete` keeps
+    each trial's image (not containers), solution/ lands at /solution, tests/ at /tests, and `harbor
+    lint` flags a shared verifier.
+  - Next: the repo skeleton (pyproject, Typer CLI, tugboat.toml), then G4 mutation and G5 sabotage
+    on no-color-env.
+  - Blockers: B3, an API key, before the builder, the test writer, the G6 solve and agent tests.
+
+
+Task: research, plan and web app (M0), done 4 December 2026
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
   - Done: researched the brief, Harbor 0.25, click 8.5.1 and the evidence on benchmark quality.
     Wrote plan.txt, research.txt and progress.txt in tugboat-docs/. Built the light multi-page web
@@ -280,12 +313,12 @@ Friday 4 December 2026
   - Learned: Harbor 0.25.0 gives new tasks a separate verifier by default, so the template sets
     "shared". `-k` changed meaning in 0.28, so check it on 0.25. All nine candidate features are
     absent from click 8.5.1 and from main.
-  - Next: the Day-1 spike on Saturday 5 December.
+  - Next: the spike.
   - Blockers: the submission deadline is unknown, and roles have no names yet.
 
 Template for the next entries:
 
-  ### <Weekday> <date> December 2026
+  ### Task: <name> (<milestone>), done <date>
   - Done:
   - Numbers: ready __ · being checked __ · rejected __ · spend $__ · manual fixes 0
   - Decided:
@@ -298,88 +331,115 @@ Template for the next entries:
 8. Decisions log
 ====================================================================================================
 
-+-----+-------+---------------------------------------+-----------------------------+--------------+
-| #   | Date  | Decision                              | Why                         | Revisit if   |
-+=====+=======+=======================================+=============================+==============+
-| D1  | 4 Dec | Track 1: Coding Task Factory          | Half the score is working   | Never        |
-|     |       |                                       | implementation plus         |              |
-|     |       |                                       | accuracy and validation,    |              |
-|     |       |                                       | which Track 1 proves with   |              |
-|     |       |                                       | checks anyone can re-run    |              |
-+-----+-------+---------------------------------------+-----------------------------+--------------+
-| D2  | 4 Dec | Repository: pallets/click             | BSD-3-Clause, pure Python,  | The Day-1    |
-|     |       |                                       | 575 fast test functions,    | census fails |
-|     |       |                                       | many open feature requests  |              |
-+-----+-------+---------------------------------------+-----------------------------+--------------+
-| D3  | 4 Dec | Base: click 8.5.1, commit cf19179     | A real release; the guide   | Organisers   |
-|     |       |                                       | forbids modified repos      | name a base  |
-+-----+-------+---------------------------------------+-----------------------------+--------------+
-| D4  | 4 Dec | Forward features from real open       | The guide says features     | Never        |
-|     |       | issues only                           | must not exist upstream,    |              |
-|     |       |                                       | and new features cannot be  |              |
-|     |       |                                       | recalled from training data |              |
-+-----+-------+---------------------------------------+-----------------------------+--------------+
-| D5  | 4 Dec | harbor==0.25.0                        | The only stable 0.25.x; the | Organisers   |
-|     |       |                                       | guide requires 0.25.x       | name another |
-|     |       |                                       |                             | version      |
-+-----+-------+---------------------------------------+-----------------------------+--------------+
-| D6  | 4 Dec | Name: Tugboat                         | Short, friendly, and it     | Never        |
-|     |       |                                       | fits the harbor names       |              |
-+-----+-------+---------------------------------------+-----------------------------+--------------+
-| D7  | 4 Dec | claude-opus-5-5 generates;            | The strongest model builds; | Event        |
-|     |       | claude-sonnet-5-5 solves              | a different model keeps     | credits      |
-|     |       | independently                         | check G6 independent        | favour other |
-|     |       |                                       |                             | models       |
-+-----+-------+---------------------------------------+-----------------------------+--------------+
-| D8  | 4 Dec | Checks G0 to G7 decide docking; agent | Validity must be proven,    | Never        |
-|     |       | tests only measure difficulty         | not voted                   |              |
-+-----+-------+---------------------------------------+-----------------------------+--------------+
-| D9  | 4 Dec | Web app: React with JavaScript (Vite, | The team wants a UI anyone  | Test users   |
-|     |       | React Router), light theme,           | can understand; judges      | get lost     |
-|     |       | multi-page (hero, dashboard, tasks,   | reach the proof in two      |              |
-|     |       | checks, agent tests, costs, how it    | clicks                      |              |
-|     |       | works), plain words                   |                             |              |
-+-----+-------+---------------------------------------+-----------------------------+--------------+
-| D10 | 4 Dec | Planning files as .txt in             | The team asked for          | Never        |
-|     |       | tugboat-docs/                         | plain-text files in the     |              |
-|     |       |                                       | workspace                   |              |
-+-----+-------+---------------------------------------+-----------------------------+--------------+
-| D11 | 4 Dec | Push to GitHub (Mukul07777/Innodata)  | One shared history the      | The team     |
-|     |       | after every task; commits by Mukul    | whole team can follow       | moves to     |
-|     |       | only                                  |                             | another repo |
-+-----+-------+---------------------------------------+-----------------------------+--------------+
-| D12 | 4 Dec | Look: pixel-art harbor pictures drawn | Memorable at a glance, and  | Test users   |
-|     |       | by code, Newsreader serif headlines,  | the tug and buoys show how  | find it hard |
-|     |       | cream pages                           | the checks work; drawn by   | to read      |
-|     |       |                                       | code, so no image files to  |              |
-|     |       |                                       | license                     |              |
-+-----+-------+---------------------------------------+-----------------------------+--------------+
++-----+-------+-----------------------------------------+--------------------------+---------------+
+| #   | Date  | Decision                                | Why                      | Revisit if    |
++=====+=======+=========================================+==========================+===============+
+| D1  | 4 Dec | Track 1: Coding Task Factory            | Half the score is        | Never         |
+|     |       |                                         | working implementation   |               |
+|     |       |                                         | plus accuracy and        |               |
+|     |       |                                         | validation, which Track  |               |
+|     |       |                                         | 1 proves with checks     |               |
+|     |       |                                         | anyone can re-run        |               |
++-----+-------+-----------------------------------------+--------------------------+---------------+
+| D2  | 4 Dec | Repository: pallets/click               | BSD-3-Clause, pure       | The Day-1     |
+|     |       |                                         | Python, 575 fast test    | census fails  |
+|     |       |                                         | functions, many open     |               |
+|     |       |                                         | feature requests         |               |
++-----+-------+-----------------------------------------+--------------------------+---------------+
+| D3  | 4 Dec | Base: click 8.5.1, commit cf19179       | A real release; the      | Organisers    |
+|     |       |                                         | guide forbids modified   | name a base   |
+|     |       |                                         | repos                    |               |
++-----+-------+-----------------------------------------+--------------------------+---------------+
+| D4  | 4 Dec | Forward features from real open issues  | The guide says features  | Never         |
+|     |       | only                                    | must not exist upstream, |               |
+|     |       |                                         | and new features cannot  |               |
+|     |       |                                         | be recalled from         |               |
+|     |       |                                         | training data            |               |
++-----+-------+-----------------------------------------+--------------------------+---------------+
+| D5  | 4 Dec | harbor==0.25.0                          | The only stable 0.25.x;  | Organisers    |
+|     |       |                                         | the guide requires       | name another  |
+|     |       |                                         | 0.25.x                   | version       |
++-----+-------+-----------------------------------------+--------------------------+---------------+
+| D6  | 4 Dec | Name: Tugboat                           | Short, friendly, and it  | Never         |
+|     |       |                                         | fits the harbor names    |               |
++-----+-------+-----------------------------------------+--------------------------+---------------+
+| D7  | 4 Dec | claude-opus-5-5 generates;              | The strongest model      | Event credits |
+|     |       | claude-sonnet-5-5 solves independently  | builds; a different      | favour other  |
+|     |       |                                         | model keeps check G6     | models        |
+|     |       |                                         | independent              |               |
++-----+-------+-----------------------------------------+--------------------------+---------------+
+| D8  | 4 Dec | Checks G0 to G7 decide docking; agent   | Validity must be proven, | Never         |
+|     |       | tests only measure difficulty           | not voted                |               |
++-----+-------+-----------------------------------------+--------------------------+---------------+
+| D9  | 4 Dec | Web app: React with JavaScript (Vite,   | The team wants a UI      | Test users    |
+|     |       | React Router), light theme, multi-page  | anyone can understand;   | get lost      |
+|     |       | (hero, dashboard, tasks, checks, agent  | judges reach the proof   |               |
+|     |       | tests, costs, how it works), plain      | in two clicks            |               |
+|     |       | words                                   |                          |               |
++-----+-------+-----------------------------------------+--------------------------+---------------+
+| D10 | 4 Dec | Planning files as .txt in tugboat-docs/ | The team asked for       | Never         |
+|     |       |                                         | plain-text files in the  |               |
+|     |       |                                         | workspace                |               |
++-----+-------+-----------------------------------------+--------------------------+---------------+
+| D11 | 4 Dec | Push to GitHub (Mukul07777/Innodata)    | One shared history the   | The team      |
+|     |       | after every task; commits by Mukul only | whole team can follow    | moves to      |
+|     |       |                                         |                          | another repo  |
++-----+-------+-----------------------------------------+--------------------------+---------------+
+| D12 | 4 Dec | Look: pixel-art harbor pictures drawn   | Memorable at a glance,   | Test users    |
+|     |       | by code, Newsreader serif headlines,    | and the tug and buoys    | find it hard  |
+|     |       | cream pages                             | show how the checks      | to read       |
+|     |       |                                         | work; drawn by code, so  |               |
+|     |       |                                         | no image files to        |               |
+|     |       |                                         | license                  |               |
++-----+-------+-----------------------------------------+--------------------------+---------------+
+| D13 | 4 Dec | Harbor runs in a runner image (Python   | Windows Smart App        | Harbor ships  |
+|     |       | 3.12, harbor 0.25.0, Docker CLI) on     | Control blocks Harbor's  | signed        |
+|     |       | every platform                          | native libraries; one    | Windows       |
+|     |       |                                         | way to run for the team  | builds        |
+|     |       |                                         | and the judges           |               |
++-----+-------+-----------------------------------------+--------------------------+---------------+
+| D14 | 4 Dec | Separate verifier: a collect hook saves | `harbor lint` passes,    | A task needs  |
+|     |       | the agent's diff against the base       | and nothing the agent    | state outside |
+|     |       | commit, and the tests run on a fresh    | leaves behind can touch  | the           |
+|     |       | container with that diff applied        | the tests                | repository    |
++-----+-------+-----------------------------------------+--------------------------+---------------+
+| D15 | 4 Dec | Task image: python:3.12-slim-bookworm   | Same image on every      | Click's lock  |
+|     |       | pinned by digest, pytest 9.0.2, git and | rebuild; pytest from     | file changes  |
+|     |       | less                                    | click's lock file; less  | the pytest    |
+|     |       |                                         | for click's pager tests  | pin           |
++-----+-------+-----------------------------------------+--------------------------+---------------+
+| D16 | 4 Dec | Work in task order, not by the calendar | The team asked to follow | Never         |
+|     |       |                                         | tasks, not days          |               |
++-----+-------+-----------------------------------------+--------------------------+---------------+
 
 
 ====================================================================================================
 9. Blockers and open questions
 ====================================================================================================
 
-+----+-----------------------------------------------------+-----------+--------+------------------+
-| #  | Blocker or question                                 | Owner     | Needed | Status           |
-|    |                                                     |           | by     |                  |
-+====+=====================================================+===========+========+==================+
-| B1 | Submission deadline: the guide gives only the 20    | All       | Sat 5  | Open             |
-|    | Dec finale                                          |           | Dec    |                  |
-+----+-----------------------------------------------------+-----------+--------+------------------+
-| B2 | Names for the four roles                            | All       | Sat 5  | Open             |
-|    |                                                     |           | Dec    |                  |
-+----+-----------------------------------------------------+-----------+--------+------------------+
-| B3 | Event API keys and credits; the deck template       | Navigator | Mon 7  | Open             |
-|    | mentions Claude Code subscriptions                  |           | Dec    |                  |
-+----+-----------------------------------------------------+-----------+--------+------------------+
-| B4 | Harbor 0.25 unknowns: verifier mode, mount paths,   | Engineer  | Sat 5  | Open             |
-|    | the meaning of `-k`, fraction rewards, the          |           | Dec    |                  |
-|    | base_commit key, network access for claude-code     |           |        |                  |
-+----+-----------------------------------------------------+-----------+--------+------------------+
-| B5 | Windows setup: WSL2 with Ubuntu and Docker Desktop, | Engineer  | Sat 5  | Open             |
-|    | repo inside the WSL filesystem                      |           | Dec    |                  |
-+----+-----------------------------------------------------+-----------+--------+------------------+
-| B6 | Node.js 20 or later for the web app                 | Bosun     | Wed 9  | Closed: Node.js  |
-|    |                                                     |           | Dec    | 24 is installed  |
-+----+-----------------------------------------------------+-----------+--------+------------------+
++----+--------------------------------------------+-----------+--------+---------------------------+
+| #  | Blocker or question                        | Owner     | Needed | Status                    |
+|    |                                            |           | by     |                           |
++====+============================================+===========+========+===========================+
+| B1 | Submission deadline: the guide gives only  | All       | Sat 5  | Open                      |
+|    | the 20 Dec finale                          |           | Dec    |                           |
++----+--------------------------------------------+-----------+--------+---------------------------+
+| B2 | Names for the four roles                   | All       | Sat 5  | Open                      |
+|    |                                            |           | Dec    |                           |
++----+--------------------------------------------+-----------+--------+---------------------------+
+| B3 | Event API keys and credits; the deck       | Navigator | Mon 7  | Open                      |
+|    | template mentions Claude Code              |           | Dec    |                           |
+|    | subscriptions                              |           |        |                           |
++----+--------------------------------------------+-----------+--------+---------------------------+
+| B4 | Harbor 0.25 unknowns: verifier mode, mount | Engineer  | Sat 5  | Closed by the spike,      |
+|    | paths, the meaning of `-k`, fraction       |           | Dec    | except claude-code        |
+|    | rewards, the base_commit key, network      |           |        | network access, which     |
+|    | access for claude-code                     |           |        | waits for B3              |
++----+--------------------------------------------+-----------+--------+---------------------------+
+| B5 | Windows setup: WSL2 with Ubuntu and Docker | Engineer  | Sat 5  | Closed: Docker Desktop    |
+|    | Desktop, repo inside the WSL filesystem    |           | Dec    | plus the runner image is  |
+|    |                                            |           |        | enough (D13)              |
++----+--------------------------------------------+-----------+--------+---------------------------+
+| B6 | Node.js 20 or later for the web app        | Bosun     | Wed 9  | Closed: Node.js 24 is     |
+|    |                                            |           | Dec    | installed                 |
++----+--------------------------------------------+-----------+--------+---------------------------+

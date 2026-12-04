@@ -1,0 +1,34 @@
+diff --git a/CHANGES.md b/CHANGES.md
+index 9fdc700..ce03fad 100644
+--- a/CHANGES.md
++++ b/CHANGES.md
+@@ -1,3 +1,13 @@
++## Version 8.6.0
++
++Unreleased
++
++- {func}`echo` and {func}`secho` honour the `NO_COLOR` and `FORCE_COLOR`
++  environment variables. A non-empty `NO_COLOR` removes styles even on a
++  terminal, a non-empty `FORCE_COLOR` keeps them even when output is not a
++  terminal, and `NO_COLOR` wins when both are set. An explicit `color`
++  argument still wins over both. {issue}`3022`
++
+ ## Version 8.5.1
+ 
+ Released 2026-11-09
+diff --git a/src/click/_compat.py b/src/click/_compat.py
+index 8507a50..2406160 100644
+--- a/src/click/_compat.py
++++ b/src/click/_compat.py
+@@ -503,6 +503,11 @@ def should_strip_ansi(
+     stream: t.IO[t.Any] | None = None, color: bool | None = None
+ ) -> bool:
+     if color is None:
++        # https://no-color.org and https://force-color.org: a non-empty value counts.
++        if os.environ.get("NO_COLOR"):
++            return True
++        if os.environ.get("FORCE_COLOR"):
++            return False
+         if stream is None:
+             stream = sys.stdin
+         elif hasattr(stream, "color"):

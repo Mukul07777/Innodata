@@ -1,0 +1,45 @@
+# Tugboat
+
+Tugboat turns real feature requests for the [click](https://github.com/pallets/click) library into
+proven coding tasks for AI agents, in [Harbor](https://pypi.org/project/harbor/) 0.25 format. A task
+ships only after automatic checks prove its tests fail without the feature, pass with it, and
+protect click's old behaviour.
+
+Innodata AI Hackathon 2026, Track 1: Coding Task Factory.
+
+## What is here
+
+| Folder | What it holds |
+| --- | --- |
+| `tasks/click-cf19179/` | Finished Harbor tasks, built on click 8.5.1 (commit cf19179) |
+| `evidence/` | Proof for each task: check results, rewards, test counts |
+| `tugboat/` | The pipeline (Python). Today: the Harbor runner and check G3 |
+| `Dockerfile` | The runner image: Python 3.12, harbor 0.25.0 and the Docker CLI |
+| `tugboat-ui/` | The web app (React). Double-click `run.bat` on Windows to start it |
+| `tugboat-docs/` | Plan, research and progress notes |
+
+## Check a task yourself
+
+You need Docker and Python 3.11 or later. Harbor runs inside the runner image, so nothing else is
+installed on your machine. The first run builds two images and takes a few minutes.
+
+```sh
+# Static checks (G0)
+python -m tugboat.harbor lint tasks/click-cf19179/no-color-env
+
+# An agent that does nothing must score 0.0 (G1)
+python -m tugboat.harbor run -p tasks/click-cf19179/no-color-env -a nop -o jobs -y
+
+# The reference solution must score 1.0, three times out of three (G2), run side by side
+python -m tugboat.harbor run -p tasks/click-cf19179/no-color-env -a oracle -k 3 -n 3 -o jobs -y
+```
+
+Results land in `jobs/`. Each trial's `verifier/` folder holds the reward, the pytest log and the
+outcome of every test.
+
+## How a task is checked
+
+Tests run in a fresh container, separate from the agent's. After the agent finishes, Harbor saves
+the agent's changes as one diff against the base commit. The verifier applies that diff to a clean
+copy of click, puts back click's own tests unchanged, adds the hidden tests, and scores the run:
+any broken old test gives 0.0; otherwise the reward is the share of new-feature tests that pass.

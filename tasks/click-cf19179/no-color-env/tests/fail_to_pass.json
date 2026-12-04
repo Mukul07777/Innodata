@@ -1,0 +1,7 @@
+[
+ "tests/test_tugboat_no_color_env.py::test_force_color_keeps_echo_styles_in_pipe",
+ "tests/test_tugboat_no_color_env.py::test_force_color_keeps_secho_styles_in_pipe",
+ "tests/test_tugboat_no_color_env.py::test_no_color_strips_echo_of_styled_text_on_terminal",
+ "tests/test_tugboat_no_color_env.py::test_no_color_strips_secho_on_terminal",
+ "tests/test_tugboat_no_color_env.py::test_no_color_wins_over_force_color"
+]

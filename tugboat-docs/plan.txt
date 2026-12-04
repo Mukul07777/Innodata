@@ -308,22 +308,30 @@ Every task is a Harbor folder built from fixed templates, so all packages share 
         ├── regression/         pristine copy of click's tests at base
         └── harness/            tugboat_plugin.py, score.py, pytest.ini
 
-Dockerfile. It fetches only the base commit, so the agent cannot read future history.
+Dockerfile. It fetches only the base commit and drops the remote, so the agent cannot read future
+history. The spike froze pytest at 9.0.2, the version in click's own lock file, and added less,
+which click's pager tests need.
 
-    FROM python:3.12-slim-bookworm
-    RUN apt-get update && apt-get install -y --no-install-recommends git \
+    # Pinned by digest (shortened here), so every rebuild starts from the same image.
+    FROM python:3.12-slim-bookworm@sha256:44cf1793efa7...
+    # less: click's pager tests run it, as on click's own CI.
+    RUN apt-get update && apt-get install -y --no-install-recommends git less \
      && rm -rf /var/lib/apt/lists/*
     WORKDIR /app/click
+    # Only the base commit is fetched and the remote is dropped: no later history for the agent.
     RUN git init -q . \
      && git remote add origin https://github.com/pallets/click.git \
      && git fetch -q --depth 1 origin cf19179e8e2fd54c601378cec9e0d21bb12b6fb1 \
-     && git checkout -q FETCH_HEAD
-    # pytest range from click's changelog; the Day-1 census freezes the exact version
-    RUN pip install --no-cache-dir -e . "pytest>=9.1,<9.2"
+     && git checkout -q FETCH_HEAD \
+     && git remote remove origin
+    # pytest 9.0.2 is the version in click's own uv.lock at this commit.
+    RUN pip install --no-cache-dir -e . "pytest==9.0.2"
     ENV PYTHONHASHSEED=0 LANG=C.UTF-8
 
 task.toml. `harbor tasks init` from 0.25.0 writes the header and sections; Tugboat adds the
 metadata.
+
+    artifacts = ["/tmp/tugboat/agent.patch"]    # handed to the verifier
 
     [metadata]
     base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
@@ -340,7 +348,14 @@ metadata.
 
     [verifier]
     timeout_sec = 600
-    environment_mode = "shared"      # tests must see the agent's edits
+    environment_mode = "separate"    # tests run in a fresh container
+
+    [[verifier.collect]]
+    command = """mkdir -p /tmp/tugboat && cd /app/click && git add -A \
+      && git diff --cached --binary cf19179e8e2fd54c601378cec9e0d21bb12b6fb1 \
+      > /tmp/tugboat/agent.patch"""mkdir -p /tmp/tugboat && cd /app/click && git add -A \
+      && git diff --cached --binary cf19179e8e2fd54c601378cec9e0d21bb12b6fb1 \
+      > /tmp/tugboat/agent.patch"""
 
     [agent]
     timeout_sec = 1800
@@ -348,19 +363,26 @@ metadata.
 tests/test.sh. It applies the guide's reward rule and protects the test suite from tampering.
 
     #!/usr/bin/env bash
-    # Reward: any pass_to_pass failure -> 0.0, else share of fail_to_pass passing
+    # Reward: any pass_to_pass failure -> 0.0, else the share of fail_to_pass tests passing
     set -uo pipefail
     shopt -s nullglob
     LOG=/logs/verifier; mkdir -p "$LOG"
+    HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    PATCH=/tmp/tugboat/agent.patch                           # the agent's changes
     cd /app/click
-    rm -rf tests && cp -r /tests/regression tests          # pristine click tests
-    cp /tests/feature/*.py /tests/guard/*.py tests/
+    if [ -s "$PATCH" ] && ! git apply --binary "$PATCH" > "$LOG/apply.log" 2>&1; then
+      echo 0 > "$LOG/reward.txt"; exit 0                     # a diff that fails earns 0
+    fi
+    rm -rf tests && cp -r "$HERE/regression" tests          # pristine click tests
+    cp "$HERE"/feature/*.py "$HERE"/guard/*.py tests/
     find . -name conftest.py -not -path "./tests/*" -delete
-    export PYTHONPATH=/tests/harness TUGBOAT_RESULTS="$LOG/results.json"
-    python -m pytest tests -c /tests/harness/pytest.ini --rootdir=/app/click \
+    unset NO_COLOR FORCE_COLOR                               # the run decides colour, not the shell
+    export COLUMNS=80 TERM=dumb LANG=C.UTF-8 PYTHONHASHSEED=0
+    export PYTHONPATH="$HERE/harness" TUGBOAT_RESULTS="$LOG/results.json"
+    python -m pytest tests -c "$HERE/harness/pytest.ini" --rootdir=/app/click \
       -p tugboat_plugin -p no:cacheprovider -q > "$LOG/pytest.log" 2>&1
-    python /tests/harness/score.py "$LOG/results.json" \
-      /tests/fail_to_pass.json /tests/pass_to_pass.json > "$LOG/reward.txt" \
+    python "$HERE/harness/score.py" "$LOG/results.json" \
+      "$HERE/fail_to_pass.json" "$HERE/pass_to_pass.json" > "$LOG/reward.txt" \
       || echo 0 > "$LOG/reward.txt"
 
 The plugin and the scorer. The plugin records every test by its exact node ID; the scorer applies
@@ -1179,61 +1201,74 @@ which works offline, plus a recorded run.
 14. Risks and the Day-1 checks
 ====================================================================================================
 
-The biggest risk is a Harbor 0.25 detail that the docs leave open, so Day 1 settles every one of
-them with a hand-built task before any automation.
+The biggest risk was a Harbor 0.25 detail that the docs leave open, so the first task settled them
+with a hand-built task before any automation. Eight of the ten checks are done; the results follow
+each one.
 
-+-----------------------------------+---------------------+----------------------------------------+
-| Risk                              | Effect              | Mitigation                             |
-+===================================+=====================+========================================+
-| Harbor 0.25 behaves differently   | nop or oracle       | Day-1 spike with one hand-built task;  |
-| from current docs (verifier mode, | rewards come out    | templates frozen only after it passes  |
-| mount paths, `-k`)                | wrong               |                                        |
-+-----------------------------------+---------------------+----------------------------------------+
-| Flaky tests from terminal width,  | Oracle results      | Fixtures pin COLUMNS, NO_COLOR, TERM   |
-| colour variables or locale        | change between runs | and LANG; three oracle runs; flaky     |
-|                                   |                     | tests quarantined                      |
-+-----------------------------------+---------------------+----------------------------------------+
-| Tests assert rules the            | Unfair tasks        | G6 trace and the independent-solve     |
-| instruction never states          |                     | triage                                 |
-+-----------------------------------+---------------------+----------------------------------------+
-| Weak tests                        | Wrong code earns    | G4 mutation gate and the strengthening |
-|                                   | full reward         | loop                                   |
-+-----------------------------------+---------------------+----------------------------------------+
-| A feature already exists upstream | Breaks a hard rule  | G7 checks 8.5.1 and main; re-run the   |
-|                                   | of the guide        | check before submitting                |
-+-----------------------------------+---------------------+----------------------------------------+
-| Model output varies from run to   | Judges question     | Replay ledger rebuilds identical       |
-| run                               | repeatability       | tasks; live mode is labelled as such   |
-+-----------------------------------+---------------------+----------------------------------------+
-| Cost or rate limits               | The run stalls      | Budget guard, prompt caching, a        |
-|                                   |                     | concurrency cap, resume                |
-+-----------------------------------+---------------------+----------------------------------------+
-| Containers kept by `--no-delete`  | Later runs fail     | Clean up after evidence is captured    |
-| fill the disk                     |                     |                                        |
-+-----------------------------------+---------------------+----------------------------------------+
-| An agent edits or deletes tests   | False rewards       | Pristine regression copies, a fixed    |
-|                                   |                     | pytest config, scoring by node ID      |
-+-----------------------------------+---------------------+----------------------------------------+
-| Windows laptops                   | Docker and bash     | WSL2 with Ubuntu plus Docker Desktop;  |
-|                                   | friction            | keep the repo inside the WSL           |
-|                                   |                     | filesystem                             |
-+-----------------------------------+---------------------+----------------------------------------+
-| Scope creep                       | Late delivery       | Phase A must-haves first; UI polish    |
-|                                   |                     | only after G0 to G3 are green          |
-+-----------------------------------+---------------------+----------------------------------------+
++-----------------------------+-------------------+------------------------------------------------+
+| Risk                        | Effect            | Mitigation                                     |
++=============================+===================+================================================+
+| Harbor 0.25 behaves         | nop or oracle     | Day-1 spike with one hand-built task;          |
+| differently from current    | rewards come out  | templates frozen only after it passes          |
+| docs (verifier mode, mount  | wrong             |                                                |
+| paths, `-k`)                |                   |                                                |
++-----------------------------+-------------------+------------------------------------------------+
+| Flaky tests from terminal   | Oracle results    | Fixtures pin COLUMNS, NO_COLOR, TERM and LANG; |
+| width, colour variables or  | change between    | three oracle runs; flaky tests quarantined     |
+| locale                      | runs              |                                                |
++-----------------------------+-------------------+------------------------------------------------+
+| Tests assert rules the      | Unfair tasks      | G6 trace and the independent-solve triage      |
+| instruction never states    |                   |                                                |
++-----------------------------+-------------------+------------------------------------------------+
+| Weak tests                  | Wrong code earns  | G4 mutation gate and the strengthening loop    |
+|                             | full reward       |                                                |
++-----------------------------+-------------------+------------------------------------------------+
+| A feature already exists    | Breaks a hard     | G7 checks 8.5.1 and main; re-run the check     |
+| upstream                    | rule of the guide | before submitting                              |
++-----------------------------+-------------------+------------------------------------------------+
+| Model output varies from    | Judges question   | Replay ledger rebuilds identical tasks; live   |
+| run to run                  | repeatability     | mode is labelled as such                       |
++-----------------------------+-------------------+------------------------------------------------+
+| Cost or rate limits         | The run stalls    | Budget guard, prompt caching, a concurrency    |
+|                             |                   | cap, resume                                    |
++-----------------------------+-------------------+------------------------------------------------+
+| Images kept by              | Later runs fail   | Clean up after evidence is captured            |
+| `--no-delete` fill the disk |                   |                                                |
++-----------------------------+-------------------+------------------------------------------------+
+| An agent edits or deletes   | False rewards     | Pristine regression copies, a fixed pytest     |
+| tests                       |                   | config, scoring by node ID                     |
++-----------------------------+-------------------+------------------------------------------------+
+| Windows laptops             | Docker and bash   | Harbor runs in the runner image on every       |
+|                             | friction          | platform, so Docker Desktop is enough. On      |
+|                             |                   | Windows, Smart App Control blocks the native   |
+|                             |                   | libraries Harbor installs from PyPI.           |
++-----------------------------+-------------------+------------------------------------------------+
+| Scope creep                 | Late delivery     | Phase A must-haves first; UI polish only after |
+|                             |                   | G0 to G3 are green                             |
++-----------------------------+-------------------+------------------------------------------------+
 
 Day-1 checks
 
-  [ ] `pip install "harbor==0.25.*"` resolves to 0.25.0; record `harbor --version`.
-  [ ] Hand-built no-color-env task: nop gives 0.0 and oracle gives 1.0.
-  [ ] Confirm where tests/ and solution/ land in the container, and the working directory.
-  [ ] Confirm the `[verifier] environment_mode` that lets tests see the agent's edits.
-  [ ] Confirm reward.txt accepts a fraction such as 0.6667.
-  [ ] Confirm what `-k` means in 0.25, and that `--no-delete` leaves containers to clean up.
-  [ ] Confirm the exact task.toml key path for base_commit against the guide's example.
-  [ ] Confirm the claude-code agent reaches the model API from inside the task container.
-  [ ] Census: every click test passes in the image; record the pytest version and the collected
-      count.
+  [x] `pip install "harbor==0.25.*"` resolves to 0.25.0; record `harbor --version`. Done: 0.25.0,
+      from the runner image.
+  [x] Hand-built no-color-env task: nop gives 0.0 and oracle gives 1.0. Done: nop 0.0 twice, oracle
+      1.0 four times, identical per-test results.
+  [x] Confirm where tests/ and solution/ land in the container, and the working directory. Done:
+      tests at /tests, solution at /solution, working folder /app/click, logs at /logs/verifier.
+  [x] Confirm the `[verifier] environment_mode` that lets tests see the agent's edits. Done: shared
+      works, but harbor lint flags it. Tugboat uses separate: a collect hook saves the agent's diff,
+      and the verifier applies it to a fresh container.
+  [x] Confirm reward.txt accepts a fraction such as 0.6667. Done: a NO_COLOR-only solution scored
+      0.6.
+  [x] Confirm what `-k` means in 0.25, and that `--no-delete` leaves containers to clean up. Done:
+      -k is attempts per trial. --no-delete keeps each trial's image (342 MB), not containers.
+  [x] Confirm the exact task.toml key path for base_commit against the guide's example. Done:
+      [metadata] is free-form in schema 1.4, so metadata.base_commit validates.
+  [ ] Confirm the claude-code agent reaches the model API from inside the task container. Open:
+      needs an API key (blocker B3).
+  [x] Census: every click test passes in the image; record the pytest version and the collected
+      count. Done: 2,434 pass and 25 are skipped by click itself (2,459 selected, 31,000 stress
+      tests deselected), with pytest 9.0.2.
   [ ] Confirm the submission deadline on the portal; the guide gives only the 20 Dec finale.
 
 
@@ -1246,4 +1281,6 @@ Change log
   4 Dec 2026  Added run.bat, which starts the web app on Windows with one double-click.
   4 Dec 2026  New look for the web app. Section 9 design language and tokens rewritten:
               pixel-art harbor pictures, Newsreader headlines, cream pages.
+  4 Dec 2026  Spike done. Sections 5 and 14 now show what Harbor 0.25 really does:
+              separate verifier fed by the agent's diff, pytest 9.0.2, a pinned image.
 ----------------------------------------------------------------------------------------------------

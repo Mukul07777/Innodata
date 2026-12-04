@@ -1,0 +1,2 @@
+# The runner image copies nothing from the repository; Harbor sees the repository through a mount.
+*
