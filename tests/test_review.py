@@ -163,7 +163,9 @@ def test_the_seeds_stop_waits_then_works_only_the_kept_issues(world):
         assert [s["number"] for s in item["content"]["seeds"]] == [473, 742, 944]
         review.decide("run.seeds", folder(world), "approve", keep=[473, 944])
         results = p.run(seeds, target=5, parallel=1)
-        assert sorted(worked) == [473, 944] and len(results) == 2
+        assert sorted(worked) == [473, 944] and len(results) == 3
+        # the dropped request is told as set aside by you, not as still waiting for a decision
+        assert [(r["seed"], r["status"]) for r in results if r["status"] != "docked"] == [("seed-742", "rejected")]
 
 
 def test_rejecting_the_seeds_rejects_every_seed(world):

@@ -422,7 +422,10 @@ class Pipeline:
                         for s in seeds]
             return []
         keep = asked.get("keep")
-        return [s for s in seeds if keep is None or int(s["number"]) in keep]
+        dropped = [s for s in seeds if keep is not None and int(s["number"]) not in keep]
+        results += [self.outcome(f"seed-{s['number']}", "", "rejected", "you left this request out at the seeds review")
+                    for s in dropped]
+        return [s for s in seeds if s not in dropped]
 
     def run(self, seeds: list[dict], target: int, parallel: int) -> list[dict]:
         results: list[dict] = []

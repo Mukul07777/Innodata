@@ -189,7 +189,9 @@ def status_sentence(row: dict, since: float | None = None) -> str:
         return f"{who} was rebuilt and re-checked from the run log" + (
             ", identical to the docked task." if row.get("identical") else ".")
     if status == "review":
-        return f"{who} is waiting for your decision. {reason}".strip()
+        item = reason.rsplit("tugboat review ", 1)[-1].strip() if "tugboat review " in reason else ""
+        return (f"{who} is waiting for your decision: {COMMAND} review {item}" if item
+                else f"{who} is waiting for your decision.")
     if status == "rejected":
         return f"{who} was set aside: {reason or 'no reason recorded'}."
     if status == "waiting":
