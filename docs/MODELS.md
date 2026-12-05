@@ -117,6 +117,20 @@ each answer at what the prompt leaves of the minute, and terminus-2's answers at
 only the tokens an answer really uses are counted afterwards. An agent turn takes about a minute at that rate,
 so one terminus-2 run takes 20 to 60 minutes. The Developer plan raises the limits about thirtyfold.
 
+What the pipeline runs measured on 5 and 6 December 2026 (runs groq-run-1 to groq-run-3, their
+`pipeline.json` and the agents' trajectories under `jobs/`):
+
+- A spec takes about 6,000 tokens and each critique about 6,000 (run logs: 69,000 tokens in 11 spec calls, 34,000 in 6 critic calls). Triage of 75 issues fits in a day.
+- A Builder job (terminus-2 on gpt-oss-120b) used 15,000 to 50,000 tokens before the daily cap
+  stopped it, on top of what the specs had used that day. One build and one independent solve do
+  not fit in one free day, so a pipeline task takes two days or more.
+- terminus-2 sends its history every turn. With `model_info.max_input_tokens` at 4,500 one request
+  asked for 8,419 tokens and was refused, so it is now 4,000.
+- Groq's JSON mode sometimes answers 400 "Failed to generate JSON"; the seed is rejected with that
+  reason (seed-944), and a later run can try it again.
+- A job stopped by the cap is not recorded. The seed waits, and `tugboat run --run <name>` resumes
+  it the next day. The web app and REPORT.md say "waiting for the model rate limit".
+
 Expect weaker results: open models with excerpts of click write worse specs, patches and tests than
 Claude Opus 5.5 with whole modules, so more seeds go to repair or are rejected. The checks do not
 change, and nothing docks unless G0 to G7 pass.

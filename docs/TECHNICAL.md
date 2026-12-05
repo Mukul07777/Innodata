@@ -222,9 +222,11 @@ server, is Tugboat's own code on Python's standard library.
 
 ## Known limits
 
-- The model stations (triage, spec, build, blind tests, judge, plausible-wrong versions, G6's
-  solve) are built and tested with a fake model. Until a real model runs them, their prompts are
-  untested.
+- On Groq, real models have run triage (75 issues, 61 kept), the spec writer and critic, the
+  judge on the five hero tasks, and the Builder's first agent turns. No pipeline-made task has
+  docked yet: every agent job so far stopped at the free plan's daily token cap, and waits to
+  resume. The blind test writer, the plausible-wrong versions and G6's solve have run only with a
+  fake model in the tests.
 - The five hero tasks were written by hand, with Claude Code's help, to prove the format and the
   checks; `MANUAL_FIXES.md` lists them apart from pipeline-made tasks.
 - G5 sabotages only code the test suite actually runs, so old code without any test is not
