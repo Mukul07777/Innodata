@@ -187,17 +187,19 @@ def pipeline_results(runs_dir: Path) -> list[dict]:
 
 
 def runs_info(runs_dir: Path) -> tuple[list[dict], list[str]]:
-    """Every event of every run (oldest first) and the run names."""
-    events, names = [], []
+    """Every event of every run (oldest first) and the run names, in the order the runs started."""
+    events, started = [], {}
     for folder in sorted(p for p in runs_dir.glob("*") if (p / "events.jsonl").exists()):
-        names.append(folder.name)
+        mine = []
         for line in (folder / "events.jsonl").read_text(encoding="utf-8").splitlines():
             try:
-                events.append(json.loads(line))
+                mine.append(json.loads(line))
             except ValueError:
                 continue
+        events += mine
+        started[folder.name] = min((e.get("at", "") for e in mine), default="")
     events.sort(key=lambda e: e.get("at", ""))
-    return events, names
+    return events, sorted(started, key=lambda name: (started[name], name))
 
 
 def feed(events: list[dict], task_ids: set[str], limit: int = 40) -> list[list]:

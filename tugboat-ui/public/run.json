@@ -18,14 +18,10 @@
   "medium_from": 0.34,
   "provider": "groq",
   "generator": "openai/gpt-oss-120b",
-  "solver": "qwen/qwen3.8-27b",
+  "solver": "openai/gpt-oss-120b",
   "builder_agent": "terminus-2",
   "prices": {
    "openai/gpt-oss-120b": {
-    "input": 0.0,
-    "output": 0.0
-   },
-   "qwen/qwen3.8-27b": {
     "input": 0.0,
     "output": 0.0
    }
@@ -43,35 +39,39 @@
   "Context"
  ],
  "source": {
-  "made_at": "2026-12-05T20:09:36",
+  "made_at": "2026-12-05T20:47:30",
   "runs": [
+   "20261205-113736",
+   "20261205-195800",
+   "20261205-201347",
+   "g6-heroes",
+   "judge-20261204-182513",
    "20261204-231049",
    "20261204-231813",
    "20261204-232510",
    "20261204-233504",
-   "20261205-113736",
-   "20261205-195800",
    "hero-exception-notes",
-   "hero-exception-notes-2",
-   "hero-help-sections",
-   "hero-help-sections-2",
    "hero-negative-numbers",
-   "hero-negative-numbers-2",
+   "hero-help-sections",
    "hero-option-separator",
+   "hero-exception-notes-2",
+   "hero-help-sections-2",
    "hero-option-separator-2",
-   "judge-20261204-182513",
+   "hero-negative-numbers-2",
    "judge-20261205-194449",
-   "triage-groq"
+   "triage-groq",
+   "groq-run-1",
+   "groq-run-2"
   ],
-  "latest_run": "triage-groq"
+  "latest_run": "groq-run-2"
  },
  "run": {
   "repo": "pallets/click",
   "release": "8.5.1",
   "commit": "cf19179",
   "started": "18:25",
-  "now": "20:09",
-  "elapsed": "17 run logs",
+  "now": "20:41",
+  "elapsed": "21 run logs",
   "budget": 250,
   "target": 20,
   "ideas": 63,
@@ -548,9 +548,9 @@
     "15 of 15 caught",
     "13 of 13 caught",
     null,
-    "New upstream; first task"
+    "Distance 0.95"
    ],
-   "time": "18:30",
+   "time": "20:12",
    "st": "checking",
    "at": 6,
    "now": "Waiting for the API key: the second-model solve",
@@ -559,7 +559,7 @@
     15
    ],
    "sab": 13,
-   "dist": null
+   "dist": 0.95
   },
   {
    "id": "option-separator",
@@ -676,18 +676,18 @@
     "No errors",
     "Scored 0.0",
     "1.0 on 3 of 3 runs",
-    "19 feature, 7 guard",
-    "23 of 25 caught",
+    "20 feature, 7 guard",
+    "24 of 25 caught",
     "15 of 15 caught",
     null,
     "Distance 0.47"
    ],
-   "time": "12:25",
+   "time": "20:20",
    "st": "checking",
    "at": 6,
    "now": "Waiting for the API key: the second-model solve",
    "m": [
-    23,
+    24,
     25
    ],
    "sab": 15,
@@ -695,6 +695,150 @@
   }
  ],
  "feed": [
+  [
+   "20:41",
+   "seed-3010",
+   "rejected",
+   "seed-3010: rejected: Groq: this request is larger than your plan allows (Request too large for model `openai/gpt-oss-120b` in organization `org_01kt4tz72nej49fxjcsxf5rmc5` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 10303, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing). Lower [groq] tokens_per_minute in tugboat.toml to your plan's limit (`tugboat groq` shows it)."
+  ],
+  [
+   "20:41",
+   "seed-742",
+   "rejected",
+   "seed-742: rejected: Groq: this request is larger than your plan allows (Request too large for model `openai/gpt-oss-120b` in organization `org_01kt4tz72nej49fxjcsxf5rmc5` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 10454, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing). Lower [groq] tokens_per_minute in tugboat.toml to your plan's limit (`tugboat groq` shows it)."
+  ],
+  [
+   "20:41",
+   "seed-944",
+   "rejected",
+   "seed-944: rejected: Groq could not be reached: [WinError 10054] An existing connection was forcibly closed by the remote host"
+  ],
+  [
+   "20:38",
+   "seed-473",
+   "rejected",
+   "seed-473: rejected: Groq: this request is larger than your plan allows (Request too large for model `openai/gpt-oss-120b` in organization `org_01kt4tz72nej49fxjcsxf5rmc5` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 10453, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing). Lower [groq] tokens_per_minute in tugboat.toml to your plan's limit (`tugboat groq` shows it)."
+  ],
+  [
+   "20:35",
+   "seed-3010",
+   "rejected",
+   "seed-3010: rejected: Groq answered 400: max completion tokens reached before generating a valid document: the output was truncated to fit max_completion_tokens and is missing required content. Increase max_completion_tokens. See 'failed_generation' for the truncated output. Error: jsonschema: '' does not validate with /required: missing properties: 'examples', 'out_of_scope'"
+  ],
+  [
+   "20:34",
+   "seed-473",
+   "rejected",
+   "seed-473: rejected: spec: The request is a question about existing API behavior and documentation, not a request for a new feature or change."
+  ],
+  [
+   "20:20",
+   "option-separator",
+   "run",
+   "option-separator passed every check so far, waiting on G6 fairness: G0 ok, G1 ok, G2 ok, G3 ok, G4 ok, G5 ok, G6 wait, G7 ok"
+  ],
+  [
+   "20:20",
+   "option-separator",
+   "run",
+   "option-separator: G7 newness passed"
+  ],
+  [
+   "20:20",
+   "option-separator",
+   "run",
+   "option-separator: G6 fairness is waiting"
+  ],
+  [
+   "20:20",
+   "option-separator",
+   "run",
+   "option-separator: G5 sabotage passed"
+  ],
+  [
+   "20:20",
+   "option-separator",
+   "run",
+   "option-separator: G4 mutation passed"
+  ],
+  [
+   "20:20",
+   "option-separator",
+   "run",
+   "option-separator: G4 and G5 runs done"
+  ],
+  [
+   "20:16",
+   "option-separator",
+   "run",
+   "option-separator: G3 sorting passed"
+  ],
+  [
+   "20:16",
+   "option-separator",
+   "run",
+   "option-separator: G2 reference passed"
+  ],
+  [
+   "20:14",
+   "option-separator",
+   "run",
+   "option-separator: G1 empty agent passed"
+  ],
+  [
+   "20:12",
+   "option-separator",
+   "run",
+   "option-separator: G0 lint passed"
+  ],
+  [
+   "20:12",
+   "no-color-env",
+   "run",
+   "no-color-env passed every check so far, waiting on G6 fairness: G0 ok, G1 ok, G2 ok, G3 ok, G4 ok, G5 ok, G6 wait, G7 ok"
+  ],
+  [
+   "20:12",
+   "no-color-env",
+   "run",
+   "no-color-env: G7 newness passed"
+  ],
+  [
+   "20:12",
+   "no-color-env",
+   "run",
+   "no-color-env: G6 fairness is waiting"
+  ],
+  [
+   "20:12",
+   "no-color-env",
+   "run",
+   "no-color-env: G5 sabotage passed"
+  ],
+  [
+   "20:12",
+   "no-color-env",
+   "run",
+   "no-color-env: G4 mutation passed"
+  ],
+  [
+   "20:12",
+   "no-color-env",
+   "run",
+   "no-color-env: G4 and G5 runs done"
+  ],
+  [
+   "20:11",
+   "no-color-env",
+   "run",
+   "no-color-env: G3 sorting passed"
+  ],
+  [
+   "20:11",
+   "no-color-env",
+   "run",
+   "no-color-env: G2 reference passed"
+  ],
   [
    "20:09",
    "no-color-env",
@@ -790,162 +934,48 @@
    "help-sections",
    "run",
    "help-sections: G5 sabotage passed"
-  ],
-  [
-   "19:56",
-   "help-sections",
-   "run",
-   "help-sections: G4 mutation passed"
-  ],
-  [
-   "19:56",
-   "help-sections",
-   "run",
-   "help-sections: G4 and G5 runs done"
-  ],
-  [
-   "19:54",
-   "help-sections",
-   "run",
-   "help-sections: G3 sorting passed"
-  ],
-  [
-   "19:54",
-   "help-sections",
-   "run",
-   "help-sections: G2 reference passed"
-  ],
-  [
-   "19:51",
-   "help-sections",
-   "run",
-   "help-sections: G1 empty agent passed"
-  ],
-  [
-   "19:50",
-   "help-sections",
-   "run",
-   "help-sections: G0 lint passed"
-  ],
-  [
-   "19:49",
-   "exception-notes",
-   "run",
-   "exception-notes passed every check so far, waiting on G6 fairness: G0 ok, G1 ok, G2 ok, G3 ok, G4 ok, G5 ok, G6 wait, G7 ok"
-  ],
-  [
-   "19:49",
-   "exception-notes",
-   "run",
-   "exception-notes: G7 newness passed"
-  ],
-  [
-   "19:49",
-   "exception-notes",
-   "run",
-   "exception-notes: G6 fairness is waiting"
-  ],
-  [
-   "19:49",
-   "exception-notes",
-   "run",
-   "exception-notes: G5 sabotage passed"
-  ],
-  [
-   "19:49",
-   "exception-notes",
-   "run",
-   "exception-notes: G4 mutation passed"
-  ],
-  [
-   "19:49",
-   "exception-notes",
-   "run",
-   "exception-notes: G4 and G5 runs done"
-  ],
-  [
-   "19:48",
-   "exception-notes",
-   "run",
-   "exception-notes: G3 sorting passed"
-  ],
-  [
-   "19:48",
-   "exception-notes",
-   "run",
-   "exception-notes: G2 reference passed"
-  ],
-  [
-   "19:46",
-   "exception-notes",
-   "run",
-   "exception-notes: G1 empty agent passed"
-  ],
-  [
-   "19:45",
-   "exception-notes",
-   "run",
-   "exception-notes: G0 lint passed"
-  ],
-  [
-   "12:37",
-   "negative-numbers",
-   "rejected",
-   "negative-numbers failed a check: G0 ok, G1 ok, G2 ok, G3 ok, G4 ok, G5 FAIL, G6 FAIL, G7 ok"
-  ],
-  [
-   "12:37",
-   "negative-numbers",
-   "run",
-   "negative-numbers: G7 newness passed"
-  ],
-  [
-   "12:37",
-   "negative-numbers",
-   "run",
-   "negative-numbers: G6 fairness failed"
-  ],
-  [
-   "12:37",
-   "negative-numbers",
-   "run",
-   "negative-numbers: G5 sabotage failed"
-  ],
-  [
-   "12:37",
-   "negative-numbers",
-   "run",
-   "negative-numbers: G4 mutation passed"
-  ],
-  [
-   "12:37",
-   "negative-numbers",
-   "run",
-   "negative-numbers: G4 and G5 runs done"
-  ],
-  [
-   "12:28",
-   "negative-numbers",
-   "run",
-   "negative-numbers: G3 sorting passed"
-  ],
-  [
-   "12:28",
-   "negative-numbers",
-   "run",
-   "negative-numbers: G2 reference passed"
   ]
  ],
  "stages": [
   [
+   "spec",
+   "openai/gpt-oss-120b",
+   4,
+   0.018,
+   0.0,
+   0.013,
+   0,
+   3
+  ],
+  [
+   "critic",
+   "openai/gpt-oss-120b",
+   2,
+   0.009,
+   0.0,
+   0.003,
+   0,
+   1
+  ],
+  [
+   "mine",
+   "openai/gpt-oss-120b",
+   3,
+   0.007,
+   0.0,
+   0.003,
+   0,
+   0
+  ],
+  [
    "triage",
    "openai/gpt-oss-20b",
-   5,
-   0.019,
-   0.002,
-   0.009,
+   19,
+   0.074,
+   0.013,
+   0.032,
    0,
-   2
+   13
   ],
   [
    "Docker check runs (G0 to G7)",
@@ -955,15 +985,14 @@
    0,
    0,
    0,
-   140
+   151
   ]
  ],
  "misses": [],
  "broke": 0,
  "pipeline": [],
  "configs": [
-  "terminus-2 + gpt-oss-120b (Groq)",
-  "terminus-2 + Qwen3.8 27B (Groq)"
+  "terminus-2 + gpt-oss-120b (Groq)"
  ],
  "models": [
   [
@@ -972,7 +1001,7 @@
    "Effort high for writing, medium for judges"
   ],
   [
-   "qwen/qwen3.8-27b",
+   "openai/gpt-oss-120b",
    "Independent solve for the fairness check",
    "Default effort"
   ]
