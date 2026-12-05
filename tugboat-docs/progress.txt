@@ -26,16 +26,19 @@ CONTENTS
 1. Status now
 ====================================================================================================
 
-  AS OF        Saturday 5 December 2026
-  PHASE        Phase A "Seaworthy": every station is built; the first live run waits for the API key
-  HEALTH       On track
-  DONE         Research · plan · web app · spike · checks G0-G7 · judge mode · agent stations built
-  PROGRESS     23 of 39 board items (59%) · 10 more built, waiting for the key · milestones 3 of 14
-  NEXT 3       1. Hero tasks 2 to 5 built by hand and through every check (M4)
-               2. Add the API key to .env, then `tugboat triage` and `tugboat run --target 1` (M3)
-               3. README quickstart tested on a clean machine, and CI
-  TOP RISK     No API key yet (B3): every station is built, but none has met a real model
-  COUNTERS     ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0
+  AS OF        Sunday 6 December 2026
+  PHASE        Phase B "Under way": five hero tasks proven; the pipeline runs live on Groq's free plan
+  HEALTH       At risk on volume: every piece works, but the free plan allows about one agent job a day
+  DONE         Research · plan · web app · spike · checks G0-G7 · judge mode · agent stations ·
+               five hero tasks through G0-G5 and G7 · Groq provider · live triage and specs ·
+               submission deck
+  PROGRESS     28 of 41 board items (68%) · milestones 5 of 14
+  NEXT 3       1. Resume `tugboat run --run groq-run-3` each day until the first pipeline task docks (M3)
+               2. G6's independent solve on the five hero tasks: `tugboat gates <task> --only G6`
+               3. A bigger model budget (Groq Developer plan, a Claude key or organizer credits, B3)
+  TOP RISK     Model budget (B3): one Builder job uses most of a free day's 200,000 Groq tokens
+  COUNTERS     ready 0 · being checked 5 (G6 solve waiting) · pipeline seeds: 3 waiting, 1 rejected ·
+               spend $0 · manual fixes 0
 
 How to update this file: when a task is done, change the Status column in the milestones, tick the
 work board, fill the check scoreboard, add a work log entry, and log every decision with its reason.
@@ -45,73 +48,69 @@ work board, fill the check scoreboard, add a work log entry, and log every decis
 2. How much is done
 ====================================================================================================
 
-  Whole work board          ████████████░░░░░░░░   59%   23 of 39 items
+  Whole work board          ██████████████░░░░░░   68%   28 of 41 items
 
   Planning and research     ██████████░░░░░░░░░░   50%   2 of 4
-  Web app and story         ████████████░░░░░░░░   60%   6 of 10
-  Pipeline                  ███████████░░░░░░░░░   56%   5 of 9
-  Checks G0 to G7           ████████████████░░░░   80%   8 of 10
-  Agents and agent tests    ███████░░░░░░░░░░░░░   33%   2 of 6
+  Web app and story         ██████████████░░░░░░   70%   7 of 10
+  Pipeline                  ████████████████░░░░   78%   7 of 9
+  Checks G0 to G7           ████████████████░░░░   82%   9 of 11
+  Agents and agent tests    █████████░░░░░░░░░░░   43%   3 of 7
 
-  Built, waiting for key    █████████████░░░░░░░   63%   10 of 16 open items built and tested;
-                                                  they run once the API key is in .env
-
-  Milestones                ████░░░░░░░░░░░░░░░░   21%   3 of 14 (M0, M1 and M2 done; M3 next)
-  Hero tasks through G0-G3  ████░░░░░░░░░░░░░░░░   20%   1 of 5
+  Milestones                ███████░░░░░░░░░░░░░   36%   5 of 14 (M0, M1, M2, M4, M5 done)
+  Hero tasks through G0-G5  ████████████████████  100%   5 of 5 (G7 too; G6's solve waits)
   Ready tasks               ░░░░░░░░░░░░░░░░░░░░    0%   0 of 20 to 30
 
 The bars count work-board items, so every item weighs the same. An item is ticked only when it has
-run for real; code that waits for the API key is counted in its own bar.
+run for real.
 
 Done so far:
 
   - Research and plan: the brief, Harbor 0.25, click 8.5.1 and the evidence on benchmark quality,
     each with its source (research.txt, plan.txt).
-  - Web app: eight pages in React with sample data, the pixel-art harbor look, and phone layouts
-    down to 360 px. run.bat starts it.
-  - The spike: hero task 1 (no-color-env) built by hand and run through Harbor 0.25.0. Empty agent
-    0.0, reference 1.0 on three runs with identical results, `harbor lint` clean. Evidence in
-    evidence/click-cf19179/no-color-env/.
-  - Harbor runs in a runner image (Dockerfile at the top), so it works the same on Windows, Linux
-    and macOS.
-  - Repo skeleton: the `tugboat` command, with `tugboat gates <task>` running G0 to G5 in one go.
-  - Checks G4 and G5: every almost-right version of hero task 1 and every break of nearby old code
-    is caught.
-  - Run log: every step, check, model call and dollar is recorded, ready for resume and key-free
-    replay.
-  - Check G7: hero task 1's feature is confirmed absent from upstream main, and every task gets a
-    fingerprint.
-  - Check G6 without a model: every rule is tested, every test names its rule, and nothing leaks.
-  - Cartographer: click's census (every test passes), a map of its code and which functions each
-    test runs.
-  - Packager: templates that turn a spec, a patch and tests into a full task; they rebuild hero task
-    1 exactly.
-  - Seed Miner: a saved snapshot of click's 74 open issues, sorted into 63 candidates.
-  - Web app on live data: the dashboard and every page read Tugboat's real run log, updating as it
-    grows.
-  - Judge mode: one `docker compose run --rm judge` checks everything and writes a report.
-  - Agent stations, built and unit-tested with a fake model: seed triage and the capability miner,
-    the Spec Writer and ambiguity critic, the Builder (Harbor's claude-code), the blind Test Writer,
-    the triage judge, plausible-wrong versions for G4, `tugboat run`, `tugboat replay` and `tugboat
-    trials`. Every model call and agent trial goes through the run log, so a recorded run rebuilds
-    with no key.
+  - Harbor 0.25.0 in a runner image, so it works the same on Windows, Linux and macOS.
+  - The `tugboat` command: chart, seeds, triage, run, replay, gates, trials, judge, report, export,
+    ui, groq. 104 unit tests pass.
+  - Checks G0 to G7, all in Docker: package lint, empty agent 0.0, reference 1.0 three times,
+    exact test lists, mutants and wrong versions, sabotage of old code, rule trace and leak check,
+    newness upstream. G6's independent solve is built and waits for model quota.
+  - Five hero tasks, built by hand with Claude Code's help: no-color-env, exception-notes,
+    help-sections, negative-numbers, option-separator. Each passes G0 to G5 and G7: wrong versions
+    caught 91 of 93, breaks of old code caught 88 of 88, 2,459 of click's own tests guard each one.
+    MANUAL_FIXES.md and the web app list them as hand-built, apart from pipeline-made tasks.
+  - Run log: every step, check, model call, agent job and dollar, with resume and key-free replay.
+  - Agent stations: seed triage, Spec Writer and critic, Builder, blind Test Writer, triage judge,
+    plausible-wrong versions, G6's solver, `tugboat run`, `tugboat replay`, `tugboat trials`.
+  - Groq as a provider (free): gpt-oss-120b writes and solves, gpt-oss-20b triages; the agents run
+    as Harbor's terminus-2. Claude stays the default when its key is present.
+  - Live on Groq: triage of 75 open click issues (61 kept); judge on the five hero tasks; specs
+    for expose-leftover-args (7 rules) and preserve-single-newlines (8 rules); the Builder's first
+    agent turns, stopped by the daily token cap.
+  - Every setting is in tugboat.toml; nothing is hard-coded and the web app shows no sample data.
+  - Rate limits wait instead of failing: a capped agent job is not recorded, the seed waits, and
+    rerunning the same run resumes it. Groq organization ids are hidden in every log and file.
+  - Web app: eight pages in React and JavaScript on the real run log, pixel-art harbor look, phone
+    layouts; `tugboat ui` streams a run live; run.bat starts it.
+  - Judge mode: `docker compose run --rm judge` re-checks every task and writes a report.
+  - Docs: README, docs/TECHNICAL.md, docs/MODELS.md (with what the free plan measured),
+    docs/VALIDATION.md, evidence/click-cf19179/REPORT.md.
+  - Submission deck: submission/Tugboat-deck.pptx on the hackathon template, 11 slides, every
+    number from the evidence (`submission/build_deck.py` rebuilds it).
 
-Still to do, the core of the entry:
+Still to do:
 
-  - Pipeline (Captain, 4 items): built; the seed triage, the spec writer, `tugboat run` and `tugboat
-    replay` need their first live run.
-  - Checks (Engineer, 2 items): G6's independent solve and G4's model-written wrong versions, built,
-    waiting for the API key.
-  - Agents (Navigator, 4 items): builder, blind test writer, independent solver and agent tests,
-    built, waiting for the API key (B3).
-  - Web app and story (Bosun, 4 items): the replay button, a tested README, the deck and the demo
-    video.
-  - Everyone (2 items): confirm the submission deadline and put a name on each role.
+  - First pipeline-made task (M3): the run waits on the free plan's daily cap.
+  - G6's independent solve on the five hero tasks, then they count as ready.
+  - Agent tests (`tugboat trials`), the blind Test Writer and G4's model-written wrong versions
+    live, and a recorded run for `tugboat replay` and the web app's replay button.
+  - README tested on a clean machine, and CI checked.
+  - Team name and leader on the deck (tugboat.toml [submission]); the submission deadline (B1).
+  - Demo video: not being made for now (owner's decision, 6 December).
 
-Honest reading: one task is proven end to end by hand, and every check works except the two parts
-that call a model. The pipeline that makes tasks automatically now exists and passes its tests with
-a fake model, but no real model has seen a prompt yet: the first live run will surely need prompt
-fixes. Hero tasks 2 to 5 are the next key-free work.
+Honest reading: the task format and the checks are proven on five tasks, and every station has now
+met a real model except the Test Writer, the wrong-version writer and G6's solve. No task has been
+made by the pipeline yet: the free Groq plan's 200,000 tokens a day cover about one agent job, and
+a task needs a build plus an independent solve. With a larger budget the same command makes the
+batch; nothing in the code waits on anything else.
 
 
 ====================================================================================================
@@ -135,29 +134,33 @@ targets, not a pace to wait for.
 | M2  | Sun 6 Dec  | Templates and    | Engineer,    | Done     | Templates frozen; G0 to G3 run   |
 |     |            | checks G0 to G3  | Captain      |          | on the hand-built task           |
 +-----+------------+------------------+--------------+----------+----------------------------------+
-| M3  | Mon 7 Dec  | First automatic  | Captain      | Not      | One seed becomes a ready task    |
-|     |            | task             |              | started  | with no human edits              |
+| M3  | Mon 7 Dec  | First automatic  | Captain      | In       | One seed becomes a ready task    |
+|     |            | task             |              | progress | with no human edits (specs live; |
+|     |            |                  |              |          | build waits on the daily cap)    |
 +-----+------------+------------------+--------------+----------+----------------------------------+
-| M4  | Tue 8 Dec  | MVP freeze, v0.1 | All          | Not      | Five hero tasks pass G0 to G3    |
-|     |            |                  |              | started  |                                  |
+| M4  | Tue 8 Dec  | MVP freeze, v0.1 | All          | Done     | Five hero tasks pass G0 to G3    |
 +-----+------------+------------------+--------------+----------+----------------------------------+
-| M5  | Wed 9 Dec  | Checks G4 and G5 | Engineer     | Not      | Mutation at least 80%, sabotage  |
-|     |            |                  |              | started  | 0.0 on hero tasks                |
+| M5  | Wed 9 Dec  | Checks G4 and G5 | Engineer     | Done     | Mutation at least 80%, sabotage  |
+|     |            |                  |              |          | 0.0 on hero tasks (91 of 93; 88  |
+|     |            |                  |              |          | of 88)                           |
 +-----+------------+------------------+--------------+----------+----------------------------------+
-| M6  | Thu 10 Dec | Checks G6 and G7 | Engineer,    | Not      | Trace, leak check, independent   |
-|     |            |                  | Navigator    | started  | solve, novelty all run           |
+| M6  | Thu 10 Dec | Checks G6 and G7 | Engineer,    | In       | Trace, leak check, independent   |
+|     |            |                  | Navigator    | progress | solve, novelty all run (all but  |
+|     |            |                  |              |          | the solve)                       |
 +-----+------------+------------------+--------------+----------+----------------------------------+
-| M7  | Fri 11 Dec | Full run         | All          | Not      | 20 to 30 ready tasks; agent      |
-|     |            |                  |              | started  | tests; web app reads the run log |
+| M7  | Fri 11 Dec | Full run         | All          | In       | 20 to 30 ready tasks; agent      |
+|     |            |                  |              | progress | tests; web app reads the run log |
+|     |            |                  |              |          | (web app done)                   |
 +-----+------------+------------------+--------------+----------+----------------------------------+
-| M8  | Sat 12 Dec | Evidence and     | Captain,     | Not      | Judge mode and CI pass on a      |
-|     |            | judge mode       | Bosun        | started  | clean machine                    |
+| M8  | Sat 12 Dec | Evidence and     | Captain,     | In       | Judge mode and CI pass on a      |
+|     |            | judge mode       | Bosun        | progress | clean machine (judge mode done)  |
 +-----+------------+------------------+--------------+----------+----------------------------------+
-| M9  | Sun 13 Dec | Code freeze and  | All          | Not      | TECHNICAL, MODELS, VALIDATION    |
-|     |            | docs             |              | started  | docs and README done             |
+| M9  | Sun 13 Dec | Code freeze and  | All          | In       | TECHNICAL, MODELS, VALIDATION    |
+|     |            | docs             |              | progress | docs and README done (written;   |
+|     |            |                  |              |          | README not tested clean)         |
 +-----+------------+------------------+--------------+----------+----------------------------------+
-| M10 | Mon 14 Dec | Video and deck   | Bosun        | Not      | 3 to 4 minute video; deck from   |
-|     |            |                  |              | started  | the template                     |
+| M10 | Mon 14 Dec | Video and deck   | Bosun        | In       | Deck from the template: done.    |
+|     |            |                  |              | progress | Video: not made for now          |
 +-----+------------+------------------+--------------+----------+----------------------------------+
 | M11 | Tue 15 to  | Buffer           | All          | Not      | Dry-run findings fixed           |
 |     | Wed 16 Dec |                  |              | started  |                                  |
@@ -178,79 +181,64 @@ targets, not a pace to wait for.
 Captain (pipeline lead)
 ~~~~~~~~~~~~~~~~~~~~~~~
 
-  [x] Repo skeleton: pyproject.toml, uv.lock, Typer CLI (`tugboat gates`, `tugboat harbor`, `tugboat
-      ui`), tugboat.toml, unit tests
+  [x] Repo skeleton: pyproject.toml, uv.lock, Typer CLI, tugboat.toml, unit tests
   [x] Run log: SQLite events, JSONL log, model-response cache for replay, resume, cost meter
-      (`tugboat log`, `tugboat costs`)
-  [x] Cartographer: census in the task image, code map, per-test coverage (`tugboat chart`, 20
-      seconds)
-  [x] Seed Miner, first sort: saved snapshot of click's open issues, docs and typing drops, part
-      guess, open-PR and bug hints (`tugboat seeds`)
-  [ ] Seed triage by the model (bug or feature, kind of change, testable, exploit-free) and the
-      capability miner: built (`tugboat triage`), first live run waits on B3
-  [ ] Spec Writer and ambiguity critic, writing instruction.md and spec.json: built and unit-tested,
-      first live run waits on B3
-  [x] Packager templates for the five task parts (they rebuild no-color-env byte for byte)
-  [ ] `tugboat run --target N` end to end, with resume after a crash: built; proven with a fake
-      model (dock after one repair, resume, replay), first live run waits on B3
-  [ ] `tugboat replay` that rebuilds every task without API keys: built and proven with a fake
-      model; needs one recorded live run
+  [x] Cartographer: census in the task image, code map, per-test coverage (`tugboat chart`)
+  [x] Seed Miner, first sort: saved snapshot of click's open issues (`tugboat seeds`)
+  [x] Seed triage by the model: live on Groq gpt-oss-20b, 75 issues, 61 kept, every drop with a
+      reason (`tugboat triage`)
+  [x] Spec Writer and ambiguity critic: live on Groq gpt-oss-120b (expose-leftover-args, 7 rules;
+      preserve-single-newlines, 8 rules)
+  [x] Packager templates for the five task parts
+  [ ] `tugboat run --target N` end to end: live on Groq through spec and the Builder's first turns;
+      waits on the daily cap, resume proven (groq-run-3: 3 seeds waiting, 1 rejected)
+  [ ] `tugboat replay` that rebuilds every task without API keys: proven with a fake model; needs
+      one recorded live run that docks
 
 
 Engineer (validation lead)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-  [x] Harbor 0.25.0 in a runner image (Dockerfile at the top) driving Docker Desktop; `python -m
-      tugboat.harbor` runs it
+  [x] Harbor 0.25.0 in a runner image driving Docker Desktop
   [x] Spike: hand-built no-color-env task through nop (0.0) and oracle (1.0, three runs)
   [x] tests/test.sh, tugboat_plugin.py and score.py
-  [x] G0 package check, G1 empty-agent check, G2 reference check (three runs), G3 test sorting, all
-      green on the hand-built task; G3 is code (tugboat/gates/g3_matrix.py)
-  [x] G4 mutator on the patch's own lines, run in the task image with networking off (15 of 15
-      caught on no-color-env)
-  [ ] G4 plausible-wrong versions written by the model: scoring proven in Docker (3 of 3
-      hand-written wrong versions caught on no-color-env); the writing waits on B3
-  [x] G5 sabotage built from the coverage map (13 of 13 caught on no-color-env)
-  [x] G7 newness search on upstream main and behaviour fingerprints (no-color-env: new, first task)
-  [x] G6 requirement trace and leak check (no-color-env: 6 of 6 rules tested, 13 of 13 tests traced,
-      no leak)
-  [ ] G6 independent solve by claude-sonnet-5-5: ready, now recorded in the run log so replays need
-      no key; runs once the key is in .env
+  [x] G0 package check, G1 empty-agent check, G2 reference check (three runs), G3 test sorting
+  [x] G4 mutator on the patch's own lines, in the task image with networking off
+  [ ] G4 plausible-wrong versions written by the model: scoring proven; the writing not yet live
+  [x] G5 sabotage built from the coverage map
+  [x] G7 newness search on upstream main and behaviour fingerprints
+  [x] G6 requirement trace and leak check
+  [x] Hero tasks 2 to 5 through G0 to G5 and G7 (91 of 93 wrong versions, 88 of 88 breaks caught)
+  [ ] G6 independent solve: tried live on Groq (terminus-2), stopped by the daily cap; waits
 
 
 Navigator (agents and trials lead)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-  [ ] Builder through Harbor's claude-code agent, with patch harvest: plumbing proven with the
-      oracle in place of the agent (2,459 old tests pass, patch harvested and trimmed to src/);
-      waits on B3
-  [ ] Test Writer, blind to the patch, with the repair loop and triage judge: built and unit-tested;
-      waits on B3
-  [ ] Independent solver (claude-sonnet-5-5) for G6: built (see G6 above); waits on B3
-  [x] Budget guard, prompt caching and a concurrency cap (tugboat/model.py; cache hits are measured
-      on the first live run)
-  [ ] Agent tests: 3 configurations, 3 tries each, on the hero tasks: `tugboat trials` built; waits
-      on B3
-  [x] docs/MODELS.md declaring every AI tool and model, what each station sees and the cost controls
+  [ ] Builder through a Harbor agent, with patch harvest: live on Groq terminus-2 (15,000 to 50,000
+      tokens before the daily cap); no finished build yet
+  [ ] Test Writer, blind to the patch, with the repair loop and triage judge: not yet live
+  [ ] Independent solver for G6: see G6 above
+  [x] Budget guard, prompt caching and a concurrency cap (tugboat/model.py)
+  [ ] Agent tests: 3 configurations, 3 tries each, on the hero tasks: `tugboat trials` built
+  [x] docs/MODELS.md declaring every AI tool and model, with the free plan's measured limits
+  [x] Groq provider: answers capped to the minute's budget, rate limits wait, organization ids
+      hidden (`tugboat groq` shows the account's limits)
 
 
 Bosun (web app and story lead)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-  [x] Light multi-page web app in React and JavaScript, with sample data (tugboat-ui/)
+  [x] Light multi-page web app in React and JavaScript (tugboat-ui/)
   [x] Everything pushed to GitHub (Mukul07777/Innodata), one commit per task
-  [x] run.bat in the top folder starts the web app with one double-click and installs the packages
-      when needed
-  [x] New look: pixel-art harbor pictures (sunset hero, dusk band, night footer), serif headlines
-      and cream pages, checked on desktop and on 360 px and 390 px phones
-  [x] Connect the web app to the run log: `tugboat ui` serves live run data and streams new events
-      to the dashboard (standard-library server instead of FastAPI, D21)
-  [x] Judge mode: `docker compose run --rm judge` runs the census and every task's checks, then
-      writes judge.json
-  [ ] A "Replay the demo run" button, once a recorded run with model calls exists
+  [x] run.bat in the top folder starts the web app with one double-click
+  [x] Pixel-art harbor look, checked on desktop and on 360 px and 390 px phones
+  [x] Web app on the run log: no sample data; manual fixes and task makers come from the run data
+  [x] Judge mode: `docker compose run --rm judge`
+  [ ] A "Replay the demo run" button, once a recorded run that docks exists
   [ ] README quickstart tested on a clean machine
-  [ ] Deck from the template, with screenshots of the web app
-  [ ] 3 to 4 minute demo video and the rehearsal script with an offline fallback
+  [x] Deck from the template, with screenshots of the web app (submission/)
+  [ ] Demo video: not being made for now (owner's decision)
 
 
 Everyone
@@ -259,31 +247,35 @@ Everyone
   [x] Research (research.txt)
   [x] Plan (plan.txt)
   [ ] Confirm the submission deadline on the portal
-  [ ] Put a name on each role
+  [ ] Put a name on each role (and the team name and leader on the deck)
 
 
 ====================================================================================================
 5. Check scoreboard for the hero tasks
 ====================================================================================================
 
-Fill each cell with the measured value. A dash means not run yet.
+Measured values from evidence/click-cf19179/<task>/gates.json. G3 gives feature tests / old tests.
 
-+------------------+----+-----+--------+-------+-------+--------+-----------------+--------+-------+
-| Task             | G0 | G1  | G2     | G3    | G4    | G5     | G6              | G7     | Ready |
-+==================+====+=====+========+=======+=======+========+=================+========+=======+
-| no-color-env     | ok | 0.0 | 1.0 x3 | exact | 100%  | 0.0    | traced; solve   | new    | no    |
-|                  |    |     |        |       |       | x13    | waits           |        |       |
-+------------------+----+-----+--------+-------+-------+--------+-----------------+--------+-------+
-| exception-notes  | -  | -   | -      | -     | -     | -      | -               | -      | no    |
-+------------------+----+-----+--------+-------+-------+--------+-----------------+--------+-------+
-| negative-numbers | -  | -   | -      | -     | -     | -      | -               | -      | no    |
-+------------------+----+-----+--------+-------+-------+--------+-----------------+--------+-------+
-| option-separator | -  | -   | -      | -     | -     | -      | -               | -      | no    |
-+------------------+----+-----+--------+-------+-------+--------+-----------------+--------+-------+
-| help-sections    | -  | -   | -      | -     | -     | -      | -               | -      | no    |
-+------------------+----+-----+--------+-------+-------+--------+-----------------+--------+-------+
-| Target           | ok | 0.0 | 1.0 x3 | exact | >=80% | 0.0    | traced          | >=0.35 | yes   |
-+------------------+----+-----+--------+-------+-------+--------+-----------------+--------+-------+
++------------------+----+-----+--------+----------+-------+-------+-----------------+-----+-------+
+| Task             | G0 | G1  | G2     | G3       | G4    | G5    | G6              | G7  | Ready |
++==================+====+=====+========+==========+=======+=======+=================+=====+=======+
+| no-color-env     | ok | 0.0 | 1.0 x3 | 5 / 2442 | 15/15 | 13/13 | 6 rules traced; | new | no    |
+|                  |    |     |        |          |       |       | solve waits     |     |       |
++------------------+----+-----+--------+----------+-------+-------+-----------------+-----+-------+
+| exception-notes  | ok | 0.0 | 1.0 x3 | 13/ 2443 | 5/5   | 15/15 | 6 rules traced; | new | no    |
+|                  |    |     |        |          |       |       | solve waits     |     |       |
++------------------+----+-----+--------+----------+-------+-------+-----------------+-----+-------+
+| negative-numbers | ok | 0.0 | 1.0 x3 | 14/ 2443 | 26/27 | 30/30 | 6 rules traced; | new | no    |
+|                  |    |     |        |          |       |       | solve waits     |     |       |
++------------------+----+-----+--------+----------+-------+-------+-----------------+-----+-------+
+| option-separator | ok | 0.0 | 1.0 x3 | 20/ 2441 | 24/25 | 15/15 | 8 rules traced; | new | no    |
+|                  |    |     |        |          |       |       | solve waits     |     |       |
++------------------+----+-----+--------+----------+-------+-------+-----------------+-----+-------+
+| help-sections    | ok | 0.0 | 1.0 x3 | 14/ 2440 | 21/21 | 15/15 | 8 rules traced; | new | no    |
+|                  |    |     |        |          |       |       | solve waits     |     |       |
++------------------+----+-----+--------+----------+-------+-------+-----------------+-----+-------+
+| Target           | ok | 0.0 | 1.0 x3 | exact    | >=80% | all   | traced, solved  | new | yes   |
++------------------+----+-----+--------+----------+-------+-------+-----------------+-----+-------+
 
 Key: G0 package check · G1 empty-agent run · G2 reference run, three times · G3 test sorting · G4
 almost-right code caught · G5 broken old feature caught · G6 fairness · G7 newness and distance.
@@ -296,34 +288,41 @@ almost-right code caught · G5 broken old feature caught · G6 fairness · G7 ne
 +-------------------------+--------------------+--------------------------------+------------------+
 | Metric                  | Target             | Now                            | Measured by      |
 +=========================+====================+================================+==================+
-| Ready tasks             | 20 to 30           | 0                              | Run log count    |
+| Ready tasks             | 20 to 30           | 0 (5 hand-built tasks wait     | Run log count    |
+|                         |                    | only for G6's solve)           |                  |
 +-------------------------+--------------------+--------------------------------+------------------+
-| Hero tasks green on G0  | 5 of 5             | 0 (no-color-env green on all   | Check scoreboard |
-| to G7                   |                    | but G6's solve)                |                  |
+| Hero tasks green on G0  | 5 of 5             | 0 of 5 complete; 5 of 5 green  | Check scoreboard |
+| to G7                   |                    | on all but G6's solve          |                  |
 +-------------------------+--------------------+--------------------------------+------------------+
-| Empty-agent score (G1)  | 0.0 on every task  | 0.0 (1 task)                   | Harbor nop jobs  |
+| Empty-agent score (G1)  | 0.0 on every task  | 0.0 on 5 of 5                  | Harbor nop jobs  |
 +-------------------------+--------------------+--------------------------------+------------------+
-| Reference score (G2)    | 1.0 on all three   | 1.0 on 3 of 3 (1 task)         | Harbor oracle    |
-|                         | runs               |                                | jobs             |
+| Reference score (G2)    | 1.0 on all three   | 1.0 x3 on 5 of 5, identical    | Harbor oracle    |
+|                         | runs               | per-test results               | jobs             |
 +-------------------------+--------------------+--------------------------------+------------------+
-| Almost-right code       | At least 80% per   | 100% (1 task)                  | mutation.json    |
+| Almost-right code       | At least 80% per   | 91 of 93 (lowest 96%)          | mutation.json    |
 | caught (G4)             | task               |                                |                  |
 +-------------------------+--------------------+--------------------------------+------------------+
-| Broken old features     | 100%               | 100% (1 task)                  | sabotage.json    |
+| Broken old features     | 100%               | 88 of 88                       | sabotage.json    |
 | caught (G5)             |                    |                                |                  |
 +-------------------------+--------------------+--------------------------------+------------------+
-| Flaky tests             | 0                  | 0 (1 task)                     | Three oracle     |
+| Flaky tests             | 0                  | 0 (5 tasks)                    | Three oracle     |
 |                         |                    |                                | runs             |
 +-------------------------+--------------------+--------------------------------+------------------+
 | Manual fixes            | 0                  | 0                              | MANUAL_FIXES.md  |
 +-------------------------+--------------------+--------------------------------+------------------+
-| Acceptance rate         | At least 50% of    | -                              | Run-log funnel   |
-|                         | candidates         |                                |                  |
+| Seeds kept by triage    | -                  | 61 of 75 open click issues     | seeds/triaged    |
 +-------------------------+--------------------+--------------------------------+------------------+
-| Cost per ready task     | About $10 or less  | -                              | Run-log cost     |
-|                         |                    |                                | meter            |
+| Acceptance rate         | At least 50% of    | - (no seed finished yet: 3     | Run-log funnel   |
+|                         | candidates         | waiting, 1 rejected)           |                  |
 +-------------------------+--------------------+--------------------------------+------------------+
-| Minutes per ready task  | Measured on Day 3  | -                              | Run-log timings  |
+| Cost per ready task     | About $10 or less  | $0 spent so far (Groq free);   | Run-log cost     |
+|                         |                    | about 177,000 tokens used      | meter            |
++-------------------------+--------------------+--------------------------------+------------------+
+| Tokens per step (Groq)  | -                  | spec ~6,000 · critique ~6,000  | Run log and      |
+|                         |                    | · Builder job 15,000-50,000+   | trajectories     |
++-------------------------+--------------------+--------------------------------+------------------+
+| Minutes per ready task  | Measured on the    | - (an agent turn takes about a | Run-log timings  |
+|                         | first docked task  | minute on the free plan)       |                  |
 +-------------------------+--------------------+--------------------------------+------------------+
 
 
@@ -332,6 +331,30 @@ almost-right code caught · G5 broken old feature caught · G6 fairness · G7 ne
 ====================================================================================================
 
 One entry per finished task, newest first.
+
+
+Task: Groq live runs, hero tasks 2 to 5, submission deck (all roles), 5 and 6 December 2026
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  - Done: hero tasks exception-notes, help-sections, negative-numbers and option-separator built by
+    hand and through G0 to G5 and G7, like no-color-env. Groq added as a free provider: gpt-oss-120b
+    writes and solves through Harbor's terminus-2, gpt-oss-20b triages; answers are capped to the
+    minute's token budget. Every setting moved into tugboat.toml, and the web app lost its sample
+    data. Live on Groq: triage (75 issues, 61 kept), the judge on the five hero tasks, and three
+    pipeline runs (groq-run-1 to 3). A rate-limited agent job now waits and resumes instead of
+    failing; Groq organization ids are hidden in every log, file and page. The Builder gets working
+    notes (where the code is, how to edit it, how to run the tests). Submission deck made from the
+    hackathon template (submission/), with every number read from the evidence.
+  - Numbers: 104 unit tests pass. Wrong versions caught 91 of 93 and breaks of old code 88 of 88
+    across the five tasks. groq-run-3: 2 specs written (7 and 8 rules), 3 seeds waiting on the
+    daily cap, 1 rejected (Groq's JSON mode failed). About 177,000 tokens used, $0 spent.
+  - Learned: Groq's free plan gives gpt-oss-120b 200,000 tokens a day and 8,000 a minute, and it
+    refuses outright a request whose prompt plus expected answer pass the minute's limit. terminus-2
+    resends its history every turn, so its input cap is now 4,000 tokens (one request asked for
+    8,419). One Builder job uses most of a free day, so a task needs two days or more on this plan.
+  - Decided: no demo video for now (owner's call); the deck's video row stays open.
+  - Next: resume groq-run-3 daily until the first pipeline task docks; G6's solve on the hero
+    tasks; a larger model budget (B3).
 
 
 Task: agent stations, `tugboat run` and `tugboat replay` (Captain, Navigator), 5 December 2026
@@ -709,6 +732,30 @@ Template for the next entries:
 |     |       | task image with the G4 mutants        | unique is dropped      |                   |
 |     |       |                                       | before Docker runs     |                   |
 +-----+-------+---------------------------------------+------------------------+-------------------+
+| D26 | 5 Dec | Groq as a free provider: gpt-oss-120b | No paid key yet, and   | Free-plan caps    |
+|     |       | writes and solves through Harbor's    | the owner asked for a  | stall runs        |
+|     |       | terminus-2, gpt-oss-20b triages       | free option; Claude    |                   |
+|     |       |                                       | stays the default when |                   |
+|     |       |                                       | its key is set         |                   |
++-----+-------+---------------------------------------+------------------------+-------------------+
+| D27 | 6 Dec | An agent job stopped by a rate limit  | The daily cap is not a | Jobs repeat work  |
+|     |       | is not recorded; the seed waits and   | failure of the task,   |                   |
+|     |       | the same run resumes it               | so it must not reject  |                   |
+|     |       |                                       | a seed or poison a     |                   |
+|     |       |                                       | replay                 |                   |
++-----+-------+---------------------------------------+------------------------+-------------------+
+| D28 | 6 Dec | Groq organization ids are hidden at   | Groq's error messages  | -                 |
+|     |       | the source and in every export        | name the account; they |                   |
+|     |       |                                       | reach logs, the web    |                   |
+|     |       |                                       | app and commits        |                   |
++-----+-------+---------------------------------------+------------------------+-------------------+
+| D29 | 6 Dec | Submission deck built by a script     | Every number on a      | Template changes  |
+|     |       | from the evidence, on the organizers' | slide comes from the   |                   |
+|     |       | template                              | same files the judges  |                   |
+|     |       |                                       | can check              |                   |
++-----+-------+---------------------------------------+------------------------+-------------------+
+| D30 | 6 Dec | No demo video for now                 | Owner's decision       | Judges expect one |
++-----+-------+---------------------------------------+------------------------+-------------------+
 
 
 ====================================================================================================
@@ -725,9 +772,9 @@ Template for the next entries:
 | B2 | Names for the four roles                   | All       | Sat 5  | Open                      |
 |    |                                            |           | Dec    |                           |
 +----+--------------------------------------------+-----------+--------+---------------------------+
-| B3 | Event API keys and credits; the deck       | Navigator | Mon 7  | Open                      |
-|    | template mentions Claude Code              |           | Dec    |                           |
-|    | subscriptions                              |           |        |                           |
+| B3 | Model budget: event credits, a Claude key  | Navigator | Mon 7  | Open: Groq's free key is  |
+|    | or Groq's Developer plan; the free plan    |           | Dec    | in .env and runs; its     |
+|    | covers about one agent job a day           |           |        | daily cap is the limit    |
 +----+--------------------------------------------+-----------+--------+---------------------------+
 | B4 | Harbor 0.25 unknowns: verifier mode, mount | Engineer  | Sat 5  | Closed by the spike,      |
 |    | paths, the meaning of `-k`, fraction       |           | Dec    | except claude-code        |
