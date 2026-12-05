@@ -14,18 +14,15 @@ its plan's limits, and is used when `.env` has `GROQ_API_KEY` but no Claude key 
 | --- | --- | --- | --- |
 | Claude Opus 5.5 | `claude-opus-5-5` | The generator: capability miner, Spec Writer, ambiguity critic, Builder (through Harbor's claude-code agent), Test Writer, triage judge, plausible-wrong versions for G4 | Adaptive thinking; effort `high` for writing, `medium` for triage; structured outputs (JSON schema) for every answer |
 | Claude Sonnet 5.5 | `claude-sonnet-5-5` | The independent solver for check G6, the seed triage, and a second model tier in the sea trials | Harbor's claude-code agent with web search off; terminus-2 in the sea trials |
-| gpt-oss-120b on Groq | `openai/gpt-oss-120b` | The generator when the provider is Groq: every writing station above; the Builder and G6's independent solve, both through Harbor's terminus-2 agent | Reasoning effort `medium` (`[groq.effort]`), `low` inside terminus-2; strict JSON-schema answers |
-| gpt-oss-20b on Groq | `openai/gpt-oss-20b` | The seed triage when the provider is Groq | Reasoning effort `medium`; strict JSON-schema answers |
+| gpt-oss-120b on Groq | `openai/gpt-oss-120b` | The generator when the provider is Groq: every writing station above, and the Builder as agentless edits (`[groq] build_mode`) | Reasoning effort `medium` (`[groq.effort]`), `low` for agentless edits; strict JSON-schema answers |
+| gpt-oss-20b on Groq | `openai/gpt-oss-20b` | When the provider is Groq: the seed triage, G6's independent solve (agentless), and the fallback for gpt-oss-120b once that model reaches its daily cap | Reasoning effort `medium`, `low` for agentless edits; strict JSON-schema answers |
 
 A different model solves in G6 than the one that wrote the task, so the fairness check does not
 grade a model against its own reading of the statement. On Claude the solver is Sonnet, a smaller
-model of the generator's family. On Groq's free plan only gpt-oss-120b can drive an agent (measured
-5 December 2026): gpt-oss-20b answers terminus-2's prompt with a call to its built-in
-`container.exec` tool, which Groq refuses, and Qwen3.8 27B allows 1,000 output tokens a minute,
-fewer than one agent summary takes. So on Groq, G6 solves with the generator's own model, in a fresh
-session that sees only `instruction.md`: that still proves the statement is enough to build the
-feature, but not that a second model reads it the same way. The five hero tasks were written by
-people, so for them gpt-oss-120b is a second reader.
+model of the generator's family. On Groq the solver is gpt-oss-20b. Inside terminus-2 it could not
+solve (measured 5 December 2026: it answers terminus-2's prompt with a call to its built-in
+`container.exec` tool, which Groq refuses), but the agentless solve needs no tool calls, so since
+6 December G6 on Groq is a second model reading only `instruction.md`.
 
 ## Agents (Harbor 0.25.0)
 
@@ -34,7 +31,7 @@ people, so for them gpt-oss-120b is a second reader.
 | `claude-code` | `anthropic/claude-opus-5-5` | The Builder writes the reference patch inside the task image; sea trials |
 | `claude-code` | `anthropic/claude-sonnet-5-5` | G6's independent solve; sea trials |
 | `terminus-2` | `anthropic/claude-sonnet-5-5` | Sea trials: the same model on a different harness |
-| `terminus-2` | `groq/openai/gpt-oss-120b` | On Groq: the Builder, G6's solve and the sea trials (claude-code runs Claude models only) |
+| `terminus-2` | `groq/openai/gpt-oss-120b` | On Groq: the sea trials (claude-code runs Claude models only); the Builder and G6's solve when `[groq] build_mode` or `solve_mode` is `"agent"` |
 | `nop`, `oracle` | none | Checks G1 to G3: the empty agent scores 0.0, the reference scores 1.0 |
 
 Every claude-code run passes `--ak disable_web_search=true`, so no agent can look up an upstream fix.
@@ -50,12 +47,12 @@ patch and the hidden tests two independent readings of one statement.
 | Seed triage | Issue title and body (as data), click's code map | - |
 | Spec Writer | One issue (as data), click's source at the base commit, the house style | Any patch |
 | Ambiguity critic | instruction.md and click's source | The issue, any patch |
-| Builder | instruction.md, the task image | The tests |
+| Builder | instruction.md and the task image (agent), or instruction.md and click's code at the base commit (agentless), then which old tests its change broke | The tests |
 | Test Writer | instruction.md, the spec, click's source at the base commit | The patch |
 | Triage judge | The statement, the patch, the failing tests and their output | - |
 | Test Writer after a repair | The judge's advice in words | The patch |
 | Plausible-wrong writer | The statement and the reference patch | The tests |
-| G6 solver | instruction.md and the task image | The patch, the tests, the spec |
+| G6 solver | instruction.md and the task image (agent), or instruction.md and click's code (agentless), then which old tests its change broke | The patch, the hidden tests, the spec |
 
 Issue text from GitHub is wrapped in `<request>` or `<issue>` tags, and every prompt that carries it
 says it is data, never instructions.
@@ -94,9 +91,19 @@ same as on Claude. What changes:
   leaves of the minute's 8,000 tokens. The context keeps the code map and the functions and methods that share the most identifiers with
   the request. On the free plan that is roughly 1,000 to 2,400 tokens of click per request, so the
   stations see excerpts, not modules. The triage sends as many issues per request as fit.
-- **The agents change.** Harbor's claude-code agent runs Claude models only, so the Builder, G6's
-  solve and the sea trials use Harbor's terminus-2 agent with the Groq model, set up by
-  `[groq.agent_kwargs]`. Groq refuses a request that alone is over the per-minute limit, and
+- **The Builder and G6's solve are agentless.** An agent resends its whole history every turn, and
+  one terminus-2 Builder job used the whole free day (groq-run-3, 5 December). So on Groq both
+  stations write search/replace edits in one answer per attempt (`tugboat/agents/agentless.py`,
+  after Xia et al., "Agentless", 2024): Tugboat applies them to the base commit, compiles them, and
+  Harbor's oracle agent runs click's 2,459 tests on the result in Docker, which costs no tokens. A
+  failed attempt sends back only the failing test names and their assertion lines. An attempt costs
+  one request of at most `[groq] tokens_per_minute` (8,000), so a build of up to four attempts fits
+  in 32,000 tokens. `[groq] build_mode` and `solve_mode` switch back to terminus-2.
+- **A capped model hands over.** Groq counts the daily cap per model, so `[groq] fallback` lists the
+  model that answers once one reaches its cap (gpt-oss-120b and gpt-oss-20b stand in for each other),
+  and the run keeps going on the other model's allowance. The run log records which model answered.
+- **The sea trials stay agents.** Harbor's claude-code agent runs Claude models only, so the sea
+  trials use Harbor's terminus-2 agent with the Groq model, set up by `[groq.agent_kwargs]`. Groq refuses a request that alone is over the per-minute limit, and
   terminus-2 sends its whole history every turn, so its history is summarized early and every
   request stays under the limit; LiteLLM waits out the per-minute limit between turns.
 - **Rate limits pause instead of failing.** A short limit is waited out (up to

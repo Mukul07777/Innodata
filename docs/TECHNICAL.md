@@ -65,7 +65,7 @@ when it breaks nothing.
 | Seed Miner | A saved snapshot of click's open issues, sorted into candidates with a guess at the part of click | `tugboat/seeds/` |
 | Seed triage, capability miner | The model keeps feature requests that are testable and exploit-free, and proposes more from click's code | `tugboat/agents/triage.py` |
 | Spec Writer, ambiguity critic | A structured spec, reviewed until the critic finds no ambiguity (two revisions at most), rendered to `instruction.md` by code | `tugboat/agents/spec.py` |
-| Builder | Harbor's claude-code agent (terminus-2 on Groq) writes the reference patch inside the task image, with web search off; the patch is harvested and trimmed to `src/` | `tugboat/agents/builder.py` |
+| Builder | On Claude, Harbor's claude-code agent writes the reference patch inside the task image, with web search off; the patch is harvested and trimmed to `src/`. On Groq it is agentless: one answer of search/replace edits per attempt, applied to the base commit here and checked against click's own tests by Harbor's oracle agent, with only the failures sent back (`build_mode`) | `tugboat/agents/builder.py`, `tugboat/agents/agentless.py` |
 | Test Writer | Hidden tests from the statement and click's source alone; checked for syntax, imports, duplicate names and rule tags | `tugboat/agents/testwriter.py` |
 | Triage judge | Reads the statement, the failing tests and their output, and decides who is wrong; its advice to the Test Writer is in words only | `tugboat/agents/judge.py` |
 | Packager | Templates for all five parts of a task | `tugboat/dock/` |

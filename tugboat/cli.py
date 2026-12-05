@@ -70,11 +70,11 @@ def gates(
     runs = runs or settings()["gates"]["reference_runs"]
     evidence = path("evidence") / task.name
     with open_run(run) as ledger:
-        from tugboat.agents.builder import AgentRecorder
+        from tugboat.agents.agentless import solver_for
 
         results = check(task, path("jobs"), evidence, runs, write=write_lists, say=typer.echo,
                         mutation=mutation, shards=shards, ledger=ledger, novelty=novelty, fairness=fairness,
-                        solver=AgentRecorder(ledger, "G6 solve"), only=only)
+                        solver=solver_for(ledger), only=only)
         run_name = ledger.run
     for g in results:
         typer.echo(f"  {'ok  ' if g.passed else 'wait' if g.pending else 'FAIL'}  {g.gate}  {short(g.detail)}")
@@ -109,7 +109,7 @@ def judge(
     import json
     import time
 
-    from tugboat.agents.builder import AgentRecorder
+    from tugboat.agents.agentless import solver_for
     from tugboat.chart import chart as make_chart
     from tugboat.gates.checks import check
 
@@ -131,7 +131,7 @@ def judge(
             typer.echo(f"{i}. {t.name}: checks " + (", ".join(sorted(only)) if only else "G0 to G7"))
             results = check(t, path("jobs"), path("evidence") / t.name, settings()["gates"]["reference_runs"],
                             say=typer.echo, mutation=mutation, ledger=ledger, only=only,
-                            solver=AgentRecorder(ledger, "G6 solve"))
+                            solver=solver_for(ledger))
             report["tasks"][t.name] = {g.gate.split()[0]: "ok" if g.passed else "wait" if g.pending else "FAIL"
                                        for g in results}
         report["run"] = ledger.run

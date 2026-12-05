@@ -1,0 +1,98 @@
+"""The agentless station's local half: edits to a patch, with no model and no Docker."""
+
+import subprocess
+
+import pytest
+
+from tugboat.agents import agentless
+from tugboat.agents.agentless import EditError, apply_edits, compile_errors, to_patch
+
+BASE = {"src/click/utils.py": "def echo(x):\n    return x\n\n\ndef other():\n    return 1\n"}
+
+
+def read(rel):
+    if rel not in BASE:
+        raise KeyError(rel)
+    return BASE[rel]
+
+
+def test_exact_search_replaced():
+    files = apply_edits([{"file": "src/click/utils.py", "search": "    return x\n", "replace": "    return x * 2\n"}],
+                        read)
+    assert files["src/click/utils.py"][1].startswith("def echo(x):\n    return x * 2\n")
+
+
+def test_search_with_wrong_blank_line_whitespace_still_found():
+    e = {"file": "src/click/utils.py", "search": "    return x\n  \n\ndef other():", "replace": "    return -x\n\n\ndef other():"}
+    files = apply_edits([e], read)
+    assert "return -x" in files["src/click/utils.py"][1] and "def other()" in files["src/click/utils.py"][1]
+
+
+def test_missing_and_ambiguous_search_named():
+    with pytest.raises(EditError, match="not in"):
+        apply_edits([{"file": "src/click/utils.py", "search": "nope", "replace": ""}], read)
+    with pytest.raises(EditError, match="2 times"):
+        apply_edits([{"file": "src/click/utils.py", "search": "    return", "replace": ""}], read)
+
+
+def test_only_library_code_may_change():
+    with pytest.raises(EditError, match="not in the library"):
+        apply_edits([{"file": "tests/test_x.py", "search": "", "replace": "x = 1\n"}], read)
+
+
+def test_edits_apply_in_order_and_new_files():
+    files = apply_edits([
+        {"file": "src/click/utils.py", "search": "return x\n", "replace": "return y\n"},
+        {"file": "src/click/utils.py", "search": "return y\n", "replace": "return z\n"},
+        {"file": "src/click/new.py", "search": "", "replace": "A = 1\n"},
+    ], read)
+    assert "return z" in files["src/click/utils.py"][1]
+    assert files["src/click/new.py"] == (None, "A = 1\n")
+
+
+def test_compile_errors_reported():
+    assert compile_errors({"src/click/a.py": ("", "def f(:\n")}).startswith("src/click/a.py line 1")
+    assert compile_errors({"src/click/a.py": ("", "x = 1\n")}) == ""
+
+
+def test_patch_applies_with_git(tmp_path):
+    repo = tmp_path / "r"
+    (repo / "src" / "click").mkdir(parents=True)
+    (repo / "src" / "click" / "utils.py").write_bytes(BASE["src/click/utils.py"].encode())
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    files = apply_edits([{"file": "src/click/utils.py", "search": "    return 1\n", "replace": "    return 2\n"},
+                         {"file": "src/click/new.py", "search": "", "replace": "A = 1"}], read)
+    (tmp_path / "p.diff").write_bytes(to_patch(files).encode())
+    subprocess.run(["git", "-C", str(repo), "apply", str(tmp_path / "p.diff")], check=True)
+    assert (repo / "src" / "click" / "utils.py").read_text().endswith("return 2\n")
+    assert (repo / "src" / "click" / "new.py").read_text() == "A = 1\n"
+
+
+def test_groq_uses_agentless_and_claude_agents(monkeypatch):
+    monkeypatch.setenv("TUGBOAT_PROVIDER", "groq")
+    assert agentless.mode("build") == agentless.mode("solve") == "agentless"
+    monkeypatch.setenv("TUGBOAT_PROVIDER", "anthropic")
+    assert agentless.mode("build") == agentless.mode("solve") == "agent"
+
+
+def test_a_capped_model_hands_over_to_its_fallback(tmp_path, monkeypatch):
+    from tugboat.ledger import Ledger, Usage
+    from tugboat.model import Model, RateLimited
+
+    monkeypatch.setenv("TUGBOAT_PROVIDER", "groq")
+    monkeypatch.setenv("GROQ_API_KEY", "x")
+    seen = []
+
+    def send(req):
+        seen.append(req["model"])
+        if req["model"] == "openai/gpt-oss-120b":
+            raise RateLimited("tokens per day")
+        return {"text": '{"x": 1}', "stop_reason": "end_turn"}, Usage(10, 0, 0, 5)
+
+    schema = {"type": "object", "properties": {"x": {"type": "integer"}}, "required": ["x"]}
+    with Ledger(tmp_path / "run", "run", prices={}) as led:
+        m = Model(led, send=send)
+        assert m.json("t", "s", "openai/gpt-oss-120b", [], "hi", schema) == {"x": 1}
+        assert m.json("t", "s", "openai/gpt-oss-120b", [], "again", schema) == {"x": 1}
+    # the second call skips the capped model instead of asking it again
+    assert seen == ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "openai/gpt-oss-20b"]

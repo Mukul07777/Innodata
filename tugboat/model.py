@@ -99,6 +99,15 @@ def harbor_agent(role: str) -> tuple[str, list[str]]:
     return cfg["harbor_agent"], extra
 
 
+def fallbacks(model: str) -> list[str]:
+    """The models that answer for `model` once it reaches its limit: [groq] fallback, Groq only."""
+    from tugboat.config import settings
+
+    if provider() != "groq":
+        return []
+    return [m for m in settings()["groq"].get("fallback", {}).get(model, []) if m != model]
+
+
 def has_key() -> bool:
     return bool(os.environ.get("GROQ_API_KEY")) if provider() == "groq" else claude_key()
 
@@ -162,6 +171,7 @@ class Model:
                             else float(budget["usd_per_ready_task"]) * 2)
         self.gate = threading.BoundedSemaphore(max(1, concurrency))
         self._send = send  # None: the current provider's API
+        self.exhausted: set[str] = set()  # models that reached their limit in this run
 
     # ------------------------------------------------------------------ guards
 
@@ -207,15 +217,36 @@ class Model:
             req["output_config"]["format"] = {"type": "json_schema", "schema": schema}
         return req
 
+    def call(self, task: str | None, stage: str, req: dict) -> dict:
+        """One request through the run log. On Groq, a model that has reached its limit (the daily
+        token cap, counted per model) hands the request to the next model of [groq] fallback, so a
+        run keeps going on another model's allowance instead of pausing until the cap frees up."""
+        chain = [req["model"], *fallbacks(req["model"])]
+        for i, m in enumerate(chain):
+            last = i == len(chain) - 1
+            if m in self.exhausted and not last:
+                continue
+            try:
+                return self.ledger.call(task, stage, {**req, "model": m}, lambda r: self.send(task, r))
+            except RateLimited:
+                if last:
+                    raise
+                self.exhausted.add(m)
+                self.ledger.event(task, stage, "wait", f"{m} reached its limit; {chain[i + 1]} answers instead")
+            except ReplayMiss:  # the recorded run may have answered this on a fallback model
+                if last:
+                    raise
+        raise RateLimited(f"{stage}: every model of the fallback chain has reached its limit")
+
     def text(self, task: str | None, stage: str, model: str, system: list[dict], prompt: str, **kw) -> str:
         req = self.request(model, system, prompt, None, **kw)
-        resp = self.ledger.call(task, stage, req, lambda r: self.send(task, r))
+        resp = self.call(task, stage, req)
         return self._checked(resp, stage)
 
     def json(self, task: str | None, stage: str, model: str, system: list[dict], prompt: str, schema: dict,
              **kw) -> dict:
         req = self.request(model, system, prompt, schema, **kw)
-        resp = self.ledger.call(task, stage, req, lambda r: self.send(task, r))
+        resp = self.call(task, stage, req)
         text = self._checked(resp, stage)
         try:
             return json.loads(text)

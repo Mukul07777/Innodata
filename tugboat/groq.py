@@ -129,11 +129,14 @@ def reason(body: str) -> str:
 
 
 def schema_miss(why: str) -> bool:
-    """Groq's refusal of an answer that does not match the JSON schema (json_validate_failed), or that
-    was cut off at max_completion_tokens before the JSON was whole; asked again, the answer differs."""
+    """Groq's refusal of an answer that does not match the JSON schema (json_validate_failed), that
+    was cut off at max_completion_tokens before the JSON was whole, that is not JSON at all, or that
+    called one of gpt-oss's built-in tools Tugboat never offers (measured 6 Dec 2026: "Tool choice is
+    none, but model called a tool"); asked again, the answer differs."""
     w = why.lower()
     return any(s in w for s in ("does not match the expected schema", "failed to validate json",
-                                "json_validate_failed", "max completion tokens reached"))
+                                "json_validate_failed", "max completion tokens reached",
+                                "failed to generate json", "tool choice is none"))
 
 
 def post(body: dict, timeout: float) -> tuple[dict, dict]:

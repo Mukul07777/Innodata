@@ -97,6 +97,7 @@ parallel = 2          # seeds worked on side by side
 oversample = 1.6      # seeds started per wanted task, since some are rejected on the way
 spec_revisions = 2    # times the ambiguity critic can send a spec back
 build_repairs = 2     # Builder retries after a patch that breaks old tests
+agentless_extra_attempts = 1  # agentless only: one more answer, for edits that do not apply
 check_repairs = 2     # repairs after a failed check before the seed is rejected
 
 [trials]
@@ -152,6 +153,10 @@ concurrency = 4                   # model calls in flight at once
 # LiteLLM provider prefix of its model names.
 harbor_agent = "claude-code"
 litellm_prefix = "anthropic"
+# How the Builder writes the reference patch and G6 solves blind: "agent" (the Harbor agent above, many
+# turns) or "agentless" (tugboat/agents/agentless.py: one answer of edits per attempt, checked in Docker).
+build_mode = "agent"
+solve_mode = "agent"
 
 [models.agent_kwargs]
 # Passed to the Harbor agent as --ak key=value.
@@ -162,16 +167,26 @@ disable_web_search = true
 # here, since claude-code runs Claude models only. Model IDs from console.groq.com/docs/models.
 base_url = "https://api.groq.com/openai/v1"
 generator = "openai/gpt-oss-120b"   # strict JSON-schema answers, reasoning effort
-# The solver drives Harbor's terminus-2 agent, and on the free plan only gpt-oss-120b can (measured 5 Dec
-# 2026): gpt-oss-20b answers terminus-2's prompt with a call to its built-in container.exec tool, which
-# Groq refuses, and Qwen3.8 27B allows 1,000 output tokens a minute, fewer than one agent summary takes.
-# So G6 solves with the generator's model there, in a fresh session that sees only instruction.md.
-solver = "openai/gpt-oss-120b"
+# G6 solves blind with a second model. Inside terminus-2 only gpt-oss-120b could (measured 5 Dec 2026):
+# gpt-oss-20b answered its prompt with a call to a built-in container.exec tool, which Groq refuses. The
+# agentless solve (solve_mode below) needs no tool calls, so gpt-oss-20b solves, a different model from
+# the Builder's, with its own daily allowance.
+solver = "openai/gpt-oss-20b"
 triage = "openai/gpt-oss-20b"       # Groq counts limits per model, so triage spares the generator's allowance
 harbor_agent = "terminus-2"
 litellm_prefix = "groq"
+# On the free plan a terminus-2 Builder job used the whole day's 200,000 tokens (groq-run-3, 5 Dec 2026),
+# since an agent resends its history every turn. Agentless spends about one request per attempt.
+build_mode = "agentless"
+solve_mode = "agentless"
+# An agentless answer is all code; at medium effort gpt-oss can spend the minute's ~3,000 answer tokens
+# reasoning and cut the JSON off, which Groq refuses as "Failed to validate JSON" (6 Dec 2026).
+agentless_effort = "low"
 # Models with strict structured outputs (constrained decoding), from Groq's Structured Outputs page;
 # other models get JSON object mode with the schema in the prompt.
+# Groq counts the daily token cap per model. When a model reaches its limit, its requests go to the next
+# model listed for it here, so a run continues on another allowance instead of pausing for the day.
+fallback = { "openai/gpt-oss-120b" = ["openai/gpt-oss-20b"], "openai/gpt-oss-20b" = ["openai/gpt-oss-120b"] }
 strict_models = ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b"]
 # Groq counts a minute's prompts and answers together, and refuses at once a request whose prompt and
 # expected answer pass the per-minute limit (8,000 tokens for each model on the free plan); it expects

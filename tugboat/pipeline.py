@@ -30,7 +30,7 @@ from dataclasses import asdict, replace
 from pathlib import Path
 
 from tugboat import __version__, dock
-from tugboat.agents import builder, judge, spec as spec_writer, testwriter, triage
+from tugboat.agents import agentless, builder, judge, spec as spec_writer, testwriter, triage
 from tugboat.agents.builder import AgentRecorder, task_digest
 from tugboat.config import ROOT, path, prompt_limit, settings
 from tugboat.gates import checks
@@ -101,6 +101,12 @@ class Pipeline:
     def recorder(self, stage: str) -> AgentRecorder:
         return AgentRecorder(self.ledger, stage)
 
+    def build(self, ts: dock.TaskSpec, drafts: Path, repairs: int | None = None, say=print) -> dict:
+        """The reference patch: a Harbor agent, or agentless edits ([models]/[groq] build_mode)."""
+        if agentless.mode("build") == "agentless":
+            return agentless.build(self.model, ts, drafts, self.jobs, self.cache, repairs=repairs, say=say)
+        return builder.build(self.recorder("build"), ts, drafts, self.jobs, self.cache, repairs=repairs, say=say)
+
     def outcome(self, key: str, name: str, status: str, reason: str = "", **extra) -> dict:
         kind = {"docked": "dock", "rebuilt": "dock", "rejected": "reject", "waiting": "wait"}.get(status, "error")
         self.ledger.event(name or key, "dock", kind, f"{name or key}: {status}" + (f": {reason}" if reason else ""),
@@ -159,8 +165,7 @@ class Pipeline:
         (ws / "spec.json").write_text(json.dumps(spec, indent=1) + "\n", encoding="utf-8", newline="\n")
         say(f"[{name}] spec ready: {len(spec['requirements'])} requirements")
 
-        b = self.stage(name, "build", lambda: builder.build(self.recorder("build"), ts, ws / "drafts", self.jobs,
-                                                             self.cache, say=lambda m: say(f"[{name}]{m}")),
+        b = self.stage(name, "build", lambda: self.build(ts, ws / "drafts", say=lambda m: say(f"[{name}]{m}")),
                        lambda r: f"{name}: reference patch " + ("built" if r["ok"] else "not built"))
         if not b["ok"]:
             return self.outcome(key, name, "rejected", f"build: {b['reason']}")
@@ -210,7 +215,7 @@ class Pipeline:
     def gates(self, task: Path, ev: Path, wrong: list[dict]) -> dict:
         gs = checks.check(task, self.jobs, ev, settings()["gates"]["reference_runs"], write=True,
                           say=lambda m: self.say(f"[{task.name}] {m}"), shards=self.shards, ledger=self.ledger,
-                          wrong=wrong, solver=self.recorder("G6 solve"), tasks_dir=self.tasks_dir)
+                          wrong=wrong, solver=agentless.solver_for(self.ledger, self.model, self.cache), tasks_dir=self.tasks_dir)
         rows = [asdict(g) for g in gs]
         report = json.loads((ev / "gates.json").read_text(encoding="utf-8"))
         summary = ", ".join(f"{g['gate'].split()[0]} {'ok' if g['passed'] else 'wait' if g['pending'] else 'FAIL'}"
@@ -312,9 +317,8 @@ class Pipeline:
 
     def rebuild(self, name: str, ts: dock.TaskSpec, advice: str, broken: list[str]) -> str:
         note = ts.instruction.rstrip() + ("\n\n## Review notes\n\n" + advice.strip() + "\n" if advice.strip() else "\n")
-        b = builder.build(self.recorder("build"), replace(ts, instruction=note),
-                          self.work / "tasks-work" / name / "rebuild", self.jobs, self.cache, repairs=1,
-                          say=lambda m: self.say(f"[{name}]{m}"))
+        b = self.build(replace(ts, instruction=note), self.work / "tasks-work" / name / "rebuild", repairs=1,
+                       say=lambda m: self.say(f"[{name}]{m}"))
         return b["patch"] if b["ok"] else ""
 
     # ------------------------------------------------------------------ docking

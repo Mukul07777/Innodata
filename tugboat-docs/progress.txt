@@ -36,7 +36,8 @@ CONTENTS
   NEXT 3       1. Resume `tugboat run --run groq-run-3` each day until the first pipeline task docks (M3)
                2. G6's independent solve on the five hero tasks: `tugboat gates <task> --only G6`
                3. A bigger model budget (Groq Developer plan, a Claude key or organizer credits, B3)
-  TOP RISK     Model budget (B3): one Builder job uses most of a free day's 200,000 Groq tokens
+  TOP RISK     Model budget (B3): the free plan's 200,000 tokens a day per model; the agentless
+               Builder (D31) cuts a build from a whole day to at most 32,000 tokens
   COUNTERS     ready 0 · being checked 5 (G6 solve waiting) · pipeline seeds: 3 waiting, 1 rejected ·
                spend $0 · manual fixes 0
 
@@ -331,6 +332,25 @@ almost-right code caught · G5 broken old feature caught · G6 fairness · G7 ne
 ====================================================================================================
 
 One entry per finished task, newest first.
+
+
+Task: agentless Builder and solver, model fallback (Engineer), 6 December 2026
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  - Done: tugboat/agents/agentless.py. On Groq the Builder and G6's independent solve write
+    search/replace edits in one answer per attempt; Tugboat applies them to the base commit,
+    compiles them, and Harbor's oracle agent runs click's own tests on the result in Docker. A
+    failed attempt gets back only the failing test names and assertion lines. G6 on Groq now solves
+    with gpt-oss-20b, a second model. A model that reaches its daily cap hands its requests to the
+    next in [groq] fallback. Groq's one-off 400s ("Failed to generate JSON", "Tool choice is none,
+    but model called a tool") are asked again instead of rejecting the seed.
+  - Numbers: 113 unit tests pass. Dry run with no tokens on no-color-env: the hero reference sent
+    through the edit applier scores 1.0 on the draft verifier; the same with echo()'s newline
+    broken scores 0.0 and returns the failing tests (test_nargs_star and others) with their
+    assertions. Expected cost of a build: at most 8,000 tokens an attempt, four attempts.
+  - Learned: the old terminus-2 job had spent gpt-oss-120b's whole day before it was stopped, and
+    gpt-oss-20b's day was spent too, so the first live agentless build waits for the caps.
+  - Next: resume groq-run-3 once the caps free up; the first pipeline-made task (M3).
 
 
 Task: Groq live runs, hero tasks 2 to 5, submission deck (all roles), 5 and 6 December 2026
@@ -755,6 +775,17 @@ Template for the next entries:
 |     |       |                                       | can check              |                   |
 +-----+-------+---------------------------------------+------------------------+-------------------+
 | D30 | 6 Dec | No demo video for now                 | Owner's decision       | Judges expect one |
++-----+-------+---------------------------------------+------------------------+-------------------+
+| D31 | 6 Dec | On Groq the Builder and G6's solve    | One terminus-2 Builder | Weaker patches    |
+|     |       | are agentless: one answer of edits    | job used a free day;   | than an agent     |
+|     |       | per attempt, checked by the oracle in | an attempt now costs   | that can explore; |
+|     |       | Docker (Agentless, Xia et al. 2024)   | one request, and tests | build_mode =      |
+|     |       |                                       | run without tokens     | "agent" undoes it |
++-----+-------+---------------------------------------+------------------------+-------------------+
+| D32 | 6 Dec | G6 on Groq solves with gpt-oss-20b;   | A second model reads   | 20b is weaker, so |
+|     |       | a capped model hands over to the next | the statement; the     | more G6 misses go |
+|     |       | in [groq] fallback                    | daily cap counts per   | to solve triage   |
+|     |       |                                       | model                  |                   |
 +-----+-------+---------------------------------------+------------------------+-------------------+
 
 
