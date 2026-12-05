@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useRun } from "../run.jsx";
-import { byTime, checkData, counts, latest, mins, money, plural, sentence, short, states, taskPath, total, WORD } from "../lib.js";
+import { byTime, checkData, counts, latest, made, madeNote, mins, money, plural, sentence, short, states, taskPath, total, WORD } from "../lib.js";
 import { DataNote, Fig, NextLink, Pill, sourceText, useTitle } from "../ui.jsx";
 
 function OwnData() {
@@ -45,6 +45,7 @@ function OwnData() {
 export default function Dashboard() {
   useTitle("Dashboard | Tugboat");
   const { data: D, mode, live, play, showLive } = useRun();
+  const P = made(D);
   const c = counts(D);
   const spend = total(D, 6);
   const now = latest(D);
@@ -65,7 +66,7 @@ export default function Dashboard() {
       <div className="head">
         <div>
           <p className="kicker">Dashboard</p>
-          <h1>{plural(c.ready, "task")} ready, none fixed by hand</h1>
+          <h1>{plural(c.ready, "task")} ready, {P.manual_fixes.length ? `${P.manual_fixes.length} fixed by hand` : "none fixed by hand"}</h1>
           <p className="sub">
             {sourceText(mode, D)} {D.run.repo ? `${D.run.repo} ${D.run.release} (commit ${D.run.commit}), ` : ""}first logged at{" "}
             {D.run.started}, last update at {now}.
@@ -88,7 +89,7 @@ export default function Dashboard() {
         <Fig big={c.checking + c.building} label="In progress" note={`${c.checking} being checked, ${c.building} being built`} />
         <Fig big={c.rejected} label="Rejected" note="Each with its reason" />
         <Fig big={money(spend)} label="Spent" note={`of the ${money(D.run.budget)} budget`} />
-        <Fig big={0} label="Manual fixes" note="Every task made by the pipeline" />
+        <Fig big={P.manual_fixes.length} label="Manual fixes" note={madeNote(P) || "Edits after a task docked"} />
       </div>
 
       <div className="grid2">

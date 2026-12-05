@@ -39,7 +39,7 @@
   "Context"
  ],
  "source": {
-  "made_at": "2026-12-05T22:43:49",
+  "made_at": "2026-12-05T22:48:09",
   "runs": [
    "20261205-113736",
    "20261205-195800",
@@ -61,17 +61,18 @@
    "judge-20261205-194449",
    "triage-groq",
    "groq-run-1",
-   "groq-run-2"
+   "groq-run-2",
+   "groq-run-3"
   ],
-  "latest_run": "groq-run-2"
+  "latest_run": "groq-run-3"
  },
  "run": {
   "repo": "pallets/click",
   "release": "8.5.1",
   "commit": "cf19179",
   "started": "18:25",
-  "now": "20:41",
-  "elapsed": "21 run logs",
+  "now": "22:46",
+  "elapsed": "22 run logs",
   "budget": 250,
   "target": 20,
   "ideas": 63,
@@ -940,22 +941,22 @@
   [
    "spec",
    "openai/gpt-oss-120b",
-   4,
-   0.018,
+   7,
+   0.029,
    0.0,
-   0.013,
+   0.018,
    0,
-   3
+   5
   ],
   [
    "critic",
    "openai/gpt-oss-120b",
-   2,
-   0.009,
+   4,
+   0.016,
    0.0,
-   0.003,
+   0.006,
    0,
-   1
+   2
   ],
   [
    "mine",
@@ -985,7 +986,7 @@
    0,
    0,
    0,
-   151
+   153
   ]
  ],
  "misses": [],
@@ -1005,5 +1006,16 @@
    "Independent solve for the fairness check, through terminus-2",
    "Reasoning effort low"
   ]
- ]
+ ],
+ "provenance": {
+  "manual_fixes": [],
+  "hand_built": [
+   "exception-notes",
+   "help-sections",
+   "negative-numbers",
+   "no-color-env",
+   "option-separator"
+  ],
+  "pipeline_made": 0
+ }
 }

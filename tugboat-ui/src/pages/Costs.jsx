@@ -1,5 +1,5 @@
 import { useRun } from "../run.jsx";
-import { counts, money, total } from "../lib.js";
+import { counts, made, madeNote, money, total } from "../lib.js";
 import { Bar, DataNote, Fig, NextLink, useTitle } from "../ui.jsx";
 
 const tokens = v => (Number(v) ? (Number(v) >= 10 ? Number(v).toFixed(1) : Number(v).toFixed(2)) + "M" : "–");
@@ -16,6 +16,7 @@ function priceText(s) {
 export default function Costs() {
   useTitle("Costs | Tugboat");
   const { data: D } = useRun();
+  const P = made(D);
   const c = counts(D);
   const spend = total(D, 6);
   const agent = D.stages.filter(s => s[0] === "Agent tests").reduce((x, s) => x + Number(s[6]), 0);
@@ -50,7 +51,7 @@ export default function Costs() {
         <Fig big={money(perAll)} label="With agent tests" note="3 agents, 3 tries each" />
         <Fig big={Math.round(workerMinutes)} label="Worker minutes per task" note={`${D.run.workers} workers in parallel`} />
         <Fig big={money(spend)} label="Spent so far" note={`of ${money(D.run.budget)}`} />
-        <Fig big={0} label="Manual fixes" note="Nothing edited by hand" />
+        <Fig big={P.manual_fixes.length} label="Manual fixes" note={madeNote(P) || "Edits after a task docked"} />
       </div>
 
       <div className="grid2 even">
@@ -148,8 +149,12 @@ export default function Costs() {
       <section className="sec">
         <h2>Manual fixes</h2>
         <p className="empty" style={{ marginTop: 12 }}>
-          No manual fixes in this run. Every task, test and file was made by the pipeline. Any human edit would be listed
-          here with who, what and why.
+          {P.manual_fixes.length
+            ? `Changed by hand after the pipeline docked them: ${P.manual_fixes.join(", ")}. MANUAL_FIXES.md says what changed.`
+            : "No manual fixes: no task the pipeline docked was edited afterwards. Any edit would be listed here."}
+          {P.hand_built.length ? ` ${P.hand_built.length === 1 ? "One task was" : `${P.hand_built.length} tasks were`} built by
+            hand, with Claude Code's help, to prove the task format and the checks: ${P.hand_built.join(", ")}. They pass
+            the same checks and are not counted as the pipeline's work.` : ""}
         </p>
       </section>
 

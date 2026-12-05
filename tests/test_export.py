@@ -69,3 +69,10 @@ def test_the_model_table_comes_from_the_settings(monkeypatch):
     assert rows[0][0] == s["groq"]["generator"] and rows[1][0] == s["groq"]["solver"]
     assert f"effort {s['groq']['effort'].get(s['models']['effort'], s['models']['effort'])}" in rows[0][2]
     assert s["groq"]["agent_kwargs"]["reasoning_effort"] in rows[1][2]
+
+
+def test_provenance_tells_hand_built_tasks_from_pipeline_made_ones(tmp_path):
+    d = build(path("tasks"), path("evidence"), tmp_path / "no-runs", ROOT / "seeds" / "click")
+    p = d["provenance"]
+    assert "no-color-env" in p["hand_built"] and p["manual_fixes"] == []
+    assert p["pipeline_made"] == len(d["tasks"]) - len(p["hand_built"])

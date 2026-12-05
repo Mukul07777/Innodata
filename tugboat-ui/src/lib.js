@@ -8,6 +8,10 @@ export const mins = hm => {
 };
 export const plural = (n, one, many) => `${n} ${n === 1 ? one : many || one + "s"}`;
 export const short = check => check.name.replace(/ check$/, "");
+// Who made the tasks and the manual fixes (edits after a task docked), from run.json; an older file has neither.
+export const made = D => D.provenance || { manual_fixes: [], hand_built: [], pipeline_made: null };
+export const madeNote = P => [P.pipeline_made ? plural(P.pipeline_made, "pipeline-made task") : "",
+  P.hand_built.length ? `${P.hand_built.length} hand-built` : ""].filter(Boolean).join("; ");
 export const total = (D, col) => D.stages.reduce((s, r) => s + Number(r[col]), 0);
 export const latest = D => (D.feed[0] || [D.run.now || "00:00"])[0];
 export const byTime = (a, b) => mins(b.time) - mins(a.time);
@@ -84,6 +88,10 @@ export function counts(D) {
   D.tasks.forEach(t => {
     if (t.st in c) c[t.st]++;
   });
+  // Seeds the pipeline turned down never dock, so they are counted from the runs' reports: each seed's latest outcome.
+  const last = {};
+  (D.pipeline || []).forEach(r => { last[r.seed] = r.status; });
+  c.rejected += Object.values(last).filter(s => s === "rejected").length;
   return c;
 }
 

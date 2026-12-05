@@ -305,8 +305,21 @@ def build(tasks_dir: Path, evidence: Path, runs_dir: Path, seeds_dir: Path) -> d
         "pipeline": pipeline_results(runs_dir) if runs_dir.exists() else [],
         "configs": [config_labels().get(c, c) for c in cols],
         "models": model_rows(s),
+        "provenance": provenance(folders, runs_dir),
     }
     return hidden(data)
+
+
+def provenance(folders: list[Path], runs_dir: Path) -> dict:
+    """Who made each task, and the manual fixes: changes to a docked task's files after the pipeline
+    docked it (the digest in the run log against the files now, as in MANUAL_FIXES.md)."""
+    from tugboat.report import manual_fixes
+
+    hand = [t.name for t in folders
+            if "hand-built" in (tomllib.loads((t / "task.toml").read_text(encoding="utf-8"))
+                                .get("metadata", {}).get("generator") or "")]
+    fixes = manual_fixes(folders[0].parent, runs_dir) if folders and runs_dir.exists() else []
+    return {"manual_fixes": [f["task"] for f in fixes], "hand_built": hand, "pipeline_made": len(folders) - len(hand)}
 
 
 def model_rows(s: dict) -> list[list[str]]:
