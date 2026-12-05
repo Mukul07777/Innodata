@@ -43,7 +43,7 @@ def test_body_for_a_strict_model():
     assert b["messages"][1] == {"role": "user", "content": "Who is wrong?"}
     assert b["response_format"]["type"] == "json_schema"
     assert b["response_format"]["json_schema"]["strict"] is True
-    assert b["reasoning_effort"] == "high" and b["max_completion_tokens"] == 4096
+    assert b["reasoning_effort"] == settings()["groq"]["effort"]["high"] and b["max_completion_tokens"] == 4096
     assert "thinking" not in b and "system" not in b
 
 
@@ -207,6 +207,24 @@ def test_groq_requests_fit_the_token_limit(monkeypatch):
     assert "def f1_3" in req["system"][0]["text"]
 
 
+def test_a_groq_answer_cap_is_what_the_prompt_leaves_of_the_minute(monkeypatch):
+    """Groq refuses a request whose prompt and answer cap pass tokens_per_minute, so the cap shrinks."""
+    monkeypatch.setenv("TUGBOAT_PROVIDER", "groq")
+    g = settings()["groq"]
+    big = "<repository>\n<code_map>\n</code_map>\n" + "".join(
+        f'<file path="src/m{i}.py">\n' + "\n".join(f"def f{i}_{j}(x):\n    return x + {j}\n" for j in range(200))
+        + "\n</file>\n" for i in range(9)) + "</repository>"
+    instructions = "You write specs. " * 400
+    req = model.Model.request(None, "openai/gpt-oss-120b", [{"type": "text", "text": big},
+                                                            {"type": "text", "text": instructions}],
+                              "Fix f1_3.", SCHEMA, max_tokens=32000)
+    sent = (sum(context.tokens(b["text"]) for b in req["system"]) + context.tokens("Fix f1_3.")
+            + int(g["framing_tokens"]) + context.tokens(json.dumps(SCHEMA)))
+    assert sent <= int(g["prompt_tokens"])
+    assert sent + req["max_tokens"] <= int(g["tokens_per_minute"])
+    assert req["max_tokens"] <= int(g["max_output_tokens"])
+
+
 def test_an_answer_that_misses_the_schema_is_asked_again(monkeypatch):
     calls = []
 
@@ -229,3 +247,9 @@ def test_an_answer_that_keeps_missing_the_schema_is_an_error(monkeypatch):
     monkeypatch.setattr(groq, "post", post)
     with pytest.raises(model.ModelError, match="does not match"):
         groq.send(request())
+
+
+def test_an_answer_cut_off_before_its_json_is_whole_is_asked_again():
+    assert groq.schema_miss("max completion tokens reached before generating a valid document: the output was "
+                            "truncated to fit max_completion_tokens")
+    assert not groq.schema_miss("Rate limit reached for model")

@@ -103,21 +103,26 @@ def has_key() -> bool:
     return bool(os.environ.get("GROQ_API_KEY")) if provider() == "groq" else claude_key()
 
 
-def fit_for_groq(system: list[dict], prompt: str, max_tokens: int) -> tuple[list[dict], int]:
-    """Cap the answer at [groq] max_output_tokens and cut the repository context (the first system
-    block) so the prompt fits [groq] prompt_tokens: Groq refuses a request whose prompt alone is over
-    the plan's per-minute input limit, and counts an answer's tokens only as it uses them. The numbers
-    come from tugboat.toml, never from live headers, so a replay rebuilds exactly the same requests."""
+def fit_for_groq(system: list[dict], prompt: str, max_tokens: int, schema: dict | None = None
+                 ) -> tuple[list[dict], int]:
+    """Cut the repository context (the first system block) so the prompt fits [groq] prompt_tokens, and
+    cap the answer at what is left of [groq] tokens_per_minute: Groq refuses at once a request whose
+    prompt and expected answer together pass the plan's per-minute limit, and it expects as long an
+    answer as max_tokens allows (or as the model's recent answers, when they were shorter). The
+    numbers come from tugboat.toml and Tugboat's own token estimate, never from live headers, so a
+    replay rebuilds exactly the same requests."""
     from tugboat.agents.context import tokens, trim_context
     from tugboat.config import settings
 
     g = settings()["groq"]
-    out = min(max_tokens, int(g["max_output_tokens"]))
+    framing = int(g["framing_tokens"]) + (tokens(json.dumps(schema)) if schema else 0)
     if system and system[0]["text"].startswith("<repository"):
-        rest = tokens(prompt) + sum(tokens(b["text"]) for b in system[1:]) + int(g["framing_tokens"])
+        rest = tokens(prompt) + sum(tokens(b["text"]) for b in system[1:]) + framing
         room = int(g["prompt_tokens"]) - rest
         system = [{**system[0], "text": trim_context(system[0]["text"], prompt, room)}, *system[1:]]
-    return system, out
+    sent = tokens(prompt) + sum(tokens(b["text"]) for b in system) + framing
+    out = min(max_tokens, int(g["max_output_tokens"]), int(g["tokens_per_minute"]) - sent)
+    return system, max(1, out)
 
 
 def system_blocks(*texts: str) -> list[dict]:
@@ -191,10 +196,10 @@ class Model:
         from tugboat.config import settings
 
         models = settings()["models"]
-        max_tokens = max_tokens or int(models.get("max_output_tokens", 32000))
-        effort = effort or models.get("effort", "high")
+        max_tokens = max_tokens or int(models["max_output_tokens"])
+        effort = effort or models["effort"]
         if provider() == "groq":
-            system, max_tokens = fit_for_groq(system, prompt, max_tokens)
+            system, max_tokens = fit_for_groq(system, prompt, max_tokens, schema)
         req = {"model": model, "max_tokens": max_tokens, "system": system,
                "messages": [{"role": "user", "content": prompt}],
                "thinking": {"type": "adaptive"}, "output_config": {"effort": effort}}

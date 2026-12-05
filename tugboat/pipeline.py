@@ -361,7 +361,8 @@ class Pipeline:
 # ---------------------------------------------------------------------- entry points
 
 
-def seeds_for(target: int, oversample: float = 0.0) -> list[dict]:
+def seeds_for(target: int, oversample: float = 0.0, count: int = 0) -> list[dict]:
+    """The seeds a run starts from: `count` of them, else target x [pipeline] oversample."""
     triaged = triage.load(ROOT / "seeds" / settings()["repo"]["name"] / "triaged.jsonl")
     if not triaged:
         raise NeedsKey("no triaged seeds yet: run `tugboat triage` (it calls a model)")
@@ -372,7 +373,7 @@ def seeds_for(target: int, oversample: float = 0.0) -> list[dict]:
             docked.add(dock.TaskSpec.from_task(t).upstream_request)
     fresh = [s for s in triaged if (s.get("url") or s["title"]) not in docked]
     oversample = oversample or float(settings()["pipeline"]["oversample"])
-    return triage.pick(fresh, max(target, int(target * oversample + 0.5)))
+    return triage.pick(fresh, count or max(target, int(target * oversample + 0.5)))
 
 
 def make(ledger: Ledger, work: Path, tasks_dir: Path, docking: bool, parallel: int, shards: int, say) -> Pipeline:
@@ -390,15 +391,17 @@ def report(results: list[dict], ledger: Ledger, folder: Path) -> dict:
     return body
 
 
-def run(target: int, run_name: str | None = None, parallel: int = 0, shards: int = 0, say=print) -> dict:
-    """Make up to `target` new docked tasks. Rerunning the same run name resumes it."""
+def run(target: int, run_name: str | None = None, parallel: int = 0, shards: int = 0, say=print,
+        seed_count: int = 0) -> dict:
+    """Make up to `target` new docked tasks from `seed_count` seeds (default: target x [pipeline]
+    oversample). Rerunning the same run name resumes it, with the seeds it started with."""
     s = settings()
     seeds, used = None, None
     if run_name and (path("runs") / run_name / "ledger.sqlite").exists():
         with Ledger(path("runs") / run_name, run_name) as old:
             seeds = old.settings().get("pipeline", {}).get("seeds")
             used = old.settings().get("pipeline", {}).get("provider")
-    seeds = seeds or seeds_for(target)
+    seeds = seeds or seeds_for(target, count=seed_count)
     restore = use_provider(used)  # a resumed run keeps the provider it started with
     ledger = Ledger.create(path("runs"), run_name, prices=s["prices"],
                            settings={"tugboat": s, "pipeline": {"target": target, "seeds": seeds,

@@ -356,6 +356,8 @@ def run(
     name: str = typer.Option(None, "--run", help="Run name; an existing run resumes where it stopped"),
     parallel: int = typer.Option(0, help="Seeds worked on side by side (default: tugboat.toml)"),
     shards: int = typer.Option(0, help="Containers per task for G4 and G5 (default: tugboat.toml)"),
+    seeds: int = typer.Option(0, help="Seeds to start from, most-wanted first across parts (default: the target "
+                              "times tugboat.toml [pipeline] oversample)"),
 ) -> None:
     """Make tasks end to end: spec, blind patch and tests, checks with repairs, dock. Resumable."""
     from tugboat.model import NeedsKey
@@ -366,7 +368,7 @@ def run(
 
     target = target or settings()["targets"]["ready_tasks"][0]
     try:
-        body = run_pipeline(target, name, parallel=parallel, shards=shards, say=typer.echo)
+        body = run_pipeline(target, name, parallel=parallel, shards=shards, say=typer.echo, seed_count=seeds)
     except NeedsKey as e:
         typer.echo(f"Waiting: {e}")
         raise typer.Exit(2)

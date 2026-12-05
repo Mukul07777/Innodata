@@ -131,12 +131,6 @@ agent = "terminus-2"
 model = "openai/gpt-oss-120b"
 label = "terminus-2 + gpt-oss-120b (Groq)"
 
-[trials.configs."terminus-2/gpt-oss-20b"]
-provider = "groq"
-agent = "terminus-2"
-model = "openai/gpt-oss-20b"
-label = "terminus-2 + gpt-oss-20b (Groq)"
-
 [ui]
 port = 8765           # tugboat serve and tugboat ui listen on 127.0.0.1 at this port
 dev_port = 5173       # Vite's dev server (tugboat ui --dev)
@@ -168,26 +162,28 @@ disable_web_search = true
 # here, since claude-code runs Claude models only. Model IDs from console.groq.com/docs/models.
 base_url = "https://api.groq.com/openai/v1"
 generator = "openai/gpt-oss-120b"   # strict JSON-schema answers, reasoning effort
-# The solver is a smaller model than the generator, as Sonnet is to Opus on Claude. Qwen3.8 27B, the one
-# other model family on the free plan, allows only 1,000 output tokens a minute there (measured 5 Dec
-# 2026): fewer than one agent turn or summary takes, so it cannot run an agent on that plan.
-solver = "openai/gpt-oss-20b"
-triage = "openai/gpt-oss-20b"       # Groq counts limits per model, so triage and G6 spare the generator's allowance
+# The solver drives Harbor's terminus-2 agent, and on the free plan only gpt-oss-120b can (measured 5 Dec
+# 2026): gpt-oss-20b answers terminus-2's prompt with a call to its built-in container.exec tool, which
+# Groq refuses, and Qwen3.8 27B allows 1,000 output tokens a minute, fewer than one agent summary takes.
+# So G6 solves with the generator's model there, in a fresh session that sees only instruction.md.
+solver = "openai/gpt-oss-120b"
+triage = "openai/gpt-oss-20b"       # Groq counts limits per model, so triage spares the generator's allowance
 harbor_agent = "terminus-2"
 litellm_prefix = "groq"
 # Models with strict structured outputs (constrained decoding), from Groq's Structured Outputs page;
 # other models get JSON object mode with the schema in the prompt.
 strict_models = ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b"]
-# Groq counts the tokens of a minute's requests, prompts and answers together, and refuses a request
-# that alone is over a per-minute limit (on the free plan, 8,000 tokens for each model). So each
-# prompt is cut to prompt_tokens (Tugboat's estimate, with room for Groq counting more): the
-# repository context keeps only the functions most related to the request. An answer counts only the
-# tokens it uses, so max_output_tokens is a cap, not a reservation. `tugboat groq` shows your plan's
-# numbers; on the Developer plan raise all three.
+# Groq counts a minute's prompts and answers together, and refuses at once a request whose prompt and
+# expected answer pass the per-minute limit (8,000 tokens for each model on the free plan); it expects
+# as long an answer as max_tokens allows. So each prompt is cut to prompt_tokens (the repository
+# context keeps only the functions most related to the request), and each answer's cap is what is left
+# of tokens_per_minute, up to max_output_tokens. Tugboat's token estimate runs about 10% above Groq's
+# count, which is the margin. `tugboat groq` shows your plan's numbers; on the Developer plan raise them.
 tokens_per_minute = 8000
-prompt_tokens = 5500
+prompt_tokens = 4800
 framing_tokens = 300                # what a request's roles and separators add to its text, by the same estimate
 max_output_tokens = 8192
+network_retries = 6                 # a dropped connection is sent again this many times, waiting longer each time
 max_wait_seconds = 180              # wait out short rate limits; a longer one (the daily cap) pauses the run
 schema_retries = 3                  # ask again when Groq refuses an answer that does not match the JSON schema
 timeout_seconds = 300
@@ -197,17 +193,30 @@ timeout_seconds = 300
 "openai/gpt-oss" = ["low", "medium", "high"]
 "qwen/qwen3.8" = ["low", "medium", "high"]
 
+[groq.effort]
+# Tugboat's effort levels ([models] effort, or a station's own) as Groq's reasoning_effort. At high effort
+# gpt-oss-120b wrote answers of 6,000 tokens and more for one spec (measured 5 Dec 2026): most of a
+# minute's allowance on the free plan, and some ran past max_output_tokens. So on Groq high and above
+# run as medium; on the Developer plan, map them to "high".
+low = "low"
+medium = "medium"
+high = "medium"
+xhigh = "medium"
+max = "medium"
+
 [groq.agent_kwargs]
-# Passed to terminus-2 as --ak key=value. Groq refuses a request that alone is over tokens_per_minute,
-# and terminus-2's summary step sends the whole history plus its own prompt and writes a long answer.
-# So the history is summarized once it passes model_info.max_input_tokens -
-# proactive_summarization_threshold (2500 tokens), which keeps every request, summaries and one long
-# command output included, under 8000. LiteLLM waits out the per-minute limit (num_retries).
+# Passed to terminus-2 as --ak key=value. Groq refuses a request whose prompt and expected answer pass
+# tokens_per_minute, and terminus-2 sends its whole history every turn; its summary step sends the
+# history plus its own prompt. So the history is summarized once it passes model_info.max_input_tokens
+# - proactive_summarization_threshold (2500 tokens), and every answer, a summary included, is capped
+# at 2000 tokens: a request stays under 8000 even after one long command output (terminus-2 keeps up
+# to 10,000 bytes of it). A longer answer is cut, and terminus-2 asks for it again in parts. LiteLLM
+# waits out the per-minute limit (num_retries).
 max_turns = 80
 proactive_summarization_threshold = 2000
 reasoning_effort = "low"
-model_info = { max_input_tokens = 4500, max_output_tokens = 3000, input_cost_per_token = 0.0, output_cost_per_token = 0.0, litellm_provider = "groq", mode = "chat" }
-llm_kwargs = { max_tokens = 3000, num_retries = 12 }
+model_info = { max_input_tokens = 4500, max_output_tokens = 2000, input_cost_per_token = 0.0, output_cost_per_token = 0.0, litellm_provider = "groq", mode = "chat" }
+llm_kwargs = { max_tokens = 2000, num_retries = 12 }
 
 [prices]
 # US dollars per million tokens, used by the run log's cost meter. List prices from plan.txt

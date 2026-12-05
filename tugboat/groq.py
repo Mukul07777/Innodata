@@ -18,6 +18,7 @@ Standard library only (urllib), so it needs no extra package.
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import re
@@ -82,8 +83,9 @@ def body_of(request: dict) -> dict:
                 + json.dumps(fmt["schema"]))
     for prefix, allowed in g["reasoning_effort"].items():
         if model.startswith(prefix) and cfg.get("effort"):
-            effort = {"max": "high", "xhigh": "high"}.get(cfg["effort"], cfg["effort"])
-            body["reasoning_effort"] = effort if effort in allowed else "medium"
+            effort = g["effort"].get(cfg["effort"], cfg["effort"])  # [groq.effort]
+            if effort in allowed:
+                body["reasoning_effort"] = effort
     return body
 
 
@@ -119,9 +121,11 @@ def reason(body: str) -> str:
 
 
 def schema_miss(why: str) -> bool:
-    """Groq's refusal of an answer that does not match the JSON schema (json_validate_failed)."""
+    """Groq's refusal of an answer that does not match the JSON schema (json_validate_failed), or that
+    was cut off at max_completion_tokens before the JSON was whole; asked again, the answer differs."""
     w = why.lower()
-    return "does not match the expected schema" in w or "failed to validate json" in w or "json_validate_failed" in w
+    return any(s in w for s in ("does not match the expected schema", "failed to validate json",
+                                "json_validate_failed", "max completion tokens reached"))
 
 
 def post(body: dict, timeout: float) -> tuple[dict, dict]:
@@ -141,8 +145,8 @@ def send(request: dict) -> tuple[dict, Usage]:
     g = settings()["groq"]
     body = body_of(request)
     model = body["model"]
-    budget, waited, misses = float(g["max_wait_seconds"]), 0.0, 0
-    for attempt in range(10 + int(g["schema_retries"])):
+    budget, waited, misses, drops = float(g["max_wait_seconds"]), 0.0, 0, 0
+    for attempt in range(10 + int(g["schema_retries"]) + int(g["network_retries"])):
         try:
             data, headers = post(body, float(g["timeout_seconds"]))
             keep_limits(model, headers)
@@ -154,7 +158,7 @@ def send(request: dict) -> tuple[dict, Usage]:
                 raise ModelError(f"Groq: this request is larger than your plan allows ({why}). Lower "
                                  "[groq] tokens_per_minute in tugboat.toml to your plan's limit (`tugboat groq` "
                                  "shows it).") from e
-            if e.code == 400 and schema_miss(why) and misses < int(g.get("schema_retries", 3)):
+            if e.code == 400 and schema_miss(why) and misses < int(g["schema_retries"]):
                 misses += 1  # Groq checks the answer against the schema and refuses it: ask again
                 continue
             if e.code == 429 or e.code >= 500:
@@ -166,10 +170,13 @@ def send(request: dict) -> tuple[dict, Usage]:
                 waited += wait
                 continue
             raise ModelError(f"Groq answered {e.code}: {why}") from e
-        except urllib.error.URLError as e:
-            if attempt >= 3:
-                raise ModelError(f"Groq could not be reached: {e.reason}") from e
-            time.sleep(2.0 ** attempt)
+        except (urllib.error.URLError, http.client.HTTPException, ConnectionError, TimeoutError) as e:
+            drops += 1  # a dropped or refused connection: wait and send again ([groq] network_retries)
+            if drops > int(g["network_retries"]):
+                raise ModelError(f"Groq could not be reached: {getattr(e, 'reason', e)}") from e
+            wait = min(float(g["max_wait_seconds"]) / 4, 2.0 ** drops)
+            time.sleep(wait)
+            waited += wait
     else:
         raise RateLimited(f"Groq kept refusing {model}; rerun the same run later to resume.")
     choice = data["choices"][0]
