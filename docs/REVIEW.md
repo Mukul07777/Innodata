@@ -9,7 +9,7 @@ what each stop shows, what to look for, and what each choice does.
 | Stop | When | What you see | Your choices |
 | --- | --- | --- | --- |
 | **Seeds** (`run.seeds`) | Before anything is made | The real GitHub feature requests the run picked, each with the part of click it touches and why it was picked | Approve all, approve only some (untick the rest, or `--keep 473,742`), or reject |
-| **Statement** (`<seed>.spec`) | After the task statement is written, before any code | The title, a summary, the numbered requirements R1..Rn, what is out of scope, and the interface | Approve, edit the requirements and approve, or reject |
+| **Statement** (`<seed>.spec`) | After the task statement is written, before any code | The title, a summary, the numbered requirements R1..Rn, what is out of scope, and the interface | Approve, edit and approve, or reject. The terminal prompt edits the requirements; `--edit-file` and the web app can also change the title, summary, interface, examples and out-of-scope list |
 | **Patch** (`<seed>.patch`) | After the reference solution is written and passes click's old tests | The change to click as a diff, and which old tests still pass | Approve, ask for it to be done again with advice (`redo`), or reject |
 | **Dock** (`<seed>.dock`) | After every check has passed, before the task joins the finished tasks | The task's check results, its test counts and its folder | Approve or reject |
 
@@ -44,7 +44,7 @@ without the questions, for example from a script:
 ```sh
 uv run python -m tugboat review run.seeds --approve --keep 473,742
 uv run python -m tugboat review seed-473.spec --approve
-uv run python -m tugboat review seed-944.spec --edit-file my-edits.json   # {"requirements": ["...", "..."]}
+uv run python -m tugboat review seed-944.spec --edit-file my-edits.json   # any of title, summary, interface, requirements, examples, out_of_scope
 uv run python -m tugboat review seed-473.patch --redo "keep the old default when the flag is unset"
 uv run python -m tugboat review seed-742.dock --reject "too close to an existing task"
 ```

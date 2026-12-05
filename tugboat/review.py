@@ -22,7 +22,7 @@ from tugboat import explain
 from tugboat.config import settings
 
 STOPS = ("seeds", "spec", "patch", "dock")
-EDITABLE = ("title", "summary", "requirements", "out_of_scope")
+EDITABLE = ("title", "summary", "interface", "requirements", "examples", "out_of_scope")
 lock = threading.Lock()
 
 
@@ -153,13 +153,16 @@ def find(runs_dir: Path, item_id: str, run: str | None = None) -> tuple[Path, di
 
 def check_edits(edits) -> dict:
     if not isinstance(edits, dict) or not edits:
-        raise ReviewError("Choose what to change: a title, a summary, the requirements or what is out of scope.")
+        raise ReviewError("Choose what to change: the title, summary, interface, requirements, examples or what is out of scope.")
     bad = sorted(set(edits) - set(EDITABLE))
     if bad:
         raise ReviewError(f"You can edit {', '.join(EDITABLE)}; not {', '.join(bad)}.")
-    for key in ("title", "summary"):
+    for key in ("title", "summary", "interface"):
         if key in edits and not (isinstance(edits[key], str) and edits[key].strip()):
             raise ReviewError(f"The {key} cannot be empty.")
+    if "examples" in edits and not (isinstance(edits["examples"], list)
+                                    and all(isinstance(x, str) and x.strip() for x in edits["examples"])):
+        raise ReviewError("The examples must be a list of code snippets (an empty list removes them).")
     for key in ("requirements", "out_of_scope"):
         if key in edits:
             v = edits[key]
@@ -222,11 +225,11 @@ def post_decision(runs_dir: Path, item_id: str, run: str | None, body) -> tuple[
 
 
 def apply_spec_edits(spec: dict, edits: dict | None) -> dict:
-    """A copy of a spec with a person's edits: new title, summary, out of scope, and requirement texts
+    """A copy of a spec with a person's edits: new title, summary, interface, examples, out of scope, and requirement texts
     (types are kept by position; added ones are "core")."""
     new = json.loads(json.dumps(spec))
     edits = edits or {}
-    for key in ("title", "summary", "out_of_scope"):
+    for key in ("title", "summary", "interface", "examples", "out_of_scope"):
         if key in edits:
             new[key] = edits[key]
     if "requirements" in edits:
