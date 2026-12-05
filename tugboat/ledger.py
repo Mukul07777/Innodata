@@ -207,6 +207,34 @@ class Ledger:
                    f"{usage.output_tokens} out, ${cost:.4f}", key=key[:12], usage=asdict(usage), cost=cost)
         return response
 
+    def record(self, task: str | None, stage: str, request: dict, response: dict, usage: Usage,
+               cost: float | None = None, seconds: float = 0.0) -> None:
+        """Store a call made elsewhere (an agent trial in Harbor), so a replay can answer it too."""
+        key = request_key(request)
+        model = str(request.get("model", "?"))
+        cost = cost_usd(model, usage, self.prices) if cost is None else cost
+        with self.lock, self.db:
+            self.db.execute("INSERT OR REPLACE INTO calls VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                            (key, self.run, now(), task, stage, model, json.dumps(request, default=str),
+                             json.dumps(response, default=str), usage.input_tokens, usage.cache_read_tokens,
+                             usage.cache_write_tokens, usage.output_tokens, cost, seconds))
+
+    def recorded(self, request: dict) -> dict | None:
+        """The recorded response to a request, from this run or the run being replayed."""
+        hit = self._recorded(request_key(request))
+        return json.loads(hit[0]) if hit is not None else None
+
+    def spent(self, task: str | None = None) -> float:
+        """Dollars this run has spent on model calls and agent trials, for one task or in all."""
+        sql, args = "SELECT COALESCE(SUM(cost_usd), 0) FROM calls WHERE run = ?", [self.run]
+        if task:
+            sql, args = sql + " AND task = ?", args + [task]
+        return float(self.db.execute(sql, args).fetchone()[0])
+
+    def settings(self) -> dict:
+        row = self.db.execute("SELECT settings FROM runs WHERE id = ?", (self.run,)).fetchone()
+        return json.loads(row[0]) if row and row[0] else {}
+
     # ------------------------------------------------------------------ reports
 
     def costs(self) -> list[dict]:

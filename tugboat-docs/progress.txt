@@ -27,14 +27,14 @@ CONTENTS
 ====================================================================================================
 
   AS OF        Saturday 5 December 2026
-  PHASE        Phase A "Seaworthy": the spike is done; templates and checks are next
+  PHASE        Phase A "Seaworthy": every station is built; the first live run waits for the API key
   HEALTH       On track
-  DONE         Research · plan · web app · spike · skeleton · `tugboat gates` runs G0 to G5
-  PROGRESS     21 of 39 board items (54%) · milestones 3 of 14 · hero tasks 1 of 5 through G0-G3
-  NEXT 3       1. Add the API key to .env: seed triage, G6's solve and the spec writer start
-               2. Spec writer, builder and test writer: the first automatic task (M3)
-               3. README quickstart tested on a clean machine
-  TOP RISK     No API key yet (B3): it blocks the builder, the test writer and agent tests
+  DONE         Research · plan · web app · spike · checks G0-G7 · judge mode · agent stations built
+  PROGRESS     23 of 39 board items (59%) · 10 more built, waiting for the key · milestones 3 of 14
+  NEXT 3       1. Hero tasks 2 to 5 built by hand and through every check (M4)
+               2. Add the API key to .env, then `tugboat triage` and `tugboat run --target 1` (M3)
+               3. README quickstart tested on a clean machine, and CI
+  TOP RISK     No API key yet (B3): every station is built, but none has met a real model
   COUNTERS     ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0
 
 How to update this file: when a task is done, change the Status column in the milestones, tick the
@@ -45,19 +45,23 @@ work board, fill the check scoreboard, add a work log entry, and log every decis
 2. How much is done
 ====================================================================================================
 
-  Whole work board          ███████████░░░░░░░░░   54%   21 of 39 items
+  Whole work board          ████████████░░░░░░░░   59%   23 of 39 items
 
   Planning and research     ██████████░░░░░░░░░░   50%   2 of 4
   Web app and story         ████████████░░░░░░░░   60%   6 of 10
   Pipeline                  ███████████░░░░░░░░░   56%   5 of 9
   Checks G0 to G7           ████████████████░░░░   80%   8 of 10
-  Agents and agent tests    ░░░░░░░░░░░░░░░░░░░░    0%   0 of 6
+  Agents and agent tests    ███████░░░░░░░░░░░░░   33%   2 of 6
+
+  Built, waiting for key    █████████████░░░░░░░   63%   10 of 16 open items built and tested;
+                                                  they run once the API key is in .env
 
   Milestones                ████░░░░░░░░░░░░░░░░   21%   3 of 14 (M0, M1 and M2 done; M3 next)
   Hero tasks through G0-G3  ████░░░░░░░░░░░░░░░░   20%   1 of 5
   Ready tasks               ░░░░░░░░░░░░░░░░░░░░    0%   0 of 20 to 30
 
-The bars count work-board items, so every item weighs the same.
+The bars count work-board items, so every item weighs the same. An item is ticked only when it has
+run for real; code that waits for the API key is counted in its own bar.
 
 Done so far:
 
@@ -86,23 +90,28 @@ Done so far:
   - Web app on live data: the dashboard and every page read Tugboat's real run log, updating as it
     grows.
   - Judge mode: one `docker compose run --rm judge` checks everything and writes a report.
+  - Agent stations, built and unit-tested with a fake model: seed triage and the capability miner,
+    the Spec Writer and ambiguity critic, the Builder (Harbor's claude-code), the blind Test Writer,
+    the triage judge, plausible-wrong versions for G4, `tugboat run`, `tugboat replay` and `tugboat
+    trials`. Every model call and agent trial goes through the run log, so a recorded run rebuilds
+    with no key.
 
 Still to do, the core of the entry:
 
-  - Pipeline (Captain, 5 items): the seed triage, the spec writer, the builder hand-off, `tugboat
-    run` and `tugboat replay`.
-  - Checks (Engineer, 2 items): G6's independent solve and G4's model-written wrong versions, both
+  - Pipeline (Captain, 4 items): built; the seed triage, the spec writer, `tugboat run` and `tugboat
+    replay` need their first live run.
+  - Checks (Engineer, 2 items): G6's independent solve and G4's model-written wrong versions, built,
     waiting for the API key.
-  - Agents (Navigator, 6 items): builder, blind test writer, independent solver and agent tests.
-    They need an API key (B3).
+  - Agents (Navigator, 4 items): builder, blind test writer, independent solver and agent tests,
+    built, waiting for the API key (B3).
   - Web app and story (Bosun, 4 items): the replay button, a tested README, the deck and the demo
     video.
   - Everyone (2 items): confirm the submission deadline and put a name on each role.
 
 Honest reading: one task is proven end to end by hand, and every check works except the two parts
-that call a model. The pipeline that makes tasks automatically does not exist yet, and nothing that
-calls a model can start without an API key. By effort the project is still further from done than
-29% suggests.
+that call a model. The pipeline that makes tasks automatically now exists and passes its tests with
+a fake model, but no real model has seen a prompt yet: the first live run will surely need prompt
+fixes. Hero tasks 2 to 5 are the next key-free work.
 
 
 ====================================================================================================
@@ -178,11 +187,14 @@ Captain (pipeline lead)
   [x] Seed Miner, first sort: saved snapshot of click's open issues, docs and typing drops, part
       guess, open-PR and bug hints (`tugboat seeds`)
   [ ] Seed triage by the model (bug or feature, kind of change, testable, exploit-free) and the
-      capability miner (needs B3)
-  [ ] Spec Writer and ambiguity critic, writing instruction.md and spec.json
+      capability miner: built (`tugboat triage`), first live run waits on B3
+  [ ] Spec Writer and ambiguity critic, writing instruction.md and spec.json: built and unit-tested,
+      first live run waits on B3
   [x] Packager templates for the five task parts (they rebuild no-color-env byte for byte)
-  [ ] `tugboat run --target N` end to end, with resume after a crash
-  [ ] `tugboat replay` that rebuilds every task without API keys
+  [ ] `tugboat run --target N` end to end, with resume after a crash: built; proven with a fake
+      model (dock after one repair, resume, replay), first live run waits on B3
+  [ ] `tugboat replay` that rebuilds every task without API keys: built and proven with a fake
+      model; needs one recorded live run
 
 
 Engineer (validation lead)
@@ -196,23 +208,30 @@ Engineer (validation lead)
       green on the hand-built task; G3 is code (tugboat/gates/g3_matrix.py)
   [x] G4 mutator on the patch's own lines, run in the task image with networking off (15 of 15
       caught on no-color-env)
-  [ ] G4 plausible-wrong versions written by the model (needs an API key, B3)
+  [ ] G4 plausible-wrong versions written by the model: scoring proven in Docker (3 of 3
+      hand-written wrong versions caught on no-color-env); the writing waits on B3
   [x] G5 sabotage built from the coverage map (13 of 13 caught on no-color-env)
   [x] G7 newness search on upstream main and behaviour fingerprints (no-color-env: new, first task)
   [x] G6 requirement trace and leak check (no-color-env: 6 of 6 rules tested, 13 of 13 tests traced,
       no leak)
-  [ ] G6 independent solve by claude-sonnet-5-5: the code is ready and runs once the key is in .env
+  [ ] G6 independent solve by claude-sonnet-5-5: ready, now recorded in the run log so replays need
+      no key; runs once the key is in .env
 
 
 Navigator (agents and trials lead)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-  [ ] Builder through Harbor's claude-code agent, with patch harvest
-  [ ] Test Writer, blind to the patch, with the repair loop and triage judge
-  [ ] Independent solver (claude-sonnet-5-5) for G6
-  [ ] Budget guard, prompt caching and a concurrency cap
-  [ ] Agent tests: 3 configurations, 3 tries each, on the hero tasks
-  [ ] docs/MODELS.md declaring every AI tool and model
+  [ ] Builder through Harbor's claude-code agent, with patch harvest: plumbing proven with the
+      oracle in place of the agent (2,459 old tests pass, patch harvested and trimmed to src/);
+      waits on B3
+  [ ] Test Writer, blind to the patch, with the repair loop and triage judge: built and unit-tested;
+      waits on B3
+  [ ] Independent solver (claude-sonnet-5-5) for G6: built (see G6 above); waits on B3
+  [x] Budget guard, prompt caching and a concurrency cap (tugboat/model.py; cache hits are measured
+      on the first live run)
+  [ ] Agent tests: 3 configurations, 3 tries each, on the hero tasks: `tugboat trials` built; waits
+      on B3
+  [x] docs/MODELS.md declaring every AI tool and model, what each station sees and the cost controls
 
 
 Bosun (web app and story lead)
@@ -313,6 +332,32 @@ almost-right code caught · G5 broken old feature caught · G6 fairness · G7 ne
 ====================================================================================================
 
 One entry per finished task, newest first.
+
+
+Task: agent stations, `tugboat run` and `tugboat replay` (Captain, Navigator), 5 December 2026
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  - Done: tugboat/model.py sends every model call through the run log, with structured outputs,
+    prompt-cache breakpoints on the repository context, a budget guard, a concurrency cap, and a
+    "waiting" state without a key. The stations are in tugboat/agents/: seed triage and the
+    capability miner, the Spec Writer and ambiguity critic (at most two revisions), the Builder
+    (Harbor's claude-code on a draft task whose verifier only checks that old tests still pass), the
+    blind Test Writer with local rule checks, the triage judge, gap descriptions for surviving
+    mutants, and plausible-wrong versions for G4. tugboat/pipeline.py runs seeds side by side
+    through spec, build, tests, checks and at most two repairs, then docks or rejects with a reason;
+    `tugboat replay` rebuilds a run from its log and compares each task byte for byte. `tugboat
+    trials` runs the three agent configurations and labels difficulty. docs/MODELS.md declares every
+    model and what each station sees.
+  - Numbers: 64 unit tests pass (24 new). The Builder's plumbing, run with the oracle in place of
+    claude-code, kept all 2,459 old tests green and harvested the patch from the trial's artifacts
+    in 132 s. Three hand-written plausible-wrong versions of no-color-env were all caught by G4 (18
+    of 18 with the mutants) in 107 s. Spend $0.
+  - Learned: a revised spec identical to the old one gets the critic's cached answer, so the critic
+    loop is bounded by the cache as well as the revision count. Harbor saves the collect hook's diff
+    under artifacts/tmp/tugboat/agent.patch in each trial, which is all the Builder needs.
+  - Next: hero tasks 2 to 5 by hand through every check; then, with the key, `tugboat triage` and
+    `tugboat run --target 1` (M3).
+  - Blockers: B3, the API key in .env.
 
 
 Task: judge mode (Bosun), done 5 December 2026
@@ -642,6 +687,27 @@ Template for the next entries:
 |     |       |                                       | image needs none, and  |                   |
 |     |       |                                       | nested containers can  |                   |
 |     |       |                                       | mount the same folders |                   |
++-----+-------+---------------------------------------+------------------------+-------------------+
+| D23 | 5 Dec | Every agent trial (Builder, G6 solve, | One rule for resume    | Harbor gains its  |
+|     |       | sea trials) goes through the run log  | and replay: nothing    | own replay        |
+|     |       | like a model call, keyed by a         | outside the log        |                   |
+|     |       | fingerprint of the task folder        | decides an outcome, so |                   |
+|     |       |                                       | a recorded run         |                   |
+|     |       |                                       | rebuilds with no key   |                   |
+|     |       |                                       | and the meter counts   |                   |
+|     |       |                                       | agent dollars too      |                   |
++-----+-------+---------------------------------------+------------------------+-------------------+
+| D24 | 5 Dec | The Spec Writer returns a structured  | Every statement has    | Statements read   |
+|     |       | spec (JSON schema) and code renders   | the same shape, G6 can | as templated      |
+|     |       | instruction.md from it                | trace R1..Rn, and      |                   |
+|     |       |                                       | requirement types feed |                   |
+|     |       |                                       | the sea-trial report   |                   |
++-----+-------+---------------------------------------+------------------------+-------------------+
+| D25 | 5 Dec | Plausible-wrong versions are          | Models write unified   | Edits keep        |
+|     |       | find-and-replace edits on the patched | diffs badly; an edit   | failing to apply  |
+|     |       | files, applied and scored inside the  | whose find text is not |                   |
+|     |       | task image with the G4 mutants        | unique is dropped      |                   |
+|     |       |                                       | before Docker runs     |                   |
 +-----+-------+---------------------------------------+------------------------+-------------------+
 
 

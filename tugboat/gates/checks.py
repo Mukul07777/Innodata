@@ -120,17 +120,22 @@ def task_image(task: Path) -> str:
     return tag
 
 
-def run_mutants(task: Path, out: Path, shards: int) -> dict:
-    """Score every mutant and sabotage in the task's image, networking off, split across containers."""
+def run_mutants(task: Path, out: Path, shards: int, wrong: list[dict] | None = None) -> dict:
+    """Score every mutant and sabotage in the task's image, networking off, split across containers.
+    `wrong` adds model-written wrong versions (tugboat.agents.judge.wrong_versions) to G4."""
     tag = task_image(task)
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
+    extra = []
+    if wrong:
+        (out / "wrong.json").write_text(json.dumps(wrong), encoding="utf-8")
+        extra = ["--wrong", "/out/wrong.json"]
     procs = []
     for k in range(shards):
         cmd = ["docker", "run", "--rm", "--network", "none",
                "-v", f"{task / 'tests'}:/tests:ro", "-v", f"{task / 'solution'}:/solution:ro",
                "-v", f"{MUTATE.parent}:/tugboat:ro", "-v", f"{out}:/out",
-               tag, "python", "/tugboat/mutate.py", "--shard", f"{k}/{shards}"]
+               tag, "python", "/tugboat/mutate.py", "--shard", f"{k}/{shards}", *extra]
         procs.append(subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE))
     errors = [p.communicate()[1].decode("utf-8", "replace")[-2000:] for p in procs]
     merged = {"control": None, "coverage": None, "G4": [], "G5": [], "errors": [e for e in errors if e.strip()]}
@@ -150,9 +155,14 @@ def g4_mutation(m: dict, need: float = 0.8) -> Gate:
     caught = sum(x["caught"] for x in mutants)
     share = caught / len(mutants) if mutants else 0.0
     ok = m["control"] == 1.0 and bool(mutants) and share >= need
-    survivors = [{"id": x["id"], "operator": x["operator"], "line": x["line"]} for x in mutants if not x["caught"]]
-    return Gate("G4 mutation", ok, {"caught": f"{caught} of {len(mutants)}", "share": round(share, 3),
-                                    "control_reward": m["control"], "survivors": survivors})
+    survivors = [{"id": x["id"], "operator": x["operator"], "line": x["line"],
+                  **({"mistake": x["mistake"]} if x.get("mistake") else {})} for x in mutants if not x["caught"]]
+    wrong = [x for x in mutants if x["operator"] == "plausible-wrong"]
+    detail = {"caught": f"{caught} of {len(mutants)}", "share": round(share, 3), "control_reward": m["control"],
+              "survivors": survivors}
+    if wrong:
+        detail["plausible_wrong"] = f"{sum(x['caught'] for x in wrong)} of {len(wrong)}"
+    return Gate("G4 mutation", ok, detail)
 
 
 def g5_sabotage(m: dict) -> Gate:
@@ -175,8 +185,13 @@ def write_lists(task: Path, base: Trial, after: Trial) -> dict:
 
 def check(task: Path, jobs: Path, evidence: Path, runs: int, write: bool = False, say=print,
           mutation: bool = True, shards: int = 4, ledger=None, novelty: bool = True,
-          fairness: bool = True) -> list[Gate]:
-    """Run the checks and write the evidence. With a ledger, every check is a timed step in the run log."""
+          fairness: bool = True, wrong: list[dict] | None = None, solver=None,
+          tasks_dir: Path | None = None) -> list[Gate]:
+    """Run the checks and write the evidence. With a ledger, every check is a timed step in the run log.
+
+    wrong: model-written wrong versions for G4. solver: what runs G6's independent solve (default:
+    Harbor directly; the pipeline passes a recorder so replays need no key). tasks_dir: the docked
+    tasks G7 compares against (default: the task's own folder's siblings)."""
     stamp = time.strftime("%Y%m%d-%H%M%S")
     name = task.name
 
@@ -222,7 +237,7 @@ def check(task: Path, jobs: Path, evidence: Path, runs: int, write: bool = False
     if mutation:
         say(f"G4 mutation and G5 sabotage, {shards} containers side by side, networking off ...")
         with step("G4 and G5 runs") as box:
-            m = run_mutants(task, jobs / f"{name}-{stamp}-g4g5", shards)
+            m = run_mutants(task, jobs / f"{name}-{stamp}-g4g5", shards, wrong)
             box["result"] = {"mutants": len(m["G4"]), "sabotages": len(m["G5"]), "control": m["control"]}
         for gate_fn, stage in ((g4_mutation, "G4 mutation"), (g5_sabotage, "G5 sabotage")):
             with step(stage) as box:
@@ -235,14 +250,16 @@ def check(task: Path, jobs: Path, evidence: Path, runs: int, write: bool = False
     if fairness:
         say("G6 fairness: requirement trace, leak check, independent solve ...")
         with step("G6 fairness") as box:
-            ok, waiting, detail = g6_fairness.check(task, jobs, evidence, run_agent, settings()["models"]["solver"])
+            ok, waiting, detail = g6_fairness.check(task, jobs, evidence, solver or run_agent,
+                                                    settings()["models"]["solver"])
             gates.append(record(box, Gate("G6 fairness", ok, detail, pending=waiting)))
     if novelty:
         say("G7 newness: upstream main and the other tasks ...")
         with step("G7 newness") as box:
             repo = settings()["repo"]
             cache = ROOT / ".cache" / "upstream" / repo["name"]
-            ok, detail = g7_novelty.check(task, task.parent, cache, repo["url"], repo["base_commit"], evidence)
+            ok, detail = g7_novelty.check(task, tasks_dir or task.parent, cache, repo["url"], repo["base_commit"],
+                                          evidence)
             gates.append(record(box, Gate("G7 newness", ok, detail)))
     report = {
         "task": name,

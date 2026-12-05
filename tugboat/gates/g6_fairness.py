@@ -86,11 +86,12 @@ def leak(task: Path) -> dict:
 
 def solve(task: Path, jobs: Path, run_agent, model: str) -> dict:
     """The independent solve, or why it is waiting."""
-    if not os.environ.get("ANTHROPIC_API_KEY"):
+    extra = ["-m", f"anthropic/{model}", "--ak", "disable_web_search=true"]
+    able = getattr(run_agent, "available", None)  # a recorder can answer from a recorded run
+    if not (able(task, "claude-code", 1, extra) if able else os.environ.get("ANTHROPIC_API_KEY")):
         return {"status": "waiting", "reason": "needs ANTHROPIC_API_KEY in .env"}
     job = f"{task.name}-{time.strftime('%Y%m%d-%H%M%S')}-g6-solve"
-    trials = run_agent(task, "claude-code", 1, jobs, job,
-                       extra=["-m", f"anthropic/{model}", "--ak", "disable_web_search=true"])
+    trials = run_agent(task, "claude-code", 1, jobs, job, extra=extra)
     if not trials:
         return {"status": "error", "reason": "the solve did not finish", "job": job}
     t = trials[0]

@@ -171,7 +171,7 @@ def spread(task: Path, others: list[Path]) -> dict:
 
 
 def check(task: Path, tasks_dir: Path, cache: Path, url: str, base: str, evidence: Path) -> tuple[bool, dict]:
-    others = [p for p in sorted(tasks_dir.iterdir()) if p.is_dir() and p != task and (p / "task.toml").exists()]
+    others = [p for p in sorted(tasks_dir.iterdir()) if p.is_dir() and p.name != task.name and (p / "task.toml").exists()]
     new = newness(task, cache, url, base)
     sp = spread(task, others)
     evidence.mkdir(parents=True, exist_ok=True)

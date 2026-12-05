@@ -15,6 +15,8 @@ Innodata AI Hackathon 2026, Track 1: Coding Task Factory.
 | `seeds/click/` | A saved snapshot of click's open issues, sorted into task candidates |
 | `evidence/` | Proof for each task: check results, rewards, test counts |
 | `tugboat/` | The pipeline (Python): checks G0 to G7, the Cartographer, the Packager, the run log |
+| `tugboat/agents/` | The stations that call a model: seed triage, Spec Writer, Builder, Test Writer, judge |
+| `docs/MODELS.md` | Every model and AI tool Tugboat uses, and what each station sees |
 | `Dockerfile` | The runner image: Python 3.12, harbor 0.25.0 and the Docker CLI |
 | `docker-compose.yml` | Judge mode: `docker compose run --rm judge` checks everything |
 | `tugboat-ui/` | The web app (React). `tugboat ui` shows it on live run data; on Windows, double-click `run.bat` |
@@ -32,6 +34,30 @@ It proves click's own tests all pass at the base commit (the census), runs check
 task, prints one row per task and writes `evidence/click-cf19179/judge.json`. A check that needs an
 API key (G6's second-model solve) shows "wait" unless `ANTHROPIC_API_KEY` is set in `.env`. On
 Windows, run `uv run python -m tugboat judge` instead, which does the same without Compose.
+
+## Make new tasks
+
+Put your key in `.env` (`ANTHROPIC_API_KEY=...`; `.env.example` shows the format), then:
+
+```sh
+uv run python -m tugboat triage              # the model sorts click's open issues; mined ideas join them
+uv run python -m tugboat run --target 5      # seed -> spec -> patch and blind tests -> checks -> dock
+uv run python -m tugboat costs               # tokens and dollars per stage
+uv run python -m tugboat trials -k 3         # real agents attempt every task: measured difficulty
+```
+
+Each seed gets a spec (`instruction.md` with rules R1..Rn, reviewed by an ambiguity critic), a
+reference patch written by Harbor's claude-code agent, and hidden tests written by a second agent
+that never sees the patch. Checks G0 to G7 then run in Docker; a failure goes to a triage judge and
+is repaired at most twice, else the seed is rejected with its reason. A crashed run resumes with
+`--run <name>`. Every model call and agent trial is stored in `runs/<run>/ledger.sqlite`, so
+
+```sh
+uv run python -m tugboat replay <run>        # rebuild the run's tasks with no API key, re-run every check
+```
+
+rebuilds the same tasks for free and compares them byte for byte. Without a key every command that
+needs a model says "Waiting" instead of failing. See `docs/MODELS.md` for the models and costs.
 
 ## Check a task yourself
 

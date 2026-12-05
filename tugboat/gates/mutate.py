@@ -238,8 +238,9 @@ def executed_lines(files: list[str]) -> dict[str, set[int]]:
     return {k: set(v) for k, v in json.loads(out.read_text()).items()} if out.exists() else {}
 
 
-def build(reference: str) -> tuple[list[dict], list[dict], dict]:
-    """Copy the repo, apply the reference, and turn every mutant into a full diff from the base."""
+def build(reference: str, wrong: list[dict] | None = None) -> tuple[list[dict], list[dict], dict]:
+    """Copy the repo, apply the reference, and turn every mutant into a full diff from the base.
+    `wrong` holds model-written wrong versions: edits to the patched files, scored with G4."""
     shutil.rmtree(WORK.parent, ignore_errors=True)
     shutil.copytree(REPO, WORK, symlinks=True)
     (WORK.parent / "reference.patch").write_text(reference)
@@ -263,6 +264,25 @@ def build(reference: str) -> tuple[list[dict], list[dict], dict]:
         f.write_text(original)
     for i, m in enumerate(g4, 1):
         m["id"] = f"m{i:02d}"
+    for i, v in enumerate(wrong or [], 1):
+        saved = {}
+        try:
+            for e in v["edits"]:
+                f = WORK / e["file"]
+                saved.setdefault(f, f.read_text())
+                text = f.read_text()
+                if text.count(e["find"]) != 1:
+                    raise ValueError("find is not unique")
+                f.write_text(text.replace(e["find"], e["replace"], 1))
+            diff = git("diff", "--binary", cwd=WORK, capture_output=True, text=True).stdout
+        except (OSError, ValueError):
+            diff = ""
+        for f, text in saved.items():
+            f.write_text(text)
+        if diff:
+            g4.append({"id": f"w{i:02d}", "operator": "plausible-wrong", "file": v["edits"][0]["file"], "line": None,
+                       "mistake": v.get("mistake", ""), "requirement": v.get("requirement", ""),
+                       "change": v.get("mistake", ""), "patch": diff})
     for i, m in enumerate(g5, 1):
         m["id"] = f"s{i:02d}"
     return g4, g5, {"not_run_by_any_test": unrun, "traced_lines": {k: len(v) for k, v in ran.items()}}
@@ -273,10 +293,12 @@ def main() -> None:
     ap.add_argument("--shard", default="0/1")
     ap.add_argument("--solution", default="/solution/solution.patch")
     ap.add_argument("--out", default="/out")
+    ap.add_argument("--wrong", default="", help="JSON list of model-written wrong versions")
     a = ap.parse_args()
     k, n = (int(x) for x in a.shard.split("/"))
     reference = Path(a.solution).read_text()
-    g4, g5, coverage = build(reference)
+    wrong = json.loads(Path(a.wrong).read_text()) if a.wrong and Path(a.wrong).exists() else None
+    g4, g5, coverage = build(reference, wrong)
     jobs = [("G4", m) for m in g4] + [("G5", m) for m in g5]
     mine = jobs[k::n]
     result = {"shard": a.shard, "control": score(reference) if k == 0 else None, "G4": [], "G5": [],

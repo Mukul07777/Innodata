@@ -121,7 +121,43 @@ def task_row(task: Path, evidence: Path, heroes: set[str]) -> dict:
         row["sab"] = int(g5["caught"].split(" of ")[0])
     near = g7.get("detail", {}).get("nearest") if g7 else None
     row["dist"] = near["distance"] if near else None
+    trials = read_json(evidence / task.name / "trials.json")
+    if trials and trials.get("configs"):
+        row["tr"] = [trials["configs"].get(c, {}).get("mean_reward") for c in TRIAL_CONFIGS]
+        row["diff"] = trials.get("difficulty")
     return row
+
+
+TRIAL_CONFIGS = ["claude-code/opus", "claude-code/sonnet", "terminus-2/sonnet"]
+MISS_LABELS = {"edge-case": "Edge cases", "interaction": "Interactions between features",
+               "precedence": "Precedence rules", "error-text": "Error text", "core": "Core behaviour",
+               "compatibility": "Backward compatibility", "unlabelled": "Rules without a type (hand-built tasks)"}
+
+
+def trial_summary(evidence: Path, task_ids: list[str]) -> tuple[list[list], int | None]:
+    """What agents miss most, by requirement type, and the share of tries that broke old tests."""
+    misses: dict[str, int] = {}
+    breaks, tries = 0.0, 0
+    for name in task_ids:
+        body = read_json(evidence / name / "trials.json")
+        for c in (body or {}).get("configs", {}).values():
+            for kind, n in c.get("missed_by_type", {}).items():
+                label = MISS_LABELS.get(kind, title_case(kind))
+                misses[label] = misses.get(label, 0) + n
+            breaks += c.get("regression_break_rate", 0) * c.get("attempts", 0)
+            tries += c.get("attempts", 0)
+    ranked = sorted(([k, v] for k, v in misses.items()), key=lambda x: -x[1])
+    return ranked, (round(100 * breaks / tries) if tries else None)
+
+
+def pipeline_results(runs_dir: Path) -> list[dict]:
+    """Every seed outcome of every `tugboat run` (docked, rejected, waiting), newest run last."""
+    out = []
+    for f in sorted(runs_dir.glob("*/pipeline.json")):
+        body = read_json(f) or {}
+        for r in body.get("results", []):
+            out.append({**r, "run": body.get("run")})
+    return out
 
 
 def runs_info(runs_dir: Path) -> tuple[list[dict], list[str]]:
@@ -143,6 +179,12 @@ def feed(events: list[dict], task_ids: set[str], limit: int = 40) -> list[list]:
     when one failed, and "run" otherwise (a step done, or a check waiting)."""
     out = []
     for e in reversed(events):
+        if e.get("kind") in ("dock", "reject") and e.get("stage") == "dock":
+            out.append([hhmm(e["at"]), e.get("task") or e.get("data", {}).get("seed", ""),
+                        "ready" if e["kind"] == "dock" else "rejected", e["message"]])
+            if len(out) >= limit:
+                break
+            continue
         if e.get("kind") not in ("pass", "fail", "wait", "done", "error") or e.get("task") not in task_ids:
             continue
         if e.get("stage") == "gates":
@@ -190,6 +232,7 @@ def build(tasks_dir: Path, evidence: Path, runs_dir: Path, seeds_dir: Path) -> d
     heroes = set(s["targets"].get("hero_tasks", []))
     tasks = [task_row(t, evidence, heroes) for t in sorted(tasks_dir.iterdir()) if (t / "task.toml").exists()]
     events, names = runs_info(runs_dir) if runs_dir.exists() else ([], [])
+    misses, broke = trial_summary(evidence, [t["id"] for t in tasks])
     candidates = []
     cand_file = seeds_dir / "candidates.jsonl"
     if cand_file.exists():
@@ -209,8 +252,9 @@ def build(tasks_dir: Path, evidence: Path, runs_dir: Path, seeds_dir: Path) -> d
         "tasks": tasks,
         "feed": feed(events, {t["id"] for t in tasks}),
         "stages": stages(runs_dir, events) if runs_dir.exists() else [],
-        "misses": [],
-        "broke": 0,
+        "misses": misses,
+        "broke": broke if broke is not None else 0,
+        "pipeline": pipeline_results(runs_dir) if runs_dir.exists() else [],
         "models": [[models.get("generator", ""), "Specs, tests, reference patches, judges, almost-right versions",
                     "Effort high for writing, medium for judges"],
                    [models.get("solver", ""), "Independent solve for the fairness check", "Default effort"]],

@@ -5,6 +5,10 @@
     tugboat chart                                    census, code map and coverage at the base commit
     tugboat repackage <task> --check                 do the templates reproduce a task exactly?
     tugboat seeds [--refresh]                        open requests sorted into task candidates
+    tugboat triage                                   the model sorts the candidates; mined ideas join them
+    tugboat run --target 20                          seeds -> spec -> patch + blind tests -> checks -> dock
+    tugboat replay [run]                             rebuild a run's tasks from its log, no API key
+    tugboat trials <task> -k 3                       real agents attempt a task: measured difficulty
     tugboat log                                      what the latest run did, step by step
     tugboat costs                                    tokens, dollars and minutes per stage
     tugboat harbor run -p <task> -a oracle           any Harbor command, run in the runner image
@@ -62,8 +66,11 @@ def gates(
     runs = runs or settings()["gates"]["reference_runs"]
     evidence = path("evidence") / task.name
     with open_run(run) as ledger:
+        from tugboat.agents.builder import AgentRecorder
+
         results = check(task, path("jobs"), evidence, runs, write=write_lists, say=typer.echo,
-                        mutation=mutation, shards=shards, ledger=ledger, novelty=novelty, fairness=fairness)
+                        mutation=mutation, shards=shards, ledger=ledger, novelty=novelty, fairness=fairness,
+                        solver=AgentRecorder(ledger, "G6 solve"))
         run_name = ledger.run
     for g in results:
         typer.echo(f"  {'ok  ' if g.passed else 'wait' if g.pending else 'FAIL'}  {g.gate}  {short(g.detail)}")
@@ -206,6 +213,91 @@ def repackage(
         typer.echo("The templates do not reproduce: " + ", ".join(differ))
         raise typer.Exit(1)
     typer.echo(f"The templates reproduce {task.name} exactly.")
+
+
+@app.command()
+def triage(
+    run: str = typer.Option(None, help="Run log to record in (default: a new run)"),
+    mine: int = typer.Option(12, help="Ideas the capability miner adds (0 for none)"),
+) -> None:
+    """Let the model sort the candidate issues (feature or not, part, kind, testable) and mine ideas."""
+    from tugboat.model import NeedsKey
+    from tugboat.pipeline import triage_seeds
+
+    try:
+        r = triage_seeds(run, mine_ideas=mine, say=typer.echo)
+    except NeedsKey as e:
+        typer.echo(f"Waiting: {e}")
+        raise typer.Exit(2)
+    typer.echo(f"{r['kept']} of {r['rows']} seeds kept, ${r['spent_usd']:.2f}. "
+               f"File: seeds/{settings()['repo']['name']}/triaged.jsonl")
+
+
+@app.command()
+def run(
+    target: int = typer.Option(0, help="New tasks to dock (default: the low end of tugboat.toml's target)"),
+    name: str = typer.Option(None, "--run", help="Run name; an existing run resumes where it stopped"),
+    parallel: int = typer.Option(2, help="Seeds worked on side by side"),
+    shards: int = typer.Option(4, help="Containers per task for G4 and G5"),
+) -> None:
+    """Make tasks end to end: spec, blind patch and tests, checks with repairs, dock. Resumable."""
+    from tugboat.model import NeedsKey
+    from tugboat.pipeline import run as run_pipeline
+
+    target = target or settings()["targets"]["ready_tasks"][0]
+    try:
+        body = run_pipeline(target, name, parallel=parallel, shards=shards, say=typer.echo)
+    except NeedsKey as e:
+        typer.echo(f"Waiting: {e}")
+        raise typer.Exit(2)
+    c = body["counts"]
+    typer.echo(f"Run {body['run']}: {c['docked']} docked, {c['rejected']} rejected, {c['waiting']} waiting, "
+               f"{c['error']} errors; ${body['spent_usd']:.2f} spent. Report: runs/{body['run']}/pipeline.json")
+    raise typer.Exit(0 if c["docked"] else 2 if c["waiting"] else 1)
+
+
+@app.command()
+def replay(
+    run_name: str = typer.Argument(None, metavar="RUN", help="Run to replay (default: the latest run)"),
+    parallel: int = typer.Option(2, help="Seeds rebuilt side by side"),
+    shards: int = typer.Option(4, help="Containers per task for G4 and G5"),
+) -> None:
+    """Rebuild every task of a recorded run with no API key, re-run every check, and compare."""
+    from tugboat.pipeline import replay as replay_run
+
+    body = replay_run(run_name, parallel=parallel, shards=shards, say=typer.echo)
+    c = body["counts"]
+    typer.echo(f"Replay {body['run']}: {c['rebuilt']} rebuilt and re-checked, {body['identical']} identical to "
+               f"what was docked, {c['error']} diverged; $0.00 spent.")
+    raise typer.Exit(0 if not c["error"] else 1)
+
+
+@app.command()
+def trials(
+    task: list[Path] = typer.Argument(None, help="Task folders (default: every docked task)"),
+    attempts: int = typer.Option(3, "-k", "--attempts", help="Attempts per configuration"),
+    config: list[str] = typer.Option(None, "--config", help="claude-code/opus, claude-code/sonnet, terminus-2/sonnet"),
+    run: str = typer.Option(None, help="Run log to record in (default: a new run)"),
+) -> None:
+    """Sea trials: real agents attempt tasks; writes trials.json with the measured difficulty."""
+    from tugboat import trials as sea
+    from tugboat.model import NeedsKey
+
+    configs = config or list(sea.CONFIGS)
+    bad = [c for c in configs if c not in sea.CONFIGS]
+    if bad:
+        raise typer.BadParameter(f"unknown configuration {bad}; choose from {list(sea.CONFIGS)}")
+    tasks = [t.resolve() for t in task] if task else sorted(
+        p for p in path("tasks").iterdir() if (p / "task.toml").exists())
+    with open_run(run) as ledger:
+        for t in tasks:
+            typer.echo(f"{t.name}:")
+            try:
+                body = sea.run(t, ledger, configs, attempts, say=typer.echo)
+            except NeedsKey as e:
+                typer.echo(f"Waiting: {e}")
+                raise typer.Exit(2)
+            typer.echo(f"  difficulty {body['difficulty']} (mean reward {body['mean_reward']})")
 
 
 @app.command()
