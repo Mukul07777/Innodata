@@ -21,6 +21,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 import sys
@@ -697,6 +698,26 @@ def ui(
     subprocess.run([npm, "run", "build"], cwd=web, check=True, capture_output=True)
     typer.echo(f"Open http://127.0.0.1:{port}/ in a browser.")
     run_server(port, say=typer.echo)
+
+
+@app.command()
+def dataset(out: Path = typer.Option(None, "--out", help="Where to write (default: dataset/<tasks folder>.jsonl)"),
+            check: bool = typer.Option(True, help="Apply each row's patches to the base commit first")) -> None:
+    """The finished tasks as a SWE-bench-style dataset (JSON Lines), for tools built for SWE-bench."""
+    from tugboat import dataset as ds
+    from tugboat.pipeline import upstream_cache
+
+    tasks = path("tasks")
+    out = out or ROOT / "dataset" / f"{tasks.name}.jsonl"
+    rows, skipped = ds.build(tasks, upstream_cache() if check else None, settings()["repo"]["base_commit"])
+    ds.write(rows, out)
+    typer.echo(f"wrote {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out}: {len(rows)} task"
+               f"{'s' if len(rows) != 1 else ''}" + (", each patch checked against the base commit" if check else ""))
+    for why in skipped:
+        typer.echo(f"  left out: {why}")
+    for r in rows:
+        typer.echo(f"  {r['instance_id']}: {len(json.loads(r['FAIL_TO_PASS']))} fail-to-pass, "
+                   f"{len(json.loads(r['PASS_TO_PASS']))} pass-to-pass tests")
 
 
 @app.command()

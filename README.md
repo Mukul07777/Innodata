@@ -40,6 +40,7 @@ the finished tasks? See judge mode below; it needs only Docker.
 | `docs/TECHNICAL.md` | How Tugboat works: the task format, the pipeline, design decisions, assumptions, reused parts |
 | `docs/VALIDATION.md` | How every task is proven, and how to check the proof yourself |
 | `docs/MODELS.md` | Every model and AI tool Tugboat uses, what each station sees, and running on Groq |
+| `dataset/click-cf19179.jsonl` | The finished tasks in SWE-bench's format (`tugboat dataset`), for tools built for SWE-bench |
 | `docs/REVIEW.md` | Where a run stops for your decision, what to check at each stop, and how to decide |
 | `evidence/click-cf19179/REPORT.md` | The validation matrix: every task by checks G0 to G7, made from the evidence |
 | `Dockerfile` | The runner image: Python 3.12, harbor 0.25.0 and the Docker CLI |
@@ -130,6 +131,19 @@ python -m tugboat.harbor run -p tasks/click-cf19179/no-color-env -a oracle -k 3 
 
 Results land in `jobs/`. Each trial's `verifier/` folder holds the reward, the pytest log and the
 outcome of every test.
+
+## Use the tasks elsewhere, and check your machine
+
+```sh
+uv run python -m tugboat dataset    # dataset/click-cf19179.jsonl: SWE-bench fields, every patch checked at the base commit
+uv run python -m tugboat doctor     # Docker, images, key, today's model budget, decisions waiting: one line each, with the fix
+```
+
+Each dataset row has SWE-bench's fields (`problem_statement`, `patch`, `test_patch`, `FAIL_TO_PASS`,
+`PASS_TO_PASS`, `base_commit`, ...), so an evaluation harness written for SWE-bench can run
+Tugboat's tasks without changes. On Groq, Tugboat never runs a key to its limit: it counts each
+model's tokens over the last 24 hours from the run logs and stops at `[groq] daily_share` (75%) of
+the plan's daily cap. It then hands the work to the other model, or waits and says when it can go on.
 
 ## See it in the web app
 
