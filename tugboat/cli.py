@@ -10,6 +10,7 @@
     tugboat replay [run]                             rebuild a run's tasks from its log, no API key
     tugboat review [id]                              decide what a run is waiting on you for
     tugboat status                                   what the latest run did, in plain words, and what to do next
+    tugboat doctor                                   is this machine ready? Docker, key, today's model budget
     tugboat trials <task> -k 3                       real agents attempt a task: measured difficulty
     tugboat log                                      what the latest run did, step by step
     tugboat costs                                    tokens, dollars and minutes per stage
@@ -227,6 +228,10 @@ def groq_limits() -> None:
                    f"{r.get('x-ratelimit-remaining-requests', '?')})")
         if tpm and tpm.isdigit() and role == "generator":
             smallest = int(tpm)
+    typer.echo("\nTugboat's own daily budget (counted from the run logs, last 24 hours):")
+    for m in sorted({cfg["generator"], cfg["solver"], cfg["triage"]}):
+        used = sum(n for _, n in groq.spent_today(m))
+        typer.echo(f"  {m}: {used:,} of {groq.allowance(m):,} tokens ([groq] daily_share = {cfg['daily_share']})")
     typer.echo(f"\nModel calls go to: {'Groq' if provider() == 'groq' else 'Claude'} "
                f"([models] provider = \"{settings()['models'].get('provider', 'auto')}\").")
     if smallest and smallest != setting:
@@ -692,6 +697,58 @@ def ui(
     subprocess.run([npm, "run", "build"], cwd=web, check=True, capture_output=True)
     typer.echo(f"Open http://127.0.0.1:{port}/ in a browser.")
     run_server(port, say=typer.echo)
+
+
+@app.command()
+def doctor() -> None:
+    """Is this machine ready? Docker, the images, a model key, the day's model budget, click's source and
+    what waits for you, each in one plain line with the fix. Sends no request to any model."""
+    import os
+
+    from tugboat import groq
+    from tugboat import review as reviews
+    from tugboat.model import has_key, provider
+
+    problems = 0
+
+    def line(ok: bool, what: str, fix: str = "") -> None:
+        nonlocal problems
+        problems += not ok
+        typer.echo(f"  [{'ok' if ok else '!!'}] {what}" + ("" if ok or not fix else f"\n         fix: {fix}"))
+
+    def quiet(*cmd: str) -> bool:
+        try:
+            return subprocess.run(cmd, capture_output=True, timeout=60).returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+
+    typer.echo("Tugboat doctor: is this machine ready to make tasks?\n")
+    line(sys.version_info >= (3, 12), f"Python {sys.version.split()[0]}", "install Python 3.12 or newer (uv does it)")
+    docker = quiet("docker", "info")
+    line(docker, "Docker is running" if docker else "Docker is not running", "start Docker Desktop, then run this again")
+    if docker:
+        runner = settings()["harbor"]["runner_image"]
+        line(quiet("docker", "image", "inspect", runner), f"the runner image '{runner}' is built",
+             "it is built the first time a check runs; or: docker compose build")
+    cache = ROOT / ".cache" / "upstream" / settings()["repo"]["name"]
+    line((cache / ".git").exists(), f"{settings()['repo']['name']}'s source is saved at its base commit",
+         f"{explain.COMMAND} chart (downloads it once)")
+    key = has_key()
+    line(key, f"a model key is set; model calls go to {'Groq' if provider() == 'groq' else 'Claude'}" if key
+         else "no model key: checks run, but nothing new can be written", "put GROQ_API_KEY=... or ANTHROPIC_API_KEY=... in .env")
+    if key and provider() == "groq":
+        cfg = settings()["groq"]
+        for m in sorted({cfg["generator"], cfg["solver"], cfg["triage"]}):
+            used, cap = sum(n for _, n in groq.spent_today(m)), groq.allowance(m)
+            line(used + int(cfg["tokens_per_minute"]) <= cap, f"{m}: {used:,} of today's {cap:,} tokens used",
+                 "wait: the budget frees up as the last 24 hours' calls age out (tugboat status says when)")
+    waiting = [i for f in reviews.run_folders(ROOT / "runs") for i in reviews.pending(f)]
+    line(not waiting, "nothing waits for your decision" if not waiting else
+         f"{len(waiting)} decision{'s' if len(waiting) != 1 else ''} wait for you", f"{explain.COMMAND} review --all")
+    free = shutil.disk_usage(ROOT).free / 2**30
+    line(free >= 10, f"{free:.0f} GB free on this disk", "Docker images and trial logs need about 10 GB: free some space")
+    typer.echo("\nAll set." if not problems else f"\n{problems} thing{'s' if problems != 1 else ''} to fix, above.")
+    raise typer.Exit(0 if not problems else 1)
 
 
 @app.command()

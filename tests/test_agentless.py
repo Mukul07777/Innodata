@@ -96,3 +96,22 @@ def test_a_capped_model_hands_over_to_its_fallback(tmp_path, monkeypatch):
         assert m.json("t", "s", "openai/gpt-oss-120b", [], "again", schema) == {"x": 1}
     # the second call skips the capped model instead of asking it again
     assert seen == ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "openai/gpt-oss-20b"]
+
+
+def test_the_daily_budget_stops_short_of_the_cap_and_says_when_it_frees(tmp_path, monkeypatch):
+    import time as clock
+
+    from tugboat import groq
+    from tugboat.ledger import Ledger, Usage
+    from tugboat.model import RateLimited
+
+    monkeypatch.setattr(groq, "config", lambda: {"daily_tokens": 100000, "daily_share": 0.5, "tokens_per_minute": 8000})
+    big = Usage(30000, 0, 0, 0)
+    with Ledger(tmp_path / "r1", "r1", prices={}) as led:
+        for i in range(2):  # 60,000 tokens: past 50,000 minus one request's reserve
+            led.call("t", "s", {"model": "m", "n": i}, lambda r: ({"text": "x", "stop_reason": "end_turn"}, big))
+    assert sum(n for _, n in groq.spent_today("m", tmp_path)) == 60000
+    groq.guard("other", tmp_path)  # another model has its own allowance
+    with pytest.raises(RateLimited, match=r"frees up in about \d+ s"):
+        groq.guard("m", tmp_path)
+    groq.guard("m", tmp_path, now=clock.time() + 86400 + 60)  # a day later the calls have aged out

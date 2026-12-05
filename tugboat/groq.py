@@ -211,3 +211,64 @@ def probe(model: str) -> dict:
                 **LIMITS.get(model, {})}
     keep_limits(model, headers)
     return {"model": model, **LIMITS.get(model, {})}
+
+
+# ---------------------------------------------------------------------- the daily budget guard
+
+
+def spent_today(model: str, runs_dir=None, now: float | None = None) -> list[tuple[float, int]]:
+    """(time, tokens) of every answered call to `model` in the last 24 hours, oldest first, across every
+    run log on this machine. Groq's headers report only the minute's tokens, so the day is counted here.
+    Requests Groq refused are not in the logs, so this counts a little low; [groq] daily_share leaves
+    the margin."""
+    import glob
+    import sqlite3
+    from datetime import datetime
+
+    from tugboat.config import path
+
+    now = now or time.time()
+    since = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(now - 86400))
+    rows: list[tuple[float, int]] = []
+    for f in glob.glob(str((runs_dir or path("runs")) / "*" / "ledger.sqlite")):
+        try:
+            con = sqlite3.connect(f"file:{f}?mode=ro", uri=True, timeout=5)
+            try:
+                got = con.execute("SELECT at, COALESCE(input_tokens,0)+COALESCE(cache_read_tokens,0)"
+                                  "+COALESCE(output_tokens,0) FROM calls WHERE model = ? AND at >= ?",
+                                  (model, since)).fetchall()
+            finally:
+                con.close()
+        except sqlite3.Error:
+            continue
+        rows += [(datetime.strptime(at, "%Y-%m-%dT%H:%M:%S").timestamp(), int(n or 0)) for at, n in got]
+    return sorted(rows)
+
+
+def allowance(model: str) -> int:
+    """The tokens Tugboat lets itself use on one model in any 24 hours: [groq] daily_tokens (the plan's
+    cap) times daily_share, so the key always keeps some of its day for anything else."""
+    g = config()
+    return int(int(g.get("daily_tokens", 200000)) * float(g.get("daily_share", 0.8)))
+
+
+def guard(model: str, runs_dir=None, now: float | None = None) -> None:
+    """Raise RateLimited, before any request is sent, when `model` has used its allowance in the last
+    24 hours; the wait is until enough of the oldest calls have aged out to fit one more request."""
+    from tugboat.model import RateLimited
+
+    now = now or time.time()
+    rows = spent_today(model, runs_dir, now)
+    used, cap = sum(n for _, n in rows), allowance(model)
+    reserve = int(config().get("tokens_per_minute", 8000))  # the most one request can take
+    if used + reserve <= cap:
+        return
+    over, freed, wait = used + reserve - cap, 0, 86400.0
+    for at, n in rows:
+        freed += n
+        if freed >= over:
+            wait = max(60.0, at + 86400 - now)
+            break
+    raise RateLimited(f"Tugboat's own daily budget is reached for {model} ({used:,} of {cap:,} tokens in "
+                      f"24 hours, [groq] daily_share of the plan's cap); it frees up in about {wait:.0f} s. "
+                      "Rerun the same run to resume.")

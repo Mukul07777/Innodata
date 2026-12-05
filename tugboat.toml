@@ -201,6 +201,11 @@ strict_models = ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b"
 # of tokens_per_minute, up to max_output_tokens. Tugboat's token estimate runs about 10% above Groq's
 # count, which is the margin. `tugboat groq` shows your plan's numbers; on the Developer plan raise them.
 tokens_per_minute = 8000
+# The daily cap is counted per model over 24 hours, and Groq's headers do not report it. Tugboat counts
+# its own use from every run log and stops at daily_share of daily_tokens, so the key is never run to its
+# limit: the rest of the day stays free for anything else, and refused requests (not logged) fit in it.
+daily_tokens = 200000
+daily_share = 0.75
 prompt_tokens = 4800
 framing_tokens = 300                # what a request's roles and separators add to its text, by the same estimate
 max_output_tokens = 8192

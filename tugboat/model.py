@@ -192,6 +192,7 @@ class Model:
             if provider() == "groq":
                 from tugboat import groq
 
+                groq.guard(request["model"])  # stop short of the plan's daily cap ([groq] daily_share)
                 sender = groq.send
             else:
                 sender = sdk_send
