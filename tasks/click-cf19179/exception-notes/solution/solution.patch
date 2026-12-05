@@ -1,0 +1,42 @@
+diff --git a/CHANGES.md b/CHANGES.md
+index 9fdc700..6cbbad3 100644
+--- a/CHANGES.md
++++ b/CHANGES.md
+@@ -1,3 +1,11 @@
++## Version 8.6.0
++
++Unreleased
++
++- {meth}`ClickException.show` prints notes added with
++  {meth}`~BaseException.add_note` after the error message, one per line, in
++  the order they were added. {issue}`2740`
++
+ ## Version 8.5.1
+ 
+ Released 2026-11-09
+diff --git a/src/click/exceptions.py b/src/click/exceptions.py
+index 6272c38..1309564 100644
+--- a/src/click/exceptions.py
++++ b/src/click/exceptions.py
+@@ -63,6 +63,13 @@ class ClickException(Exception):
+             file=file,
+             color=self.show_color,
+         )
++        self._show_notes(file, self.show_color)
++
++    def _show_notes(self, file: t.IO[t.Any], color: bool | None) -> None:
++        # Notes added with ``add_note()`` (Python 3.11+) follow the message,
++        # one per line, in the order they were added.
++        for note in getattr(self, "__notes__", None) or ():
++            echo(note if isinstance(note, str) else repr(note), file=file, color=color)
+ 
+ 
+ class UsageError(ClickException):
+@@ -109,6 +116,7 @@ class UsageError(ClickException):
+             file=file,
+             color=color,
+         )
++        self._show_notes(file, color)
+ 
+ 
+ class BadParameter(UsageError):

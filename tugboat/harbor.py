@@ -14,9 +14,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-IMAGE = "tugboat-runner"
 ROOT = Path(__file__).resolve().parent.parent
-PASS_THROUGH = ("ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL")  # sent to Harbor only when set
+PASS_THROUGH = ("ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "GROQ_API_KEY")  # sent to Harbor only when set
 
 
 def docker_path(p: Path) -> str:
@@ -35,10 +34,17 @@ def in_container(p: Path) -> str:
     return docker_path(p)
 
 
+def image() -> str:
+    """The runner image's name, tugboat.toml [harbor] runner_image."""
+    from tugboat.config import settings
+
+    return settings()["harbor"]["runner_image"]
+
+
 def ensure_image() -> None:
-    have = subprocess.run(["docker", "image", "inspect", IMAGE], capture_output=True)
+    have = subprocess.run(["docker", "image", "inspect", image()], capture_output=True)
     if have.returncode:
-        subprocess.run(["docker", "build", "--target", "runner", "-t", IMAGE, str(ROOT)], check=True)
+        subprocess.run(["docker", "build", "--target", "runner", "-t", image(), str(ROOT)], check=True)
 
 
 def command(args: list[str], interactive: bool | None = None) -> list[str]:
@@ -52,7 +58,7 @@ def command(args: list[str], interactive: bool | None = None) -> list[str]:
     for key in PASS_THROUGH:
         if os.environ.get(key):
             cmd += ["-e", key]
-    return cmd + [IMAGE, *args]
+    return cmd + [image(), *args]
 
 
 def run(args: list[str], **kw) -> subprocess.CompletedProcess:

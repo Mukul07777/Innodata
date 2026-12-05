@@ -14,9 +14,13 @@ Innodata AI Hackathon 2026, Track 1: Coding Task Factory.
 | `tasks/click-cf19179/` | Finished Harbor tasks, built on click 8.5.1 (commit cf19179) |
 | `seeds/click/` | A saved snapshot of click's open issues, sorted into task candidates |
 | `evidence/` | Proof for each task: check results, rewards, test counts |
+| `tugboat.toml` | Every setting: the repository and its parts, the task image, the models and agents, every check's threshold, prompt sizes, pipeline limits, trial configurations, ports |
 | `tugboat/` | The pipeline (Python): checks G0 to G7, the Cartographer, the Packager, the run log |
 | `tugboat/agents/` | The stations that call a model: seed triage, Spec Writer, Builder, Test Writer, judge |
-| `docs/MODELS.md` | Every model and AI tool Tugboat uses, and what each station sees |
+| `docs/TECHNICAL.md` | How Tugboat works: the task format, the pipeline, design decisions, assumptions, reused parts |
+| `docs/VALIDATION.md` | How every task is proven, and how to check the proof yourself |
+| `docs/MODELS.md` | Every model and AI tool Tugboat uses, what each station sees, and running on Groq |
+| `evidence/click-cf19179/REPORT.md` | The validation matrix: every task by checks G0 to G7, made from the evidence |
 | `Dockerfile` | The runner image: Python 3.12, harbor 0.25.0 and the Docker CLI |
 | `docker-compose.yml` | Judge mode: `docker compose run --rm judge` checks everything |
 | `tugboat-ui/` | The web app (React). `tugboat ui` shows it on live run data; on Windows, double-click `run.bat` |
@@ -32,12 +36,15 @@ docker compose run --rm judge
 
 It proves click's own tests all pass at the base commit (the census), runs checks G0 to G7 on every
 task, prints one row per task and writes `evidence/click-cf19179/judge.json`. A check that needs an
-API key (G6's second-model solve) shows "wait" unless `ANTHROPIC_API_KEY` is set in `.env`. On
-Windows, run `uv run python -m tugboat judge` instead, which does the same without Compose.
+API key (G6's second-model solve) shows "wait" unless `.env` has `ANTHROPIC_API_KEY` or
+`GROQ_API_KEY`. It also writes `evidence/click-cf19179/REPORT.md`. On Windows, run
+`uv run python -m tugboat judge` instead, which does the same without Compose.
 
 ## Make new tasks
 
-Put your key in `.env` (`ANTHROPIC_API_KEY=...`; `.env.example` shows the format), then:
+Put a key in `.env` (`.env.example` shows the format): `ANTHROPIC_API_KEY=...` for Claude, or
+`GROQ_API_KEY=...` to run on Groq's open models, free within its plan's limits (`uv run python -m
+tugboat groq` shows them; `docs/MODELS.md` says what changes). Then:
 
 ```sh
 uv run python -m tugboat triage              # the model sorts click's open issues; mined ideas join them
@@ -47,7 +54,7 @@ uv run python -m tugboat trials -k 3         # real agents attempt every task: m
 ```
 
 Each seed gets a spec (`instruction.md` with rules R1..Rn, reviewed by an ambiguity critic), a
-reference patch written by Harbor's claude-code agent, and hidden tests written by a second agent
+reference patch written by a Harbor agent (claude-code, or terminus-2 on Groq), and hidden tests written by a second agent
 that never sees the patch. Checks G0 to G7 then run in Docker; a failure goes to a triage judge and
 is repaired at most twice, else the seed is rejected with its reason. A crashed run resumes with
 `--run <name>`. Every model call and agent trial is stored in `runs/<run>/ledger.sqlite`, so
@@ -72,7 +79,9 @@ uv run python -m tugboat gates tasks/click-cf19179/no-color-env    # G0 to G7, a
 
 `tugboat gates` runs every check, prints one line per check and writes the evidence to
 `evidence/click-cf19179/<task>/`: gates, mutation, sabotage, trace, solve, novelty and fingerprint
-files. A check that needs the API key shows "wait" until `.env` has one. If
+files. A check that needs the API key shows "wait" until `.env` has one. `--only G6` runs just
+that check (repeat it, or write `G4,G5`, for more) and keeps the task's other verdicts;
+`tugboat judge --only G6` does the same for every task and refreshes `judge.json` and `REPORT.md`. If
 Smart App Control blocks uv's own Python, point uv at the python.org one:
 `uv sync --python <path to python.exe>`.
 
@@ -102,8 +111,18 @@ outcome of every test.
 ## See it in the web app
 
 `uv run python -m tugboat ui` builds the web app and serves it with Tugboat's real run data at
-http://127.0.0.1:8765/: tasks, every check's result, the run log as it grows, costs and the seed
-candidates. Without the data server, the app shows its built-in sample run instead.
+http://127.0.0.1:8765/ (the port is `[ui] port` in `tugboat.toml`): tasks, every check's result,
+the run log as it grows, costs and the seed candidates. `uv run python -m tugboat export` saves the
+same data to `tugboat-ui/public/run.json`, so the built app shows the last export when no data
+server runs. The app never shows made-up data: with neither source it says there is nothing yet.
+
+## Settings
+
+Everything Tugboat knows about the repository, the models and its limits is in `tugboat.toml`; the
+code reads it and keeps no copy of it. The prompts name the library through `[repo]`, so pointing
+Tugboat at another Python library means editing that file, plus the pytest settings the verifier
+uses (`tugboat/dock/templates/tests/harness/pytest.ini`, copied from click's own).
+`docs/TECHNICAL.md` lists every section.
 
 ## Map click first
 
@@ -119,6 +138,17 @@ copy of click, puts back click's own tests unchanged, adds the hidden tests, and
 any broken old test gives 0.0; otherwise the reward is the share of new-feature tests that pass.
 
 Two more checks try to fool the tests. G4 makes small changes to the lines the reference adds, such
-as a wrong variable name or an empty value counted as set; at least 80% must lose reward. G5 keeps
+as a wrong variable name or an empty value counted as set; at least 80% (`[gates]
+mutation_catch_share`) must lose reward. G5 keeps
 the reference and breaks old code next to it; every such break must score 0.0. Both run inside the
 task's own image with networking off, which also proves the tests need no network.
+
+Watch one of them happen, in about 15 seconds:
+
+```sh
+uv run python -m tugboat mutant tasks/click-cf19179/no-color-env s01   # a sabotage: reward 0.0
+uv run python -m tugboat mutant tasks/click-cf19179/no-color-env m03   # a mutant: reward below 1.0
+uv run python -m tugboat report                                         # REPORT.md, from the evidence
+```
+
+`docs/VALIDATION.md` explains every check and how to verify it yourself.

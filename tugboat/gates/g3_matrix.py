@@ -1,7 +1,7 @@
 """G3 test sorting: compare every test's outcome at the base commit and after the reference patch.
 
     fail at base, pass after   -> fail_to_pass (the feature tests)
-    pass at base, pass after   -> pass_to_pass (click's own tests and the guard tests)
+    pass at base, pass after   -> pass_to_pass (the repository's own tests and the guard tests)
     anything else              -> a problem to repair: a test that fails after the patch, or a
                                   feature test that already passes at base
 

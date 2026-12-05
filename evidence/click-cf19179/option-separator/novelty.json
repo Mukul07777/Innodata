@@ -1,0 +1,21 @@
+{
+ "checked_at": "2026-12-05 20:20:12",
+ "upstream_main": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "new_names": [],
+ "found_upstream": {},
+ "new_api": [
+  "Option.__init__(separator)",
+  "Option.make_metavar",
+  "Option.make_metavar(ctx)",
+  "Option.separator",
+  "Option.type_cast_value",
+  "Option.type_cast_value(ctx)",
+  "Option.type_cast_value(value)",
+  "Option.value_is_missing",
+  "Option.value_is_missing(value)"
+ ],
+ "found_api_upstream": [],
+ "passed": true,
+ "note": ""
+}

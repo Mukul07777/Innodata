@@ -6,30 +6,28 @@ so it is exactly the code in the task image, and nothing from that clone is ever
 
 from __future__ import annotations
 
+import ast
 import json
+import re
 import subprocess
 from functools import lru_cache
 from pathlib import Path
 
 from tugboat.config import ROOT, path, settings
 
-PARTS = ["parser", "types", "help", "errors", "terminal-output", "prompts", "shell-completion", "testing",
-         "context"]
+# The parts of the repository a task can change, from tugboat.toml [parts]; Tugboat's own taxonomy of
+# change kinds and requirement types.
+PARTS = list(settings()["parts"])
 KINDS = ["new-capability", "new-rule", "new-interaction", "opt-in-change"]
 REQUIREMENT_TYPES = ["core", "precedence", "error-text", "edge-case", "interaction", "compatibility"]
 
-# The modules an agent reads for each part of click (the package is src/click).
-MODULES = {
-    "parser": ["parser.py", "core.py"],
-    "types": ["types.py", "core.py"],
-    "help": ["formatting.py", "core.py"],
-    "errors": ["exceptions.py", "core.py"],
-    "terminal-output": ["utils.py", "_compat.py", "termui.py", "globals.py"],
-    "prompts": ["termui.py", "_termui_impl.py", "types.py"],
-    "shell-completion": ["shell_completion.py", "core.py"],
-    "testing": ["testing.py", "utils.py"],
-    "context": ["core.py", "globals.py", "decorators.py"],
-}
+
+def fill(text: str) -> str:
+    """A prompt with the repository's names put in, from tugboat.toml [repo]: {repo} (its name),
+    {import_name} (what a test imports) and {test_runner} (how a test drives a command)."""
+    repo = settings()["repo"]
+    return (text.replace("{repo}", repo["name"]).replace("{import_name}", repo["import_name"])
+            .replace("{test_runner}", repo["test_runner"]))
 
 
 def cache() -> Path:
@@ -45,7 +43,10 @@ def source(rel: str) -> str:
 
 
 def modules_for(part: str) -> list[str]:
-    return [f"src/click/{m}" for m in MODULES.get(part, ["core.py"])]
+    """The files an agent reads for a part: [parts] <part>.modules inside [repo] package."""
+    repo = settings()["repo"]
+    mods = settings()["parts"].get(part, {}).get("modules") or repo["default_modules"]
+    return [f"{repo['package']}/{m}" for m in mods]
 
 
 @lru_cache(maxsize=1)
@@ -67,7 +68,7 @@ def code_map_summary() -> str:
 
 
 def repo_context(part: str, extra: list[str] | None = None) -> str:
-    """The shared first block of every system prompt for one part of click: identical for every
+    """The shared first block of every system prompt for one part of the library: identical for every
     station and seed in that part, so prompt caching pays for it once."""
     repo = settings()["repo"]
     files = list(dict.fromkeys(modules_for(part) + (extra or [])))
@@ -81,6 +82,88 @@ def repo_context(part: str, extra: list[str] | None = None) -> str:
         parts += [f"<file path=\"{rel}\">", text, "</file>"]
     parts.append("</repository>")
     return "\n".join(parts)
+
+
+def tokens(text: str) -> int:
+    """A token count on the safe side (code runs about 3.5 characters a token)."""
+    return len(text) * 2 // 7 + 1
+
+
+STOP = set("""the and for that this with from when have has are was were will would should could not but its
+into than then them they their there these those what which while where each every some such only also
+more most other same over under about after before must may can does done like just your you our out
+self none true false return value values given give gives used uses using use new old any all one two""".split())
+FILE = re.compile(r"<file path=\"([^\"]+)\">\n(.*?)\n</file>", re.S)
+
+
+def words(text: str) -> set[str]:
+    """The identifiers and long words of a text, lower-cased, without the commonest English words."""
+    found = set()
+    for w in re.findall(r"[A-Za-z_][A-Za-z0-9_]{2,}", text):
+        w = w.lower()
+        found.add(w)
+        found.update(p for p in w.split("_") if len(p) > 2)
+    return found - STOP
+
+
+def units(text: str) -> list[tuple[str, int, int, str]]:
+    """(name, first line, last line, class line) of every function and method of a source file."""
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return []
+    out = []
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            out.append((node.name, node.lineno, node.end_lineno or node.lineno, ""))
+        elif isinstance(node, ast.ClassDef):
+            header = text.splitlines()[node.lineno - 1]
+            for sub in node.body:
+                if isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    first = min([sub.lineno, *(d.lineno for d in sub.decorator_list)])
+                    out.append((f"{node.name}.{sub.name}", first, sub.end_lineno or sub.lineno, header))
+    return out
+
+
+def trim_context(block: str, focus: str, room: int) -> str:
+    """The repository block cut to at most `room` tokens: the code map, then the functions and
+    methods that share the most identifiers with `focus` (the station's prompt), in file order.
+    Used for providers whose per-minute token limit is smaller than whole modules."""
+    if tokens(block) <= room:
+        return block
+    head = block.split("<file path=", 1)[0]
+    opening, close = block.split("\n", 1)[0], "</repository>"
+    if tokens(head) + 40 > room // 2:  # the code map would crowd out the code itself: leave it out
+        head = opening + "\n"
+    if tokens(head) + 80 > room:  # no room for any code
+        return opening + "\n(source left out to fit the provider's token limit)\n" + close
+    want = words(focus)
+    scored = []
+    for rel, text in FILE.findall(block):
+        lines = text.splitlines()
+        for name, a, b, header in units(text):
+            body = "\n".join(lines[a - 1:b])
+            score = len(want & words(body)) + 3 * len(want & words(name))
+            if score:
+                scored.append((-score, rel, a, b, name, header, body))
+    scored.sort(key=lambda s: (s[0], s[1], s[2]))
+    left = room - tokens(head) - 40
+    chosen: dict[str, list] = {}
+    for neg, rel, a, b, name, header, body in scored:
+        piece = (f"{header}\n    ...\n" if header else "") + body
+        cost = tokens(piece) + 20
+        if cost <= left:
+            chosen.setdefault(rel, []).append((a, b, name, piece))
+            left -= cost
+    out = [head.rstrip("\n"),
+           "<note>Excerpts: the functions and methods most related to this request, to fit a token limit.</note>"]
+    for rel in chosen:
+        out.append(f"<file path=\"{rel}\" excerpt=\"true\">")
+        for a, b, name, piece in sorted(chosen[rel]):
+            out.append(f"# {name}, lines {a}-{b}\n{piece}")
+        out.append("</file>")
+    out.append(close)
+    return "\n".join(out)
 
 
 def example_task() -> dict:

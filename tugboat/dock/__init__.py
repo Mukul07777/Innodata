@@ -24,6 +24,7 @@ from pathlib import Path
 
 from tugboat import __version__
 from tugboat.config import settings
+from tugboat.config import workdir as config_workdir
 
 TEMPLATES = Path(__file__).with_name("templates")
 STATIC = ("tests/harness/pytest.ini", "tests/harness/score.py", "tests/harness/tugboat_plugin.py")
@@ -34,7 +35,8 @@ def dockerfile() -> str:
     s = settings()
     repo, image = s["repo"], s["image"]
     return (TEMPLATES / "Dockerfile").read_text(encoding="utf-8").format(
-        base_image=image["base"], url=repo["url"], base_commit=repo["base_commit"], pytest=image["pytest"])
+        base_image=image["base"], url=repo["url"], base_commit=repo["base_commit"], pytest=image["pytest"],
+        packages=" ".join(image["packages"]), workdir=config_workdir())
 
 
 @dataclass
@@ -93,7 +95,7 @@ def files_for(spec: TaskSpec) -> dict[str, str]:
     """Every file of the task except the two test lists and the regression copy."""
     s = settings()
     repo = s["repo"]
-    workdir = f"/app/{repo['name']}"
+    workdir = config_workdir()
     toml = render("task.toml", {
         "task_name": toml_value(f"tugboat/{repo['name']}-{spec.name}"),
         "description": toml_value(spec.description), "keywords": toml_value(spec.keywords),

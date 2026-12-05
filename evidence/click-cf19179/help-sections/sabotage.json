@@ -1,0 +1,158 @@
+{
+ "control_reward": 1.0,
+ "errors": [],
+ "mutants": [
+  {
+   "operator": "drop-statement",
+   "file": "src/click/core.py",
+   "line": 1307,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -1306,3 +1306,3 @@\n         default = _(\"Options\")\n-        opts = []\n+        pass\n         sections: dict[str, list[tuple[str, str]]] = {}\n",
+   "id": "s01",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/core.py",
+   "line": 1310,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -1309,3 +1309,3 @@\n         for param in self.get_params(ctx):\n-            rv = param.get_help_record(ctx)\n+            pass\n             if rv is None or isinstance(param, Argument):\n",
+   "id": "s02",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/core.py",
+   "line": 1315,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -1314,3 +1314,3 @@\n             if section is None or section == default:\n-                opts.append(rv)\n+                pass\n             else:\n",
+   "id": "s03",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-block",
+   "file": "src/click/core.py",
+   "line": 1319,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -1318,3 +1318,3 @@\n \n-        if opts:\n+        if False:\n             with formatter.section(default):\n",
+   "id": "s04",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "negate-condition",
+   "file": "src/click/core.py",
+   "line": 1319,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -1318,3 +1318,3 @@\n \n-        if opts:\n+        if not (opts):\n             with formatter.section(default):\n",
+   "id": "s05",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-block",
+   "file": "src/click/core.py",
+   "line": 3040,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3039,3 +3039,3 @@\n         # and ``self.prompt_required`` so this must run first.\n-        if prompt is True:\n+        if False:\n             if not self.name:\n",
+   "id": "s06",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "flip-boolean",
+   "file": "src/click/core.py",
+   "line": 3040,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3039,3 +3039,3 @@\n         # and ``self.prompt_required`` so this must run first.\n-        if prompt is True:\n+        if prompt is False:\n             if not self.name:\n",
+   "id": "s07",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "negate-condition",
+   "file": "src/click/core.py",
+   "line": 3040,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3039,3 +3039,3 @@\n         # and ``self.prompt_required`` so this must run first.\n-        if prompt is True:\n+        if not (prompt is True):\n             if not self.name:\n",
+   "id": "s08",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "negate-condition",
+   "file": "src/click/core.py",
+   "line": 3041,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3040,3 +3040,3 @@\n         if prompt is True:\n-            if not self.name:\n+            if not (not self.name):\n                 raise TypeError(\"'name' is required with 'prompt=True'.\")\n",
+   "id": "s09",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "change-string",
+   "file": "src/click/core.py",
+   "line": 3044,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3043,3 +3043,3 @@\n \n-            prompt_text = self.name.replace(\"_\", \" \").capitalize()\n+            prompt_text = self.name.replace(\"__X\", \" \").capitalize()\n         elif prompt is False:\n",
+   "id": "s10",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-block",
+   "file": "src/click/core.py",
+   "line": 3045,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3044,3 +3044,3 @@\n             prompt_text = self.name.replace(\"_\", \" \").capitalize()\n-        elif prompt is False:\n+        elif False:\n             prompt_text = None\n",
+   "id": "s11",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "flip-boolean",
+   "file": "src/click/core.py",
+   "line": 3045,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3044,3 +3044,3 @@\n             prompt_text = self.name.replace(\"_\", \" \").capitalize()\n-        elif prompt is False:\n+        elif prompt is True:\n             prompt_text = None\n",
+   "id": "s12",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-boolean-operator",
+   "file": "src/click/core.py",
+   "line": 3074,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3073,3 +3073,3 @@\n         self.count = count\n-        if count and self.default is UNSET:\n+        if count or self.default is UNSET:\n             self.default = 0\n",
+   "id": "s13",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "shift-number",
+   "file": "src/click/core.py",
+   "line": 3075,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3074,3 +3074,3 @@\n         if count and self.default is UNSET:\n-            self.default = 0\n+            self.default = 1\n \n",
+   "id": "s14",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-return",
+   "file": "src/click/core.py",
+   "line": 3250,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3249,3 +3249,3 @@\n             info_dict[\"help_section\"] = self.help_section\n-        return info_dict\n+        pass\n \n",
+   "id": "s15",
+   "reward": 0.0,
+   "caught": true
+  }
+ ],
+ "coverage": {
+  "not_run_by_any_test": [
+   {
+    "operator": "drop-block",
+    "file": "src/click/core.py",
+    "line": 3041
+   },
+   {
+    "operator": "drop-statement",
+    "file": "src/click/core.py",
+    "line": 3042
+   }
+  ],
+  "traced_lines": {
+   "src/click/core.py": 1175
+  }
+ }
+}

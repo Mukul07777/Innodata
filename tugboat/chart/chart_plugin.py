@@ -3,8 +3,8 @@ functions of the package each test runs, and which lines any test runs. Standard
 pytest only; uses sys.monitoring (Python 3.12+).
 
     TUGBOAT_CHART_OUT   where to write the raw JSON
-    TUGBOAT_CHART_SRC   the package's source folder (default /app/click/src/)
-    TUGBOAT_CHART_ROOT  paths are reported relative to this (default /app/click/)
+    TUGBOAT_CHART_SRC   the package's source folder, such as /app/click/src/click/ (tugboat.chart sets it)
+    TUGBOAT_CHART_ROOT  paths are reported relative to this, such as /app/click/
 """
 
 import json
@@ -16,8 +16,8 @@ import time
 import pytest
 
 OUT = os.environ["TUGBOAT_CHART_OUT"]
-SRC = os.environ.get("TUGBOAT_CHART_SRC", "/app/click/src/")
-ROOT = os.environ.get("TUGBOAT_CHART_ROOT", "/app/click/")
+SRC = os.environ["TUGBOAT_CHART_SRC"]
+ROOT = os.environ["TUGBOAT_CHART_ROOT"]
 MON = sys.monitoring
 TOOL = MON.COVERAGE_ID
 

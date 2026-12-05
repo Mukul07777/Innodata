@@ -1,0 +1,56 @@
+{
+ "checked_at": "2026-12-05 19:57:02",
+ "fingerprint": {
+  "task": "help-sections",
+  "part": "help",
+  "kind": "new-capability",
+  "functions": [
+   "src/click/core.py::Command",
+   "src/click/core.py::Option"
+  ],
+  "outputs": [
+   "exit code",
+   "stdout"
+  ]
+ },
+ "compared_with": [
+  {
+   "task": "exception-notes",
+   "distance": 0.867,
+   "instruction_similarity": 0.032,
+   "function_overlap": 0.0,
+   "reworded": false
+  },
+  {
+   "task": "negative-numbers",
+   "distance": 0.817,
+   "instruction_similarity": 0.094,
+   "function_overlap": 0.167,
+   "reworded": false
+  },
+  {
+   "task": "no-color-env",
+   "distance": 0.95,
+   "instruction_similarity": 0.004,
+   "function_overlap": 0.0,
+   "reworded": false
+  },
+  {
+   "task": "option-separator",
+   "distance": 0.467,
+   "instruction_similarity": 0.114,
+   "function_overlap": 0.5,
+   "reworded": false
+  }
+ ],
+ "nearest": {
+  "task": "option-separator",
+  "distance": 0.467,
+  "instruction_similarity": 0.114,
+  "function_overlap": 0.5,
+  "reworded": false
+ },
+ "min_distance": 0.35,
+ "passed": true,
+ "note": ""
+}

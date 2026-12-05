@@ -40,7 +40,7 @@ export function values(t) {
   return [
     "No errors",
     "Scored 0.0",
-    "1.0 on 3 of 3 runs",
+    "Passed",
     `${f} feature, ${n - f} guard`,
     t.m ? `${t.m[0]} of ${t.m[1]} caught` : "Passed",
     t.sab ? `${t.sab} of ${t.sab} caught` : "Passed",
@@ -72,10 +72,11 @@ export function mark(t, i, s) {
   ][i];
 }
 
+/* The difficulty agent tests measured (Tugboat labels it with tugboat.toml's [trials] thresholds). */
 export function difficulty(t) {
+  if (t.diff) return t.diff[0].toUpperCase() + t.diff.slice(1);
   if (!t.tr) return "Not measured yet";
-  const m = avg(t.tr);
-  return m >= 0.67 ? "Easy" : m > 0.33 ? "Medium" : "Hard";
+  return "Mean reward " + avg(t.tr.filter(x => x != null)).toFixed(2);
 }
 
 export function counts(D) {

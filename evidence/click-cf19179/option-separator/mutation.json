@@ -1,0 +1,231 @@
+{
+ "control_reward": 1.0,
+ "errors": [],
+ "mutants": [
+  {
+   "operator": "swap-order",
+   "file": "src/click/core.py",
+   "line": null,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3208,6 +3208,6 @@\n         if self.separator is not None:\n+            if self.is_flag or self.count:\n+                raise TypeError(\"'separator' is not valid for flags or counts.\")\n             if not isinstance(self.separator, str) or not self.separator:\n                 raise TypeError(\"'separator' must be a non-empty string.\")\n-            if self.is_flag or self.count:\n-                raise TypeError(\"'separator' is not valid for flags or counts.\")\n             if self.nargs != 1:\n",
+   "id": "m01",
+   "reward": 1.0,
+   "caught": false
+  },
+  {
+   "operator": "swap-order",
+   "file": "src/click/core.py",
+   "line": null,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3707,7 +3707,7 @@\n     def type_cast_value(self, ctx: Context, value: t.Any) -> t.Any:\n+        if value is None:\n+            return ()\n+\n         if self.separator is None:\n             return super().type_cast_value(ctx, value)\n-\n-        if value is None:\n-            return ()\n \n",
+   "id": "m02",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/core.py",
+   "line": 3064,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3063,3 +3063,3 @@\n         self.show_envvar = show_envvar\n-        self.separator = separator\n+        pass\n \n",
+   "id": "m03",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-block",
+   "file": "src/click/core.py",
+   "line": 3208,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3207,3 +3207,3 @@\n                 raise TypeError(\"'count' is not valid with 'is_flag'.\")\n-        if self.separator is not None:\n+        if False:\n             if not isinstance(self.separator, str) or not self.separator:\n",
+   "id": "m04",
+   "reward": 0.8,
+   "caught": true
+  },
+  {
+   "operator": "negate-condition",
+   "file": "src/click/core.py",
+   "line": 3208,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3207,3 +3207,3 @@\n                 raise TypeError(\"'count' is not valid with 'is_flag'.\")\n-        if self.separator is not None:\n+        if not (self.separator is not None):\n             if not isinstance(self.separator, str) or not self.separator:\n",
+   "id": "m05",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-comparison",
+   "file": "src/click/core.py",
+   "line": 3208,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3207,3 +3207,3 @@\n                 raise TypeError(\"'count' is not valid with 'is_flag'.\")\n-        if self.separator is not None:\n+        if self.separator is None:\n             if not isinstance(self.separator, str) or not self.separator:\n",
+   "id": "m06",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-block",
+   "file": "src/click/core.py",
+   "line": 3209,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3208,3 +3208,3 @@\n         if self.separator is not None:\n-            if not isinstance(self.separator, str) or not self.separator:\n+            if False:\n                 raise TypeError(\"'separator' must be a non-empty string.\")\n",
+   "id": "m07",
+   "reward": 0.95,
+   "caught": true
+  },
+  {
+   "operator": "negate-condition",
+   "file": "src/click/core.py",
+   "line": 3209,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3208,3 +3208,3 @@\n         if self.separator is not None:\n-            if not isinstance(self.separator, str) or not self.separator:\n+            if not (not isinstance(self.separator, str) or not self.separator):\n                 raise TypeError(\"'separator' must be a non-empty string.\")\n",
+   "id": "m08",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-boolean-operator",
+   "file": "src/click/core.py",
+   "line": 3209,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3208,3 +3208,3 @@\n         if self.separator is not None:\n-            if not isinstance(self.separator, str) or not self.separator:\n+            if not isinstance(self.separator, str) and not self.separator:\n                 raise TypeError(\"'separator' must be a non-empty string.\")\n",
+   "id": "m09",
+   "reward": 0.95,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/core.py",
+   "line": 3210,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3209,3 +3209,3 @@\n             if not isinstance(self.separator, str) or not self.separator:\n-                raise TypeError(\"'separator' must be a non-empty string.\")\n+                pass\n             if self.is_flag or self.count:\n",
+   "id": "m10",
+   "reward": 0.95,
+   "caught": true
+  },
+  {
+   "operator": "drop-block",
+   "file": "src/click/core.py",
+   "line": 3211,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3210,3 +3210,3 @@\n                 raise TypeError(\"'separator' must be a non-empty string.\")\n-            if self.is_flag or self.count:\n+            if False:\n                 raise TypeError(\"'separator' is not valid for flags or counts.\")\n",
+   "id": "m11",
+   "reward": 0.9,
+   "caught": true
+  },
+  {
+   "operator": "negate-condition",
+   "file": "src/click/core.py",
+   "line": 3211,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3210,3 +3210,3 @@\n                 raise TypeError(\"'separator' must be a non-empty string.\")\n-            if self.is_flag or self.count:\n+            if not (self.is_flag or self.count):\n                 raise TypeError(\"'separator' is not valid for flags or counts.\")\n",
+   "id": "m12",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-boolean-operator",
+   "file": "src/click/core.py",
+   "line": 3211,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3210,3 +3210,3 @@\n                 raise TypeError(\"'separator' must be a non-empty string.\")\n-            if self.is_flag or self.count:\n+            if self.is_flag and self.count:\n                 raise TypeError(\"'separator' is not valid for flags or counts.\")\n",
+   "id": "m13",
+   "reward": 0.9,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/core.py",
+   "line": 3212,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3211,3 +3211,3 @@\n             if self.is_flag or self.count:\n-                raise TypeError(\"'separator' is not valid for flags or counts.\")\n+                pass\n             if self.nargs != 1:\n",
+   "id": "m14",
+   "reward": 0.9,
+   "caught": true
+  },
+  {
+   "operator": "drop-block",
+   "file": "src/click/core.py",
+   "line": 3213,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3212,3 +3212,3 @@\n                 raise TypeError(\"'separator' is not valid for flags or counts.\")\n-            if self.nargs != 1:\n+            if False:\n                 raise TypeError(\"'separator' is only valid with nargs=1.\")\n",
+   "id": "m15",
+   "reward": 0.95,
+   "caught": true
+  },
+  {
+   "operator": "negate-condition",
+   "file": "src/click/core.py",
+   "line": 3213,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3212,3 +3212,3 @@\n                 raise TypeError(\"'separator' is not valid for flags or counts.\")\n-            if self.nargs != 1:\n+            if not (self.nargs != 1):\n                 raise TypeError(\"'separator' is only valid with nargs=1.\")\n",
+   "id": "m16",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "shift-number",
+   "file": "src/click/core.py",
+   "line": 3213,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3212,3 +3212,3 @@\n                 raise TypeError(\"'separator' is not valid for flags or counts.\")\n-            if self.nargs != 1:\n+            if self.nargs != 2:\n                 raise TypeError(\"'separator' is only valid with nargs=1.\")\n",
+   "id": "m17",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-comparison",
+   "file": "src/click/core.py",
+   "line": 3213,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3212,3 +3212,3 @@\n                 raise TypeError(\"'separator' is not valid for flags or counts.\")\n-            if self.nargs != 1:\n+            if self.nargs == 1:\n                 raise TypeError(\"'separator' is only valid with nargs=1.\")\n",
+   "id": "m18",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/core.py",
+   "line": 3214,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3213,3 +3213,3 @@\n             if self.nargs != 1:\n-                raise TypeError(\"'separator' is only valid with nargs=1.\")\n+                pass\n \n",
+   "id": "m19",
+   "reward": 0.95,
+   "caught": true
+  },
+  {
+   "operator": "swap-boolean-operator",
+   "file": "src/click/core.py",
+   "line": 3702,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3701,3 +3701,3 @@\n \n-        if self.separator is not None and self.metavar is None:\n+        if self.separator is not None or self.metavar is None:\n             metavar = f\"{metavar}{self.separator}...\"\n",
+   "id": "m20",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-comparison",
+   "file": "src/click/core.py",
+   "line": 3702,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3701,3 +3701,3 @@\n \n-        if self.separator is not None and self.metavar is None:\n+        if self.separator is None and self.metavar is None:\n             metavar = f\"{metavar}{self.separator}...\"\n",
+   "id": "m21",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-return",
+   "file": "src/click/core.py",
+   "line": 3705,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3704,3 +3704,3 @@\n \n-        return metavar\n+        pass\n \n",
+   "id": "m22",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-return",
+   "file": "src/click/core.py",
+   "line": 3709,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3708,3 +3708,3 @@\n         if self.separator is None:\n-            return super().type_cast_value(ctx, value)\n+            pass\n \n",
+   "id": "m23",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-return",
+   "file": "src/click/core.py",
+   "line": 3712,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3711,3 +3711,3 @@\n         if value is None:\n-            return ()\n+            pass\n \n",
+   "id": "m24",
+   "reward": 0.95,
+   "caught": true
+  },
+  {
+   "operator": "flip-boolean",
+   "file": "src/click/core.py",
+   "line": 3733,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3732,3 +3732,3 @@\n         if self.separator is not None and value == ():\n-            return True\n+            return False\n \n",
+   "id": "m25",
+   "reward": 0.95,
+   "caught": true
+  }
+ ]
+}

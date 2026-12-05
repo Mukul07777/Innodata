@@ -1,53 +1,85 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import SAMPLE from "./data.js";
+import copy from "./copy.js";
 
-/* The run every page reads.
-   live:   Tugboat's real run data from its local server (tugboat ui, or tugboat serve), kept up to date
-           from the run log's event stream
-   sample: the built-in sample run, which the dashboard can replay; used when no server answers
-   own:    data someone pasted in on the dashboard */
+/* The run every page reads. There is no made-up data: every task, number and log line comes from
+   what Tugboat wrote.
+   live:    the run data from Tugboat's local server (tugboat ui, or tugboat serve), kept up to date
+            from the run log's event stream
+   export:  the last export (run.json, written by `tugboat export`), when no server answers
+   own:     data someone pasted in on the dashboard
+   none:    no run data yet
+   playing: the dashboard is replaying the run log's lines in the order they were written */
 const RunContext = createContext(null);
 export const useRun = () => useContext(RunContext);
 
-/* Merge a run export into the page data. Descriptive parts (checks, parts, kinds, glossary) stay. */
-function merge(d, o) {
-  const next = { ...d, run: { ...d.run, ...(o.run || {}) }, feed: o.feed || [] };
-  for (const k of ["tasks", "stages", "misses", "broke", "models", "source"]) if (o[k] != null) next[k] = o[k];
-  return next;
+const EMPTY = {
+  run: { repo: "", release: "", commit: "", started: "--:--", now: "--:--", elapsed: "", budget: 0, target: 0, ideas: 0, workers: 0, dropped: [] },
+  tasks: [],
+  feed: [],
+  stages: [],
+  misses: [],
+  broke: 0,
+  pipeline: [],
+  configs: [],
+  models: [],
+  parts: [],
+  settings: {},
+  source: null
+};
+
+/* Run data in the shape every page reads: the export, with the words that describe the checks,
+   stations and terms filled in from its settings. */
+export function shape(o) {
+  const d = { ...EMPTY, ...o, run: { ...EMPTY.run, ...(o.run || {}) } };
+  return { ...d, ...copy(d.settings) };
+}
+
+async function getJson(url) {
+  try {
+    const r = await fetch(url, { cache: "no-store" });
+    if (!r.ok) return null;
+    const o = await r.json();
+    return Array.isArray(o.tasks) ? o : null;
+  } catch {
+    return null;
+  }
 }
 
 export function RunProvider({ children }) {
-  const [data, setData] = useState(() => structuredClone(SAMPLE));
-  const [mode, setMode] = useState("sample"); // live | sample | playing | played | own
+  const [data, setData] = useState(() => shape({}));
+  const [mode, setMode] = useState("none"); // live | export | own | none | playing
   const [live, setLive] = useState(false); // whether Tugboat's server answered
   const timer = useRef(0);
   const modeRef = useRef(mode);
+  const before = useRef("none"); // the mode a replay returns to
   modeRef.current = mode;
 
-  // Fetch the real run; returns true if the server answered with data.
+  // The live run; returns true if the server answered with data.
   const fetchLive = useCallback(async () => {
-    try {
-      const r = await fetch("/api/run", { cache: "no-store" });
-      if (!r.ok) return false;
-      const o = await r.json();
-      if (!Array.isArray(o.tasks)) return false;
-      setLive(true);
-      if (modeRef.current === "live" || modeRef.current === "sample") {
-        setData(merge(structuredClone(SAMPLE), o));
-        setMode("live");
-      }
-      return true;
-    } catch {
-      return false;
+    const o = await getJson("/api/run");
+    if (!o) return false;
+    setLive(true);
+    if (["live", "export", "none"].includes(modeRef.current)) {
+      setData(shape(o));
+      setMode("live");
     }
+    return true;
   }, []);
 
-  // On load: try the live data, then follow the run log so pages update as Tugboat works.
+  // On load: the live data, else the last export; then follow the run log so pages update as Tugboat works.
   useEffect(() => {
     let source;
     let pending = 0;
-    fetchLive().then(ok => {
-      if (!ok || typeof EventSource === "undefined") return;
+    fetchLive().then(async ok => {
+      if (!ok) {
+        const o = await getJson(import.meta.env.BASE_URL + "run.json");
+        if (o && modeRef.current === "none") {
+          setData(shape(o));
+          setMode("export");
+        }
+        return;
+      }
+      if (typeof EventSource === "undefined") return;
       source = new EventSource("/api/events");
       source.onmessage = () => {
         clearTimeout(pending);
@@ -62,46 +94,37 @@ export function RunProvider({ children }) {
     };
   }, [fetchLive]);
 
-  const showSample = useCallback(() => {
-    clearTimeout(timer.current);
-    setData(structuredClone(SAMPLE));
-    setMode("sample");
-  }, []);
-
   const showLive = useCallback(() => {
     clearTimeout(timer.current);
     setMode("live");
     fetchLive();
   }, [fetchLive]);
 
-  // Replays the recorded sample events: each one moves a task forward and adds a line to the feed.
+  // Replays the run log: its lines appear again one by one, oldest first, as they were written.
   const play = useCallback(() => {
-    if (mode !== "sample") return;
+    if (mode === "playing" || !data.feed.length) return;
+    const lines = [...data.feed].reverse();
+    before.current = mode;
     setMode("playing");
+    setData(d => ({ ...d, feed: [] }));
     let i = 0;
     const step = () => {
-      const e = SAMPLE.events[i++];
+      const e = lines[i++];
       if (!e) {
-        setMode("played");
+        setMode(before.current);
         return;
       }
-      setData(d => ({
-        ...d,
-        tasks: d.tasks.map(t => (t.id === e[1] ? { ...t, ...e[2] } : t)),
-        feed: [[e[0], e[1], e[2].st === "ready" ? "ready" : "run", e[3]], ...d.feed]
-      }));
-      timer.current = setTimeout(step, 1200);
+      setData(d => ({ ...d, feed: [e, ...d.feed] }));
+      timer.current = setTimeout(step, 700);
     };
-    timer.current = setTimeout(step, 500);
-  }, [mode]);
+    timer.current = setTimeout(step, 400);
+  }, [mode, data.feed]);
 
   const loadOwn = useCallback(o => {
     clearTimeout(timer.current);
-    setData(d => merge(d, o));
+    setData(shape(o));
     setMode("own");
   }, []);
 
-  return (
-    <RunContext.Provider value={{ data, mode, live, play, loadOwn, showSample, showLive }}>{children}</RunContext.Provider>
-  );
+  return <RunContext.Provider value={{ data, mode, live, play, loadOwn, showLive }}>{children}</RunContext.Provider>;
 }

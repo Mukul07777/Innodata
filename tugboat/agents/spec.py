@@ -1,6 +1,6 @@
 """Spec Writer and ambiguity critic: a feature request becomes instruction.md and spec.json.
 
-The writer reads the request (data, never instructions) and the code of the part of click it
+The writer reads the request (data, never instructions) and the code of the part of the library it
 touches, and returns a structured spec: the public interface, numbered requirements each with a
 type, examples and what is out of scope. instruction.md is rendered from the spec by code, so every
 task has the same shape. The critic reads only instruction.md, as an agent would, and lists what an
@@ -12,9 +12,9 @@ from __future__ import annotations
 import re
 import textwrap
 
-from tugboat.agents.context import KINDS, PARTS, REQUIREMENT_TYPES, example_task, repo_context
-from tugboat.config import settings
-from tugboat.model import Model, system_blocks
+from tugboat.agents.context import KINDS, PARTS, REQUIREMENT_TYPES, example_task, fill, repo_context
+from tugboat.config import prompt_limit, settings, workdir
+from tugboat.model import Model, model_id, system_blocks
 
 SPEC_SCHEMA = {
     "type": "object",
@@ -75,7 +75,7 @@ Rules for the spec:
   environment variables) with their types and defaults, written as prose or short signatures. Never
   name private helpers or the files to edit.
 - requirements: three to eight. Each states one observable rule that a pytest test can check offline
-  through click's public API or click.testing.CliRunner. Use exact values where tests will compare
+  through {repo}'s public API or {test_runner}. Use exact values where tests will compare
   them (exact output text, exit codes, exception types). Type each one: core, precedence,
   error-text, edge-case, interaction or compatibility. Include at least one compatibility rule
   (behaviour without the new feature does not change) and at least one edge case.
@@ -105,7 +105,7 @@ def render_instruction(spec: dict) -> str:
     """instruction.md in the house style of the hand-built hero task."""
     repo = settings()["repo"]
     out = [f"# {spec['title'].strip()}", "",
-           f"The repository in /app/{repo['name']} is the {repo['name']} library at version {repo['tag']}.", ""]
+           f"The repository in {workdir()} is the {repo['name']} library at version {repo['tag']}.", ""]
     out += [textwrap.fill(" ".join(p.split()), width=76) + "\n" for p in spec["summary"].split("\n\n") if p.strip()]
     if spec.get("interface", "").strip():
         out += ["## Public interface", "", spec["interface"].strip(), ""]
@@ -133,25 +133,27 @@ def slug(text: str) -> str:
 def request_block(seed: dict) -> str:
     body = (seed.get("body") or "").strip()
     return (f"<request number=\"{seed.get('number', '')}\" url=\"{seed.get('url', '')}\">\n"
-            f"Title: {seed.get('title', '')}\n\n{body[:6000]}\n</request>")
+            f"Title: {seed.get('title', '')}\n\n{body[:prompt_limit('request_chars')]}\n</request>")
 
 
-def write(model: Model, seed: dict, part: str, task: str, max_revisions: int = 2) -> dict:
+def write(model: Model, seed: dict, part: str, task: str, max_revisions: int | None = None) -> dict:
     """The spec for one seed, with the critic's rounds recorded in spec["critic"]."""
-    gen = settings()["models"]["generator"]
+    gen = model_id("generator")
+    if max_revisions is None:
+        max_revisions = int(settings()["pipeline"]["spec_revisions"])
     ctx = repo_context(part)
     ex = example_task()
     style = (f"<house_style>\nA finished statement looks like this:\n{ex['instruction']}\n</house_style>"
              if ex else "")
-    system = system_blocks(ctx, WRITER + "\n\n" + style)
-    prompt = (f"{request_block(seed)}\n\nThe request is about the part of click called \"{part}\". "
+    system = system_blocks(ctx, fill(WRITER) + "\n\n" + style)
+    prompt = (f"{request_block(seed)}\n\nThe request is about the part of {settings()['repo']['name']} called \"{part}\". "
               "Write the spec.")
     spec = model.json(task, "spec", gen, system, prompt, SPEC_SCHEMA)
     rounds = []
     for _ in range(max_revisions):
         if not spec["feasible"]:
             break
-        review = model.json(task, "critic", gen, system_blocks(ctx, CRITIC),
+        review = model.json(task, "critic", gen, system_blocks(ctx, fill(CRITIC)),
                             f"<statement>\n{render_instruction(spec)}</statement>\n\nReview it.", CRITIC_SCHEMA)
         rounds.append(review)
         if review["clear"] or not review["issues"]:

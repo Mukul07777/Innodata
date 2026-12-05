@@ -3,7 +3,7 @@
 For each seed, in its own thread (up to --parallel at once):
 
     spec      Spec Writer + ambiguity critic          instruction.md, spec.json
-    build     Builder (claude-code in Harbor)          solution.patch, keeping every old test green
+    build     Builder (a Harbor agent)                 solution.patch, keeping every old test green
     tests     Test Writer, blind to the patch          feature and guard tests, tagged R1..Rn
     wrong     plausible-wrong versions for G4
     package   the five-part task folder
@@ -13,16 +13,16 @@ For each seed, in its own thread (up to --parallel at once):
 Resume: every stage is a step in the run log; rerunning the same run skips finished steps, and model
 calls already made are answered from the log. Replay: a new run whose model calls and agent trials
 are answered from an older run's log, so the same tasks rebuild, and are re-checked in Docker,
-without an API key. The run stops cleanly when the budget is spent.
+without an API key. The run stops cleanly when the budget is spent. Each run records its model
+provider (Claude or Groq); a resume or a replay uses the same one, so the requests match.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
-import subprocess
-import tempfile
 import threading
 import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
@@ -32,10 +32,10 @@ from pathlib import Path
 from tugboat import __version__, dock
 from tugboat.agents import builder, judge, spec as spec_writer, testwriter, triage
 from tugboat.agents.builder import AgentRecorder, task_digest
-from tugboat.config import ROOT, path, settings
+from tugboat.config import ROOT, path, prompt_limit, settings
 from tugboat.gates import checks
 from tugboat.ledger import Ledger, ReplayMiss
-from tugboat.model import Model, ModelError, NeedsKey, OverBudget
+from tugboat.model import Model, ModelError, NeedsKey, OverBudget, model_id, provider
 
 RESULTS = ("docked", "rebuilt", "rejected", "waiting", "error")
 
@@ -52,17 +52,9 @@ def upstream_cache() -> Path:
 
 def patched_files(patch: str, cache: Path) -> dict[str, str]:
     """{path: text after the patch} for every file the patch changes, from the base commit."""
-    base = settings()["repo"]["base_commit"]
-    paths = sorted(set(re.findall(r"^\+\+\+ b/(\S+)", patch, re.M)))
-    with tempfile.TemporaryDirectory() as tmp:
-        for rel in paths:
-            f = Path(tmp) / rel
-            f.parent.mkdir(parents=True, exist_ok=True)
-            got = subprocess.run(["git", "-C", str(cache), "show", f"{base}:{rel}"], capture_output=True)
-            f.write_bytes(got.stdout if got.returncode == 0 else b"")
-        (Path(tmp) / "fix.patch").write_text(patch, encoding="utf-8", newline="\n")
-        subprocess.run(["git", "apply", "--unsafe-paths", "fix.patch"], cwd=tmp, check=True, capture_output=True)
-        return {rel: (Path(tmp) / rel).read_text(encoding="utf-8") for rel in paths}
+    from tugboat.gates.g7_novelty import patched_files as after_patch
+
+    return after_patch(patch, cache, settings()["repo"]["base_commit"])
 
 
 def clean_log(text: str) -> str:
@@ -85,10 +77,11 @@ def failure_sections(log: str, tests: list[str]) -> dict[str, str]:
 
 class Pipeline:
     def __init__(self, ledger: Ledger, model: Model, work: Path, tasks_dir: Path, evidence_dir: Path, jobs: Path,
-                 cache: Path, docking: bool = True, shards: int = 4, say=print):
+                 cache: Path, docking: bool = True, shards: int = 0, say=print):
         self.ledger, self.model, self.work = ledger, model, work
         self.tasks_dir, self.evidence_dir, self.jobs, self.cache = tasks_dir, evidence_dir, jobs, cache
-        self.docking, self.shards, self.say = docking, shards, say
+        self.docking, self.say = docking, say
+        self.shards = shards or int(settings()["gates"]["shards"])
         self.lock = threading.Lock()
         self.stop = threading.Event()
 
@@ -148,14 +141,14 @@ class Pipeline:
 
     def _one(self, seed: dict, key: str) -> dict:
         say = self.say
-        part = seed.get("part") or "context"
+        part = seed["part"]  # triage gives every kept seed one of [parts]
         spec = self.stage(key, "spec", lambda: spec_writer.write(self.model, seed, part, key),
                           lambda s: f"{key}: spec {'written: ' + s['name'] if s['feasible'] else 'infeasible'}")
         if not spec["feasible"]:
             return self.outcome(key, "", "rejected", f"spec: {spec['infeasible_reason']}")
         name = self.task_name(spec, seed)
         instruction = spec_writer.render_instruction(spec)
-        gen, solver = settings()["models"]["generator"], settings()["models"]["solver"]
+        gen, solver = model_id("generator"), model_id("solver")
         ts = dock.TaskSpec(name=name, description=spec["description"], keywords=spec["keywords"],
                            upstream_request=seed.get("url") or "", surface=spec["surface"],
                            change_kind=spec["change_kind"], instruction=instruction, solution_patch="",
@@ -184,7 +177,8 @@ class Pipeline:
             lambda r: f"{name}: {len(r['versions'])} plausible-wrong versions for G4")["versions"]
 
         repairs = []
-        for attempt in range(3):
+        rounds = 1 + int(settings()["pipeline"]["check_repairs"])
+        for attempt in range(rounds):
             task = dock.package(ts, self.work / "tasks", self.cache, keep_lists=False)
             ev = self.work / "evidence" / name
             say(f"[{name}] checks, round {attempt + 1} ...")
@@ -193,12 +187,14 @@ class Pipeline:
             failed = [g for g in res["gates"] if not g["passed"] and not g["pending"]]
             if not failed:
                 return self.finish(key, name, task, ev, spec, b, repairs, res)
-            if attempt == 2:
+            if attempt == rounds - 1:
                 break
             fix = self.stage(name, f"repair {attempt + 1}", lambda: self.repair(name, spec, instruction, ts, task, ev,
                                                                               res, attempt),
                              lambda r: f"{name}: repair {attempt + 1}: {r['action']}")
             repairs.append(fix)
+            if fix["action"] == "accept":
+                return self.finish(key, name, task, ev, spec, b, repairs, res, accepted=fix["reason"])
             if fix["action"] == "reject":
                 return self.outcome(key, name, "rejected", fix["reason"], repairs=len(repairs))
             if fix.get("feature") is not None:
@@ -206,7 +202,8 @@ class Pipeline:
             if fix.get("patch"):
                 ts = replace(ts, solution_patch=fix["patch"])
         names = ", ".join(g["gate"] for g in failed)
-        return self.outcome(key, name, "rejected", f"still failing after two repairs: {names}", repairs=len(repairs))
+        return self.outcome(key, name, "rejected", f"still failing after {len(repairs)} repair(s): {names}",
+                            repairs=len(repairs))
 
     # ------------------------------------------------------------------ checks and repairs
 
@@ -265,7 +262,8 @@ class Pipeline:
                 survivors += [{"id": m["id"], "operator": m["operator"], "change": m.get("change") or m.get("mistake")}
                               for m in body["mutants"] if not m["caught"]]
         if survivors:
-            gaps = judge.gaps(self.model, name, spec, instruction, ts.solution_patch, survivors[:12])
+            gaps = judge.gaps(self.model, name, spec, instruction, ts.solution_patch,
+                              survivors[:prompt_limit("survivors")])
             notes.append("Wrong implementations still pass every test. Add tests for these behaviours:\n"
                          + "\n".join(f"- ({g['kind']}, {g['requirement']}) {g['behaviour']}" for g in gaps))
         if "G6" in bad:
@@ -280,14 +278,18 @@ class Pipeline:
                                                                           + t["unknown_requirements"]))
             solve = json.loads((ev / "solve.json").read_text(encoding="utf-8"))
             if solve.get("status") == "done" and solve.get("reward") != 1.0:
-                v = judge.verdict(self.model, name, spec, instruction, ts.solution_patch,
-                                  {f: "fails for an independent solver" for f in solve.get("failed_tests", [])[:10]},
-                                  {**ts.feature_tests, **ts.guard_tests})
+                failed = solve.get("failed_tests", [])[:prompt_limit("failed_tests")]
+                v = judge.solve_verdict(self.model, name, spec, instruction, failed,
+                                        {**ts.feature_tests, **ts.guard_tests})
                 if v["side"] == "statement":
                     return {"action": "reject", "reason": f"G6: an independent solver read the statement differently: "
                                                           f"{v['explanation']}"}
-                if v["side"] in ("tests", "both"):
+                if v["side"] == "tests":
                     notes.append(f"An independent solver failed some tests; the judge says: {v['advice_for_tests']}")
+                elif bad == {"G6"} and t["passed"] and not notes:
+                    # Plan rule 5: a plain solver mistake keeps the task; it shows the task is hard.
+                    return {"action": "accept", "reason": f"the independent solver made a plain mistake: "
+                                                          f"{v['explanation']}", "solve_triage": v}
         if not notes and not new_patch:
             return {"action": "reject", "reason": "a check failed in a way no repair covers: " + ", ".join(sorted(bad))}
         out: dict = {"action": "", "notes": notes}
@@ -317,8 +319,12 @@ class Pipeline:
 
     # ------------------------------------------------------------------ docking
 
-    def finish(self, key: str, name: str, task: Path, ev: Path, spec: dict, b: dict, repairs: list, res: dict) -> dict:
+    def finish(self, key: str, name: str, task: Path, ev: Path, spec: dict, b: dict, repairs: list, res: dict,
+               accepted: str = "") -> dict:
         (ev / "spec.json").write_text(json.dumps(spec, indent=1) + "\n", encoding="utf-8", newline="\n")
+        if accepted:
+            (ev / "triage.json").write_text(json.dumps({"G6": accepted}, indent=1) + "\n", encoding="utf-8",
+                                            newline="\n")
         (ev / "build.json").write_text(json.dumps({"attempts": b["attempts"], "repairs": repairs}, indent=1) + "\n",
                                        encoding="utf-8", newline="\n")
         waiting = [g["gate"] for g in res["gates"] if g["pending"]]
@@ -355,7 +361,7 @@ class Pipeline:
 # ---------------------------------------------------------------------- entry points
 
 
-def seeds_for(target: int, oversample: float = 1.6) -> list[dict]:
+def seeds_for(target: int, oversample: float = 0.0) -> list[dict]:
     triaged = triage.load(ROOT / "seeds" / settings()["repo"]["name"] / "triaged.jsonl")
     if not triaged:
         raise NeedsKey("no triaged seeds yet: run `tugboat triage` (it calls a model)")
@@ -365,10 +371,12 @@ def seeds_for(target: int, oversample: float = 1.6) -> list[dict]:
         if (t / "task.toml").exists():
             docked.add(dock.TaskSpec.from_task(t).upstream_request)
     fresh = [s for s in triaged if (s.get("url") or s["title"]) not in docked]
+    oversample = oversample or float(settings()["pipeline"]["oversample"])
     return triage.pick(fresh, max(target, int(target * oversample + 0.5)))
 
 
 def make(ledger: Ledger, work: Path, tasks_dir: Path, docking: bool, parallel: int, shards: int, say) -> Pipeline:
+    parallel = parallel or int(settings()["pipeline"]["parallel"])
     concurrency = max(2, parallel * 2)
     return Pipeline(ledger, Model(ledger, concurrency=concurrency), work, tasks_dir, path("evidence"), path("jobs"),
                     upstream_cache(), docking=docking, shards=shards, say=say)
@@ -382,16 +390,19 @@ def report(results: list[dict], ledger: Ledger, folder: Path) -> dict:
     return body
 
 
-def run(target: int, run_name: str | None = None, parallel: int = 2, shards: int = 4, say=print) -> dict:
+def run(target: int, run_name: str | None = None, parallel: int = 0, shards: int = 0, say=print) -> dict:
     """Make up to `target` new docked tasks. Rerunning the same run name resumes it."""
     s = settings()
-    seeds = None
+    seeds, used = None, None
     if run_name and (path("runs") / run_name / "ledger.sqlite").exists():
         with Ledger(path("runs") / run_name, run_name) as old:
             seeds = old.settings().get("pipeline", {}).get("seeds")
+            used = old.settings().get("pipeline", {}).get("provider")
     seeds = seeds or seeds_for(target)
-    ledger = Ledger.create(path("runs"), run_name, prices=s.get("prices"),
-                           settings={"tugboat": s, "pipeline": {"target": target, "seeds": seeds}})
+    restore = use_provider(used)  # a resumed run keeps the provider it started with
+    ledger = Ledger.create(path("runs"), run_name, prices=s["prices"],
+                           settings={"tugboat": s, "pipeline": {"target": target, "seeds": seeds,
+                                                                "provider": provider()}})
     try:
         ledger.event(None, "run", "start", f"run {ledger.run}: {len(seeds)} seeds for {target} tasks")
         p = make(ledger, ledger.folder / "work", path("tasks"), True, parallel, shards, say)
@@ -403,9 +414,26 @@ def run(target: int, run_name: str | None = None, parallel: int = 2, shards: int
         return body
     finally:
         ledger.close()
+        restore()
 
 
-def replay(source_run: str | None = None, parallel: int = 2, shards: int = 4, say=print) -> dict:
+def use_provider(name: str | None):
+    """Pin the model provider (TUGBOAT_PROVIDER) for a resumed or replayed run, so its requests are
+    built exactly as recorded; returns a function that puts the old setting back."""
+    old = os.environ.get("TUGBOAT_PROVIDER")
+    if name:
+        os.environ["TUGBOAT_PROVIDER"] = name
+
+    def restore() -> None:
+        if old is None:
+            os.environ.pop("TUGBOAT_PROVIDER", None)
+        else:
+            os.environ["TUGBOAT_PROVIDER"] = old
+
+    return restore
+
+
+def replay(source_run: str | None = None, parallel: int = 0, shards: int = 0, say=print) -> dict:
     """Rebuild every task of a recorded run with no API key and compare it with what was docked."""
     s = settings()
     src_folder = Ledger.find(path("runs"), source_run)
@@ -416,7 +444,8 @@ def replay(source_run: str | None = None, parallel: int = 2, shards: int = 4, sa
     src_report = json.loads((src_folder / "pipeline.json").read_text(encoding="utf-8")) \
         if (src_folder / "pipeline.json").exists() else {"results": []}
     name = f"replay-{src_folder.name}-{time.strftime('%H%M%S')}"
-    ledger = Ledger.create(path("runs"), name, replay_from=src_folder / "ledger.sqlite", prices=s.get("prices"),
+    restore = use_provider(pipe.get("provider"))  # build the requests the recorded run made
+    ledger = Ledger.create(path("runs"), name, replay_from=src_folder / "ledger.sqlite", prices=s["prices"],
                            settings={"tugboat": s, "pipeline": {**pipe, "replay_of": src_folder.name}})
     try:
         ledger.event(None, "run", "start", f"replay of {src_folder.name}: no API calls, every check re-run")
@@ -435,18 +464,21 @@ def replay(source_run: str | None = None, parallel: int = 2, shards: int = 4, sa
         return body
     finally:
         ledger.close()
+        restore()
 
 
-def triage_seeds(run_name: str | None = None, mine_ideas: int = 12, say=print) -> dict:
+def triage_seeds(run_name: str | None = None, mine_ideas: int | None = None, say=print) -> dict:
     """Triage the candidate issues and add mined ideas; writes seeds/<repo>/triaged.jsonl."""
     s = settings()
     seeds_dir = ROOT / "seeds" / s["repo"]["name"]
     candidates = triage.load(seeds_dir / "candidates.jsonl")
     snapshot = json.loads((seeds_dir / "snapshot.json").read_text(encoding="utf-8"))
-    ledger = Ledger.create(path("runs"), run_name, prices=s.get("prices"), settings={"tugboat": s})
+    ledger = Ledger.create(path("runs"), run_name, prices=s["prices"], settings={"tugboat": s})
     try:
         model = Model(ledger)
         rows = triage.triage(model, candidates, snapshot, say=say)
+        if mine_ideas is None:
+            mine_ideas = int(s["triage"]["mine_ideas"])
         if mine_ideas:
             rows += triage.mine(model, rows, mine_ideas)
         triage.save(rows, seeds_dir / "triaged.jsonl")

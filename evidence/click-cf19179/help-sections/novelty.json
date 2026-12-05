@@ -1,0 +1,18 @@
+{
+ "checked_at": "2026-12-05 19:57:02",
+ "upstream_main": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "new_names": [
+  "help_section",
+  "records",
+  "sections"
+ ],
+ "found_upstream": {},
+ "new_api": [
+  "Option.__init__(help_section)",
+  "Option.help_section"
+ ],
+ "found_api_upstream": [],
+ "passed": true,
+ "note": ""
+}

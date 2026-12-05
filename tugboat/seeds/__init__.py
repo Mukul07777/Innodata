@@ -21,12 +21,18 @@ import time
 import urllib.request
 from pathlib import Path
 
-API = "https://api.github.com/repos/{owner}/{name}/issues?state=open&per_page=100&page={page}"
-PARTS = {  # click's labels -> part of the repository
-    "parsing": "parser", "help output": "help", "shell completion": "shell-completion",
-    "prompt": "prompts", "test runner": "testing", "tests": "testing",
-}
-DROP_ONLY = {"docs": "documentation only", "typing": "type hints only"}
+from tugboat.config import settings
+
+
+def label_parts() -> dict[str, str]:
+    """The repository's issue labels -> part, from tugboat.toml [parts] <part>.labels."""
+    return {lab: part for part, p in settings()["parts"].items() for lab in p.get("labels", [])}
+
+
+def drop_only() -> dict[str, str]:
+    """Labels that alone mean "not a code change" -> the reason ([seeds] drop_labels)."""
+    return dict(settings().get("seeds", {}).get("drop_labels", {}))
+
 BUGGY = re.compile(r"\b(bug|crash(es)?|broken|regression|incorrect(ly)?|wrong|doesn'?t work|does not work|"
                    r"not working|traceback|fails?|failing|unexpected(ly)?)\b", re.I)
 NETWORK = re.compile(r"\b(http|https|download|upload|network|socket|url|api key)\b", re.I)
@@ -38,8 +44,9 @@ def fetch(owner: str, name: str, say=print) -> dict:
     headers = {"User-Agent": "tugboat-seed-miner", "Accept": "application/vnd.github+json"}
     if os.environ.get("GITHUB_TOKEN"):
         headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
-    while page <= 30:
-        req = urllib.request.Request(API.format(owner=owner, name=name, page=page), headers=headers)
+    api = settings()["repo"]["issues_api"]
+    while page <= int(settings().get("seeds", {}).get("max_pages", 30)):
+        req = urllib.request.Request(api.format(owner=owner, name=name, page=page), headers=headers)
         with urllib.request.urlopen(req, timeout=60) as r:
             batch = json.load(r)
         if not batch:
@@ -70,9 +77,10 @@ def sort_snapshot(snap: dict) -> list[dict]:
         for n in mentions(pr["title"]) | mentions(pr["body"]):
             pr_mentions.setdefault(n, []).append(pr["number"])
     rows = []
+    drop, label_part = drop_only(), label_parts()
     for i in sorted((i for i in snap["items"] if not i["is_pull_request"]), key=lambda i: i["number"]):
         labels = set(i["labels"])
-        code_labels = labels - set(DROP_ONLY)
+        code_labels = labels - set(drop)
         hints = []
         if i["number"] in pr_mentions:
             hints.append("open pull request: " + ", ".join(f"#{n}" for n in sorted(pr_mentions[i["number"]])))
@@ -80,8 +88,8 @@ def sort_snapshot(snap: dict) -> list[dict]:
             hints.append("title sounds like a bug report")
         if NETWORK.search(i["title"] or ""):
             hints.append("may need network access")
-        dropped = next((why for lab, why in DROP_ONLY.items() if lab in labels and not code_labels), None)
-        parts = sorted({PARTS[lab] for lab in labels if lab in PARTS})
+        dropped = next((why for lab, why in drop.items() if lab in labels and not code_labels), None)
+        parts = sorted({label_part[lab] for lab in labels if lab in label_part})
         rows.append({
             "number": i["number"], "title": i["title"], "url": i["html_url"], "labels": i["labels"],
             "part_guess": parts[0] if len(parts) == 1 else ("several: " + ", ".join(parts) if parts else None),

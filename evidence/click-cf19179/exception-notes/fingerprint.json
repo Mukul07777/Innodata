@@ -1,0 +1,57 @@
+{
+ "checked_at": "2026-12-05 19:49:52",
+ "fingerprint": {
+  "task": "exception-notes",
+  "part": "errors",
+  "kind": "new-interaction",
+  "functions": [
+   "src/click/exceptions.py::ClickException",
+   "src/click/exceptions.py::UsageError"
+  ],
+  "outputs": [
+   "exit code",
+   "stderr",
+   "stdout"
+  ]
+ },
+ "compared_with": [
+  {
+   "task": "help-sections",
+   "distance": 0.867,
+   "instruction_similarity": 0.032,
+   "function_overlap": 0.0,
+   "reworded": false
+  },
+  {
+   "task": "negative-numbers",
+   "distance": 0.9,
+   "instruction_similarity": 0.018,
+   "function_overlap": 0.0,
+   "reworded": false
+  },
+  {
+   "task": "no-color-env",
+   "distance": 0.96,
+   "instruction_similarity": 0.018,
+   "function_overlap": 0.0,
+   "reworded": false
+  },
+  {
+   "task": "option-separator",
+   "distance": 0.9,
+   "instruction_similarity": 0.025,
+   "function_overlap": 0.0,
+   "reworded": false
+  }
+ ],
+ "nearest": {
+  "task": "help-sections",
+  "distance": 0.867,
+  "instruction_similarity": 0.032,
+  "function_overlap": 0.0,
+  "reworded": false
+ },
+ "min_distance": 0.35,
+ "passed": true,
+ "note": ""
+}

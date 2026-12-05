@@ -16,8 +16,7 @@ any mutant: the tests must catch each one.
 from __future__ import annotations
 
 from tugboat.agents.context import repo_context
-from tugboat.config import settings
-from tugboat.model import Model, system_blocks
+from tugboat.model import Model, model_id, system_blocks
 
 VERDICT_SCHEMA = {
     "type": "object",
@@ -28,6 +27,17 @@ VERDICT_SCHEMA = {
         "advice_for_patch": {"type": "string"},
     },
     "required": ["side", "explanation", "advice_for_tests", "advice_for_patch"],
+    "additionalProperties": False,
+}
+
+SOLVE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "side": {"type": "string", "enum": ["statement", "tests", "solver"]},
+        "explanation": {"type": "string"},
+        "advice_for_tests": {"type": "string"},
+    },
+    "required": ["side", "explanation", "advice_for_tests"],
     "additionalProperties": False,
 }
 
@@ -72,6 +82,17 @@ advice_for_tests must describe the needed change in words only. Never quote, par
 the implementation's code, names or structure in it: the test writer must stay blind to the patch.
 advice_for_patch may be specific. Leave the advice for a side that is right as ""."""
 
+SOLVE = """You are the triage judge of Tugboat. A second AI agent solved a task from its statement
+alone, never seeing the tests, and some hidden tests failed. Decide why:
+- "statement" when the statement leaves out or blurs a rule those tests check, so a careful
+  engineer could not have known it;
+- "tests" when a test checks something the statement does not require, or is over-specific (exact
+  wording, ordering or formatting the statement does not fix);
+- "solver" when the statement and the tests are clear and the agent simply made a mistake. That
+  is a finding about the agent, and the task stays.
+advice_for_tests describes, in words only, how to fix the tests when the side is "tests", else "".
+Never quote, paraphrase or hint at the reference implementation in it."""
+
 GAPS = """You are the triage judge of Tugboat. Some wrong versions of a task's reference solution
 still pass every hidden test. For each, describe a behaviour the statement requires that tells the
 right code from the wrong one: the input, and what the right code does with it. Describe behaviour
@@ -91,7 +112,7 @@ replace is what it becomes. Keep the code valid Python. Do not touch tests."""
 
 
 def gen_model() -> str:
-    return settings()["models"]["generator"]
+    return model_id("generator")
 
 
 def verdict(model: Model, task: str, spec: dict, instruction: str, patch: str, failing: dict[str, str],
@@ -103,6 +124,17 @@ def verdict(model: Model, task: str, spec: dict, instruction: str, patch: str, f
               f"\n\nThese tests fail with the patch applied:\n{fails}\n\nWho is wrong?")
     return model.json(task, "judge", gen_model(), system_blocks(repo_context(spec["surface"]), JUDGE), prompt,
                       VERDICT_SCHEMA)
+
+
+def solve_verdict(model: Model, task: str, spec: dict, instruction: str, failed: list[str],
+                  tests: dict[str, str]) -> dict:
+    """Why an independent solver failed: the statement, the tests, or the solver itself."""
+    shown = "\n\n".join(f"<file name=\"{n}\">\n{s}</file>" for n, s in tests.items())
+    names = "\n".join(f"- {f}" for f in failed)
+    prompt = (f"<statement>\n{instruction}</statement>\n\n<tests>\n{shown}\n</tests>\n\n"
+              f"The independent solver's change failed these tests:\n{names}\n\nWhy?")
+    return model.json(task, "solve triage", gen_model(), system_blocks(repo_context(spec["surface"]), SOLVE),
+                      prompt, SOLVE_SCHEMA)
 
 
 def gaps(model: Model, task: str, spec: dict, instruction: str, patch: str, survivors: list[dict]) -> list[dict]:

@@ -1,0 +1,118 @@
+diff --git a/CHANGES.md b/CHANGES.md
+index 9fdc700..5da8b4c 100644
+--- a/CHANGES.md
++++ b/CHANGES.md
+@@ -1,3 +1,12 @@
++## Version 8.6.0
++
++Unreleased
++
++- Add the `separator` parameter to {class}`Option`. An option with
++  `separator=","` splits each value on that string, so `--tags a,b,c`
++  gives `("a", "b", "c")`, converting each piece with the option's type.
++  {issue}`2771`
++
+ ## Version 8.5.1
+ 
+ Released 2026-11-09
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..11b5737 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -2932,8 +2932,15 @@ class Option(Parameter):
+                                context.
+     :param help: the help string.
+     :param hidden: hide this option from help outputs.
++    :param separator: split each value given to this option on this string,
++        so ``--tags a,b,c`` gives ``("a", "b", "c")``. Each piece is converted
++        with the option's type and empty pieces are dropped. With
++        ``multiple=True`` the pieces of every use are joined into one tuple.
+     :param attrs: Other command arguments described in :class:`Parameter`.
+ 
++    .. versionchanged:: 8.6
++        Added the ``separator`` parameter.
++
+     .. versionchanged:: 8.4.0
+         Non-basic ``flag_value`` types (not ``str``, ``int``, ``float``, or
+         ``bool``) are passed through unchanged instead of being stringified.
+@@ -2999,6 +3006,7 @@ class Option(Parameter):
+         show_choices: bool = True,
+         show_envvar: bool = False,
+         deprecated: bool | str = False,
++        separator: str | None = None,
+         **attrs: t.Any,
+     ) -> None:
+         super().__init__(
+@@ -3053,6 +3061,7 @@ class Option(Parameter):
+         self.show_default = show_default
+         self.show_choices = show_choices
+         self.show_envvar = show_envvar
++        self.separator = separator
+ 
+         # Phase 5: validate. Raises on illegal kwarg combinations.
+         self._validate(prompt, deprecated)
+@@ -3196,6 +3205,13 @@ class Option(Parameter):
+                 raise TypeError("'count' is not valid with 'multiple'.")
+             if self.is_flag:
+                 raise TypeError("'count' is not valid with 'is_flag'.")
++        if self.separator is not None:
++            if not isinstance(self.separator, str) or not self.separator:
++                raise TypeError("'separator' must be a non-empty string.")
++            if self.is_flag or self.count:
++                raise TypeError("'separator' is not valid for flags or counts.")
++            if self.nargs != 1:
++                raise TypeError("'separator' is only valid with nargs=1.")
+ 
+     def to_info_dict(self) -> dict[str, t.Any]:
+         """
+@@ -3680,9 +3696,50 @@ class Option(Parameter):
+ 
+         return value, source
+ 
++    def make_metavar(self, ctx: Context) -> str:
++        metavar = super().make_metavar(ctx)
++
++        if self.separator is not None and self.metavar is None:
++            metavar = f"{metavar}{self.separator}..."
++
++        return metavar
++
++    def type_cast_value(self, ctx: Context, value: t.Any) -> t.Any:
++        if self.separator is None:
++            return super().type_cast_value(ctx, value)
++
++        if value is None:
++            return ()
++
++        # Every value is split on the separator; values that are already
++        # sequences (such as a list default) are used piece by piece.
++        if isinstance(value, str) or not self.multiple:
++            items = [value]
++        else:
++            items = list(_check_iter(value))
++
++        pieces: list[t.Any] = []
++
++        for item in items:
++            if isinstance(item, str):
++                pieces.extend(p for p in item.split(self.separator) if p)
++            else:
++                pieces.extend(_check_iter(item))
++
++        return tuple(self.type(p, self, ctx) for p in pieces)
++
++    def value_is_missing(self, value: t.Any) -> bool:
++        if self.separator is not None and value == ():
++            return True
++
++        return super().value_is_missing(value)
++
+     def process_value(self, ctx: Context, value: t.Any) -> t.Any:
+         # process_value has to be overridden on Options in order to capture
+         # `value == UNSET` cases before `type_cast_value()` gets called.
++        if self.separator is not None and value is UNSET:
++            value = ()
++
+         if self.is_flag and not self.required and self.is_bool_flag and value is UNSET:
+             value = False
+ 

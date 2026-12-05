@@ -1,5 +1,5 @@
 {
- "started_at": "2026-12-04 18:25:13",
+ "started_at": "2026-12-05 19:44:49",
  "census": {
   "selected": 2459,
   "outcomes": {
@@ -11,7 +11,47 @@
   "every_test_passes": true
  },
  "tasks": {
+  "exception-notes": {
+   "G0": "ok",
+   "G1": "ok",
+   "G2": "ok",
+   "G3": "ok",
+   "G4": "ok",
+   "G5": "ok",
+   "G6": "wait",
+   "G7": "ok"
+  },
+  "help-sections": {
+   "G0": "ok",
+   "G1": "ok",
+   "G2": "ok",
+   "G3": "ok",
+   "G4": "ok",
+   "G5": "ok",
+   "G6": "wait",
+   "G7": "ok"
+  },
+  "negative-numbers": {
+   "G0": "ok",
+   "G1": "ok",
+   "G2": "ok",
+   "G3": "ok",
+   "G4": "ok",
+   "G5": "ok",
+   "G6": "wait",
+   "G7": "ok"
+  },
   "no-color-env": {
+   "G0": "ok",
+   "G1": "ok",
+   "G2": "ok",
+   "G3": "ok",
+   "G4": "ok",
+   "G5": "ok",
+   "G6": "wait",
+   "G7": "ok"
+  },
+  "option-separator": {
    "G0": "ok",
    "G1": "ok",
    "G2": "ok",
@@ -22,7 +62,7 @@
    "G7": "ok"
   }
  },
- "run": "judge-20261204-182513",
- "finished_at": "2026-12-04 18:30:31",
+ "run": "judge-20261205-194449",
+ "finished_at": "2026-12-05 20:20:12",
  "verdict": "passed, some checks waiting for an API key"
 }

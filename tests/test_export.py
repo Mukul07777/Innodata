@@ -47,4 +47,5 @@ def test_the_hero_task_row_matches_its_evidence():
 def test_build_works_without_any_run_logs(tmp_path):
     d = build(path("tasks"), path("evidence"), tmp_path / "no-runs", ROOT / "seeds" / "click")
     assert d["feed"] == [] and d["run"]["started"] == "--:--"
-    assert [t["id"] for t in d["tasks"]] == ["no-color-env"]
+    ids = [t["id"] for t in d["tasks"]]
+    assert "no-color-env" in ids and ids == sorted(ids)

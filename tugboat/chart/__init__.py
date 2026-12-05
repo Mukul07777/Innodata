@@ -16,7 +16,7 @@ from collections import Counter
 from pathlib import Path
 
 from tugboat.chart import code_map
-from tugboat.config import ROOT, settings
+from tugboat.config import ROOT, settings, workdir
 from tugboat.dock import dockerfile
 from tugboat.gates import g7_novelty
 
@@ -37,8 +37,10 @@ def run_suite(tag: str, out: Path) -> dict:
     """The full suite in the image, networking off, with the chart plugin recording everything."""
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
-    script = ("cd /app/click && unset NO_COLOR FORCE_COLOR && "
-              "COLUMNS=80 TERM=dumb PYTHONPATH=/tugboat TUGBOAT_CHART_OUT=/out/raw.json "
+    wd = workdir()
+    script = (f"cd {wd} && unset NO_COLOR FORCE_COLOR && "
+              f"COLUMNS=80 TERM=dumb PYTHONPATH=/tugboat TUGBOAT_CHART_OUT=/out/raw.json "
+              f"TUGBOAT_CHART_ROOT={wd}/ TUGBOAT_CHART_SRC={wd}/{settings()['repo']['package']}/ "
               "python -m pytest tests -p chart_plugin -p no:cacheprovider -q > /out/pytest.log 2>&1; true")
     subprocess.run(["docker", "run", "--rm", "--network", "none", "-v", f"{PLUGIN_DIR}:/tugboat:ro",
                     "-v", f"{out}:/out", tag, "sh", "-c", script], check=True, capture_output=True)
@@ -98,7 +100,7 @@ def chart(evidence: Path, jobs: Path, say=print, ledger=None) -> dict:
     say("Mapping the code at the base commit ...")
     with step("code map") as box:
         g7_novelty.upstream(cache, repo["url"], repo["base_commit"])
-        cmap = code_map.build(cache, repo["base_commit"])
+        cmap = code_map.build(cache, repo["base_commit"], repo["package"])
         box["result"] = {"modules": len(cmap["modules"]), "extension_points": len(cmap["extension_points"])}
     with step("coverage map") as box:
         cov = coverage(raw, cmap)

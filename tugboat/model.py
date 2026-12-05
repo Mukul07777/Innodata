@@ -1,20 +1,25 @@
-"""Every call Tugboat makes to a Claude model, through the run log.
+"""Every call Tugboat makes to a model, through the run log.
 
     model = Model(ledger)
-    spec = model.json(task, "spec", "claude-opus-5-5", system_blocks, prompt, schema)
+    spec = model.json(task, "spec", model_id("generator"), system_blocks, prompt, schema)
 
 A call is answered from the run log when the same request was made before (resume) or when the run
-replays an older run (no API key needed). Otherwise it goes to the Messages API with:
+replays an older run (no API key needed). Otherwise it goes to the provider:
 
-  - structured outputs (output_config.format), so every answer parses against its JSON schema;
-  - prompt caching: the repository context comes first in the system prompt with a cache
-    breakpoint, so every station that reads the same part of click pays for it once;
-  - a budget guard: no call starts once the run or the task has spent its share (tugboat.toml
-    [budget]); the meter counts model calls and agent trials alike;
-  - a concurrency cap, so parallel tasks never send more than `concurrency` requests at once.
+  - Claude (the default), through the Messages API: structured outputs (output_config.format), so
+    every answer parses against its JSON schema, and prompt caching: the repository context comes
+    first in the system prompt with a cache breakpoint, so every station that reads the same part
+    of the library pays for it once;
+  - Groq (tugboat/groq.py), for open models: the same request, translated, with the repository
+    context cut down to the functions that matter most so each request fits the plan's tokens per
+    minute ([groq] in tugboat.toml).
 
-Without ANTHROPIC_API_KEY (or ANTHROPIC_AUTH_TOKEN) a call that is not recorded raises NeedsKey,
-which the pipeline reports as "waiting" rather than "failed".
+Either way: a budget guard (no call starts once the run or the task has spent its share; the meter
+counts model calls and agent trials alike) and a concurrency cap.
+
+`provider()` picks the provider: tugboat.toml [models] provider, where "auto" takes Claude when its
+key is in .env and Groq when only GROQ_API_KEY is. Without a key, a call that is not recorded raises
+NeedsKey, which every command reports as "waiting" rather than "failed".
 """
 
 from __future__ import annotations
@@ -26,11 +31,18 @@ from collections.abc import Callable
 
 from tugboat.ledger import Ledger, ReplayMiss, Usage
 
-__all__ = ["Model", "NeedsKey", "OverBudget", "ModelError", "ReplayMiss", "has_key", "system_blocks"]
+__all__ = ["Model", "NeedsKey", "RateLimited", "OverBudget", "ModelError", "ReplayMiss", "has_key", "system_blocks",
+           "provider", "model_id", "harbor_agent", "KEY_HINT"]
+
+KEY_HINT = "put ANTHROPIC_API_KEY (Claude) or GROQ_API_KEY (Groq) in .env"
 
 
 class NeedsKey(RuntimeError):
-    """A model call is needed and no API key is set."""
+    """A model call cannot be made now: no API key is set."""
+
+
+class RateLimited(NeedsKey):
+    """The provider's limit is reached for longer than Tugboat waits; rerunning the run resumes it."""
 
 
 class OverBudget(RuntimeError):
@@ -41,8 +53,71 @@ class ModelError(RuntimeError):
     """The model refused, ran out of tokens, or answered something that does not parse."""
 
 
-def has_key() -> bool:
+def claude_key() -> bool:
     return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
+
+
+def provider() -> str:
+    """"anthropic" or "groq". TUGBOAT_PROVIDER (set by replay, to match the recorded run) wins, then
+    tugboat.toml [models] provider; "auto" takes Claude when its key is set, else Groq when its is."""
+    from tugboat.config import settings
+
+    choice = os.environ.get("TUGBOAT_PROVIDER") or settings()["models"]["provider"]
+    if choice in ("anthropic", "groq"):
+        return choice
+    if not claude_key() and os.environ.get("GROQ_API_KEY"):
+        return "groq"
+    return "anthropic"
+
+
+def model_id(role: str) -> str:
+    """The model for a role ("generator", "solver", "triage") with the current provider, from
+    tugboat.toml; a role the provider's table leaves out falls back to its generator."""
+    from tugboat.config import settings
+
+    s = settings()
+    cfg = s["groq"] if provider() == "groq" else s["models"]
+    return cfg.get(role) or cfg["generator"]
+
+
+def agent_kwarg(key: str, value) -> str:
+    """One --ak key=value for Harbor, which reads the value as JSON when it parses."""
+    return f"{key}={value if isinstance(value, str) else json.dumps(value)}"
+
+
+def harbor_agent(role: str) -> tuple[str, list[str]]:
+    """Harbor's agent and its arguments for a role, all from tugboat.toml: [models] harbor_agent
+    (claude-code) on Claude, or [groq] harbor_agent (terminus-2, since claude-code only runs Claude
+    models), with the provider's agent_kwargs."""
+    from tugboat.config import settings
+
+    s = settings()
+    cfg = s["groq"] if provider() == "groq" else s["models"]
+    extra = ["-m", f"{cfg['litellm_prefix']}/{model_id(role)}"]
+    for key, value in cfg.get("agent_kwargs", {}).items():
+        extra += ["--ak", agent_kwarg(key, value)]
+    return cfg["harbor_agent"], extra
+
+
+def has_key() -> bool:
+    return bool(os.environ.get("GROQ_API_KEY")) if provider() == "groq" else claude_key()
+
+
+def fit_for_groq(system: list[dict], prompt: str, max_tokens: int) -> tuple[list[dict], int]:
+    """Cap the answer at [groq] max_output_tokens and cut the repository context (the first system
+    block) so the prompt fits [groq] prompt_tokens: Groq refuses a request whose prompt alone is over
+    the plan's per-minute input limit, and counts an answer's tokens only as it uses them. The numbers
+    come from tugboat.toml, never from live headers, so a replay rebuilds exactly the same requests."""
+    from tugboat.agents.context import tokens, trim_context
+    from tugboat.config import settings
+
+    g = settings()["groq"]
+    out = min(max_tokens, int(g["max_output_tokens"]))
+    if system and system[0]["text"].startswith("<repository"):
+        rest = tokens(prompt) + sum(tokens(b["text"]) for b in system[1:]) + int(g["framing_tokens"])
+        room = int(g["prompt_tokens"]) - rest
+        system = [{**system[0], "text": trim_context(system[0]["text"], prompt, room)}, *system[1:]]
+    return system, out
 
 
 def system_blocks(*texts: str) -> list[dict]:
@@ -70,16 +145,18 @@ def sdk_send(request: dict) -> tuple[dict, Usage]:
 
 class Model:
     def __init__(self, ledger: Ledger, budget_usd: float | None = None, task_budget_usd: float | None = None,
-                 concurrency: int = 4, send: Callable[[dict], tuple[dict, Usage]] | None = None):
+                 concurrency: int = 0, send: Callable[[dict], tuple[dict, Usage]] | None = None):
         from tugboat.config import settings
 
-        budget = settings().get("budget", {})
+        budget = settings()["budget"]
+        models = settings()["models"]
+        concurrency = concurrency or int(models["concurrency"])
         self.ledger = ledger
-        self.budget = budget_usd if budget_usd is not None else float(budget.get("usd_total", 250))
+        self.budget = budget_usd if budget_usd is not None else float(budget["usd_total"])
         self.task_budget = (task_budget_usd if task_budget_usd is not None
-                            else float(budget.get("usd_per_ready_task", 10)) * 2)
+                            else float(budget["usd_per_ready_task"]) * 2)
         self.gate = threading.BoundedSemaphore(max(1, concurrency))
-        self._send = send or sdk_send
+        self._send = send  # None: the current provider's API
 
     # ------------------------------------------------------------------ guards
 
@@ -93,16 +170,31 @@ class Model:
                 raise OverBudget(f"{task} has spent ${mine:.2f} of its ${self.task_budget:.2f}")
 
     def send(self, task: str | None, request: dict) -> tuple[dict, Usage]:
-        if not has_key() and self._send is sdk_send:
-            raise NeedsKey("this step calls a model: put ANTHROPIC_API_KEY in .env")
+        sender = self._send
+        if sender is None:
+            if not has_key():
+                raise NeedsKey(f"this step calls a model: {KEY_HINT}")
+            if provider() == "groq":
+                from tugboat import groq
+
+                sender = groq.send
+            else:
+                sender = sdk_send
         self.check_budget(task)
         with self.gate:
-            return self._send(request)
+            return sender(request)
 
     # ------------------------------------------------------------------ calls
 
     def request(self, model: str, system: list[dict], prompt: str, schema: dict | None,
-                max_tokens: int = 32000, effort: str = "high") -> dict:
+                max_tokens: int = 0, effort: str = "") -> dict:
+        from tugboat.config import settings
+
+        models = settings()["models"]
+        max_tokens = max_tokens or int(models.get("max_output_tokens", 32000))
+        effort = effort or models.get("effort", "high")
+        if provider() == "groq":
+            system, max_tokens = fit_for_groq(system, prompt, max_tokens)
         req = {"model": model, "max_tokens": max_tokens, "system": system,
                "messages": [{"role": "user", "content": prompt}],
                "thinking": {"type": "adaptive"}, "output_config": {"effort": effort}}

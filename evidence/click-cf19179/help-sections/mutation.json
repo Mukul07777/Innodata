@@ -1,0 +1,195 @@
+{
+ "control_reward": 1.0,
+ "errors": [],
+ "mutants": [
+  {
+   "operator": "change-string",
+   "file": "src/click/core.py",
+   "line": 1306,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -1305,3 +1305,3 @@\n         \"\"\"\n-        default = _(\"Options\")\n+        default = _(\"Options_X\")\n         opts = []\n",
+   "id": "m01",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/core.py",
+   "line": 1306,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -1305,3 +1305,3 @@\n         \"\"\"\n-        default = _(\"Options\")\n+        pass\n         opts = []\n",
+   "id": "m02",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/core.py",
+   "line": 1308,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -1307,3 +1307,3 @@\n         opts = []\n-        sections: dict[str, list[tuple[str, str]]] = {}\n+        pass\n         for param in self.get_params(ctx):\n",
+   "id": "m03",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-block",
+   "file": "src/click/core.py",
+   "line": 1311,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -1310,3 +1310,3 @@\n             rv = param.get_help_record(ctx)\n-            if rv is None or isinstance(param, Argument):\n+            if False:\n                 continue\n",
+   "id": "m04",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "negate-condition",
+   "file": "src/click/core.py",
+   "line": 1311,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -1310,3 +1310,3 @@\n             rv = param.get_help_record(ctx)\n-            if rv is None or isinstance(param, Argument):\n+            if not (rv is None or isinstance(param, Argument)):\n                 continue\n",
+   "id": "m05",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-boolean-operator",
+   "file": "src/click/core.py",
+   "line": 1311,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -1310,3 +1310,3 @@\n             rv = param.get_help_record(ctx)\n-            if rv is None or isinstance(param, Argument):\n+            if rv is None and isinstance(param, Argument):\n                 continue\n",
+   "id": "m06",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/core.py",
+   "line": 1312,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -1311,3 +1311,3 @@\n             if rv is None or isinstance(param, Argument):\n-                continue\n+                pass\n             section = getattr(param, \"help_section\", None)\n",
+   "id": "m07",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "change-string",
+   "file": "src/click/core.py",
+   "line": 1313,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -1312,3 +1312,3 @@\n                 continue\n-            section = getattr(param, \"help_section\", None)\n+            section = getattr(param, \"help_section_X\", None)\n             if section is None or section == default:\n",
+   "id": "m08",
+   "reward": 0.3571,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/core.py",
+   "line": 1313,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -1312,3 +1312,3 @@\n                 continue\n-            section = getattr(param, \"help_section\", None)\n+            pass\n             if section is None or section == default:\n",
+   "id": "m09",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-block",
+   "file": "src/click/core.py",
+   "line": 1314,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -1313,3 +1313,3 @@\n             section = getattr(param, \"help_section\", None)\n-            if section is None or section == default:\n+            if False:\n                 opts.append(rv)\n",
+   "id": "m10",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "negate-condition",
+   "file": "src/click/core.py",
+   "line": 1314,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -1313,3 +1313,3 @@\n             section = getattr(param, \"help_section\", None)\n-            if section is None or section == default:\n+            if not (section is None or section == default):\n                 opts.append(rv)\n",
+   "id": "m11",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-boolean-operator",
+   "file": "src/click/core.py",
+   "line": 1314,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -1313,3 +1313,3 @@\n             section = getattr(param, \"help_section\", None)\n-            if section is None or section == default:\n+            if section is None and section == default:\n                 opts.append(rv)\n",
+   "id": "m12",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-comparison",
+   "file": "src/click/core.py",
+   "line": 1314,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -1313,3 +1313,3 @@\n             section = getattr(param, \"help_section\", None)\n-            if section is None or section == default:\n+            if section is None or section != default:\n                 opts.append(rv)\n",
+   "id": "m13",
+   "reward": 0.2857,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/core.py",
+   "line": 1317,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -1316,3 +1316,3 @@\n             else:\n-                sections.setdefault(section, []).append(rv)\n+                pass\n \n",
+   "id": "m14",
+   "reward": 0.3571,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/core.py",
+   "line": 1325,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -1324,3 +1324,3 @@\n             with formatter.section(section):\n-                formatter.write_dl(records)\n+                pass\n \n",
+   "id": "m15",
+   "reward": 0.7143,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/core.py",
+   "line": 3083,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3082,3 +3082,3 @@\n         #: ``None`` for the ordinary \"Options\" heading.\n-        self.help_section = help_section\n+        pass\n \n",
+   "id": "m16",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-block",
+   "file": "src/click/core.py",
+   "line": 3248,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3247,3 +3247,3 @@\n         )\n-        if self.help_section is not None:\n+        if False:\n             info_dict[\"help_section\"] = self.help_section\n",
+   "id": "m17",
+   "reward": 0.8571,
+   "caught": true
+  },
+  {
+   "operator": "negate-condition",
+   "file": "src/click/core.py",
+   "line": 3248,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3247,3 +3247,3 @@\n         )\n-        if self.help_section is not None:\n+        if not (self.help_section is not None):\n             info_dict[\"help_section\"] = self.help_section\n",
+   "id": "m18",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-comparison",
+   "file": "src/click/core.py",
+   "line": 3248,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3247,3 +3247,3 @@\n         )\n-        if self.help_section is not None:\n+        if self.help_section is None:\n             info_dict[\"help_section\"] = self.help_section\n",
+   "id": "m19",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "change-string",
+   "file": "src/click/core.py",
+   "line": 3249,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3248,3 +3248,3 @@\n         if self.help_section is not None:\n-            info_dict[\"help_section\"] = self.help_section\n+            info_dict[\"help_section_X\"] = self.help_section\n         return info_dict\n",
+   "id": "m20",
+   "reward": 0.8571,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/core.py",
+   "line": 3249,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3248,3 +3248,3 @@\n         if self.help_section is not None:\n-            info_dict[\"help_section\"] = self.help_section\n+            pass\n         return info_dict\n",
+   "id": "m21",
+   "reward": 0.8571,
+   "caught": true
+  }
+ ]
+}

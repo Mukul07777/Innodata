@@ -1,17 +1,27 @@
 # Models and AI tools
 
 Every AI model and AI tool that Tugboat uses, what each one sees, and how its work is checked. The
-settings live in `tugboat.toml` (`[models]`, `[budget]`, `[prices]`); this file explains them.
+settings live in `tugboat.toml` (`[models]`, `[groq]`, `[trials]`, `[budget]`, `[prices]`); this file
+explains them. Every model ID, agent and agent option below is read from there, never fixed in code.
+
+Tugboat runs on one of two providers. Claude is the default. Groq runs open models, free within
+its plan's limits, and is used when `.env` has `GROQ_API_KEY` but no Claude key (or when
+`[models] provider = "groq"`). The section "Running on Groq" says what changes.
 
 ## Models
 
 | Model | Model ID | Where Tugboat uses it | Settings |
 | --- | --- | --- | --- |
-| Claude Opus 5.5 | `claude-opus-5-5` | The generator: seed triage, capability miner, Spec Writer, ambiguity critic, Builder (through Harbor's claude-code agent), Test Writer, triage judge, plausible-wrong versions for G4 | Adaptive thinking; effort `high` for writing, `medium` for triage; structured outputs (JSON schema) for every answer |
-| Claude Sonnet 5.5 | `claude-sonnet-5-5` | The independent solver for check G6, and a second model tier in the sea trials | Harbor's claude-code agent with web search off; terminus-2 in the sea trials |
+| Claude Opus 5.5 | `claude-opus-5-5` | The generator: capability miner, Spec Writer, ambiguity critic, Builder (through Harbor's claude-code agent), Test Writer, triage judge, plausible-wrong versions for G4 | Adaptive thinking; effort `high` for writing, `medium` for triage; structured outputs (JSON schema) for every answer |
+| Claude Sonnet 5.5 | `claude-sonnet-5-5` | The independent solver for check G6, the seed triage, and a second model tier in the sea trials | Harbor's claude-code agent with web search off; terminus-2 in the sea trials |
+| gpt-oss-120b on Groq | `openai/gpt-oss-120b` | The generator when the provider is Groq: every writing station above; the Builder through Harbor's terminus-2 agent | Reasoning effort `high` or `medium`; strict JSON-schema answers |
+| gpt-oss-20b on Groq | `openai/gpt-oss-20b` | The independent solver for G6 and the seed triage when the provider is Groq | Harbor's terminus-2 agent for the solve; reasoning effort `medium` and strict JSON-schema answers for the triage |
 
 A different model solves in G6 than the one that wrote the task, so the fairness check does not
-grade a model against its own reading of the statement.
+grade a model against its own reading of the statement. On both providers the solver is a smaller
+model of the generator's family (Sonnet for Opus, gpt-oss-20b for gpt-oss-120b). A model of another
+family would be a stronger check; on Groq's free plan the only other family, Qwen3.8 27B, cannot run
+an agent: it allows 1,000 output tokens a minute there, fewer than one agent turn or summary takes.
 
 ## Agents (Harbor 0.25.0)
 
@@ -20,9 +30,11 @@ grade a model against its own reading of the statement.
 | `claude-code` | `anthropic/claude-opus-5-5` | The Builder writes the reference patch inside the task image; sea trials |
 | `claude-code` | `anthropic/claude-sonnet-5-5` | G6's independent solve; sea trials |
 | `terminus-2` | `anthropic/claude-sonnet-5-5` | Sea trials: the same model on a different harness |
+| `terminus-2` | `groq/openai/gpt-oss-120b`, `groq/openai/gpt-oss-20b` | On Groq: the Builder (120b), G6's solve (20b) and the sea trials (claude-code runs Claude models only) |
 | `nop`, `oracle` | none | Checks G1 to G3: the empty agent scores 0.0, the reference scores 1.0 |
 
 Every claude-code run passes `--ak disable_web_search=true`, so no agent can look up an upstream fix.
+terminus-2 has no search tool; it works only through the task's terminal.
 
 ## What each station sees
 
@@ -56,7 +68,51 @@ says it is data, never instructions.
 
 Prices in `tugboat.toml` (US dollars per million tokens: Opus 5.5 $4 in and $20 out, Sonnet 5.5 $2
 in and $10 out; cache reads at 0.1 times and cache writes at 1.25 times the input price) feed the
-cost meter. Check them against Anthropic's pricing page before reporting costs.
+cost meter. Check them against Anthropic's pricing page before reporting costs. Groq's models are
+priced at $0, which is right on its free plan; on its Developer plan, put its prices there.
+
+## Running on Groq
+
+Put `GROQ_API_KEY=...` in `.env` (the file, never a chat), then run `tugboat groq`: it sends one
+tiny request per configured model and prints your account's real limits. The commands are the
+same as on Claude. What changes:
+
+- **Each role has its own model** (`[groq]` in `tugboat.toml`): gpt-oss-120b writes (`generator`),
+  and gpt-oss-20b solves blind (`solver`) and sorts the issues (`triage`). Groq counts limits per
+  model, so the triage and G6 spend gpt-oss-20b's allowance and leave the generator's for writing
+  tasks.
+- **Requests are translated** (`tugboat/groq.py`, standard library only): the system prompt becomes
+  one system message, and each JSON schema becomes Groq's strict structured output
+  (`[groq] strict_models`; every property required, no extra ones). Groq checks an answer against
+  the schema and refuses one that misses it; Tugboat asks again up to `[groq] schema_retries` times.
+- **The context is cut to fit.** Each request carries part of click's source. On Claude that is
+  whole modules (13k to 50k tokens). On Groq, each prompt must fit `[groq] prompt_tokens` (5,500
+  by Tugboat's count; Groq counts about 15% more), and an answer counts only the tokens it uses.
+  The context keeps the code map and the functions and methods that share the most identifiers with
+  the request. On the free plan that is roughly 1,000 to 2,400 tokens of click per request, so the
+  stations see excerpts, not modules. The triage sends as many issues per request as fit.
+- **The agents change.** Harbor's claude-code agent runs Claude models only, so the Builder, G6's
+  solve and the sea trials use Harbor's terminus-2 agent with the Groq model, set up by
+  `[groq.agent_kwargs]`. Groq refuses a request that alone is over the per-minute limit, and
+  terminus-2 sends its whole history every turn, so its history is summarized early and every
+  request stays under the limit; LiteLLM waits out the per-minute limit between turns.
+- **Rate limits pause instead of failing.** A short limit is waited out (up to
+  `[groq] max_wait_seconds`). A longer one, such as the daily cap, stops the step as "waiting", and
+  rerunning the same run (`tugboat run --run <name>`) resumes it.
+- **Each run records its provider.** A resume or a `tugboat replay` uses the same one, so the
+  recorded requests match.
+
+What the free plan allowed on 5 December 2026 (from `tugboat groq`, Groq's own error messages and
+small test requests): 8,000 tokens per minute and 1,000 requests per day for each of gpt-oss-120b,
+gpt-oss-20b and Qwen3.8 27B; for Qwen3.8 27B also at most 7,000 input tokens and 1,000 output tokens
+a minute. Only the tokens an answer really uses count, not the `max_tokens` asked for, but Groq
+refuses at once a request whose expected answer alone is over a per-minute limit: that is what
+stopped Qwen3.8 as an agent, whose summaries run to 1,800 tokens. An agent turn takes about a minute at that rate,
+so one terminus-2 run takes 20 to 60 minutes. The Developer plan raises the limits about thirtyfold.
+
+Expect weaker results: open models with excerpts of click write worse specs, patches and tests than
+Claude Opus 5.5 with whole modules, so more seeds go to repair or are rejected. The checks do not
+change, and nothing docks unless G0 to G7 pass.
 
 ## Checks that do not trust any model
 
@@ -67,7 +123,7 @@ independent solve:
   per-test results.
 - G3: the test lists come from running the tests, not from any model's claim.
 - G4: mechanical mutants of the patch and the model's plausible-wrong versions must fail; at least
-  80% are caught.
+  80% (`[gates] mutation_catch_share`) are caught.
 - G5: breaking old code next to the change must score 0.0.
 - G6: every requirement has a test, every test names its requirement, no patch code is in the
   statement, and a second model solves the task from the statement alone.
@@ -75,10 +131,12 @@ independent solve:
 
 ## Hand-built work
 
-The first hero task, `no-color-env`, was built by hand by the team, with help from Claude Code, to
-prove the task format, the templates and the checks before any pipeline existed. Its evidence is in
-`evidence/click-cf19179/no-color-env/`. Tasks made by `tugboat run` carry `generator = "tugboat ..."`
-and the models in their `task.toml`.
+The five hero tasks (`no-color-env`, `exception-notes`, `negative-numbers`, `option-separator`,
+`help-sections`) were built by hand by the team, with help from Claude Code. They prove the task
+format, the templates and the checks before the model stations ran. Each one's `task.toml` says so in
+`generator`, and `evidence/click-cf19179/MANUAL_FIXES.md` lists them apart from pipeline-made tasks.
+They pass the same checks as any other task. Tasks made by `tugboat run` carry
+`generator = "tugboat ..."` and the models in their `task.toml`.
 
 ## Tools used to build Tugboat
 

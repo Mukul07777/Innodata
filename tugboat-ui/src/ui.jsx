@@ -113,9 +113,11 @@ export function Dots({ D, t }) {
 }
 
 export function IssueLink({ t }) {
+  const { data } = useRun();
   if (!t.issue) return "Capability idea";
   const n = Number(t.issue);
-  return <a href={`https://github.com/pallets/click/issues/${n}`}>#{n}</a>;
+  const repo = (data.settings && data.settings.repo_url) || "";
+  return repo ? <a href={`${repo.replace(/\/$/, "")}/issues/${n}`}>#{n}</a> : `#${n}`;
 }
 
 export function Bar({ label, value, max, text, low }) {
@@ -157,15 +159,23 @@ export function NextLink({ to, kicker = "Next page", title, line }) {
   );
 }
 
+/* Where the data on screen comes from, in words. */
+export function sourceText(mode, data) {
+  const made = data && data.source && data.source.made_at ? ` made at ${data.source.made_at.replace("T", " ")}` : "";
+  return {
+    own: "Your data, kept in this page until you reload.",
+    live: "Live data from Tugboat's run log and evidence files.",
+    playing: "Replaying the run log's lines in the order Tugboat wrote them.",
+    export: `Tugboat's last export of its run log and evidence files (run.json${made}).`,
+    none: "No run data yet: run `tugboat ui`, or `tugboat export` to write run.json."
+  }[mode];
+}
+
 export function DataNote({ children }) {
-  const { mode } = useRun();
+  const { mode, data } = useRun();
   return (
     <p className="note">
-      {mode === "own"
-        ? "Your data, kept in this page until you reload."
-        : mode === "live"
-          ? "Live data from Tugboat's run log and evidence files."
-          : "Sample data."}
+      {sourceText(mode, data)}
       {children ? " " : ""}
       {children}
     </p>

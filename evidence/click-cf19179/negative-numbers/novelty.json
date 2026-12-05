@@ -1,0 +1,23 @@
+{
+ "checked_at": "2026-12-05 20:07:59",
+ "upstream_main": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+ "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+ "new_names": [
+  "_is_negative_number",
+  "_negative_number_re",
+  "allow_negative_numbers",
+  "fullmatch"
+ ],
+ "found_upstream": {},
+ "new_api": [
+  "Command.allow_negative_numbers",
+  "Context.__init__(allow_negative_numbers)",
+  "Context.allow_negative_numbers",
+  "_OptionParser._is_negative_number",
+  "_OptionParser._is_negative_number(arg)",
+  "_OptionParser.allow_negative_numbers"
+ ],
+ "found_api_upstream": [],
+ "passed": true,
+ "note": ""
+}

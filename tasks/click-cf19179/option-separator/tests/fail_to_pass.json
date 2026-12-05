@@ -1,0 +1,22 @@
+[
+ "tests/test_tugboat_option_separator.py::test_bad_piece_is_a_usage_error",
+ "tests/test_tugboat_option_separator.py::test_default_none_gives_an_empty_tuple",
+ "tests/test_tugboat_option_separator.py::test_empty_pieces_are_dropped",
+ "tests/test_tugboat_option_separator.py::test_empty_separator_is_refused",
+ "tests/test_tugboat_option_separator.py::test_environment_variable_is_split",
+ "tests/test_tugboat_option_separator.py::test_explicit_metavar_is_unchanged",
+ "tests/test_tugboat_option_separator.py::test_help_shows_the_separator_in_the_metavar",
+ "tests/test_tugboat_option_separator.py::test_list_default_is_used_piece_by_piece",
+ "tests/test_tugboat_option_separator.py::test_multiple_uses_are_joined_in_order",
+ "tests/test_tugboat_option_separator.py::test_multiple_with_type_and_empty_pieces",
+ "tests/test_tugboat_option_separator.py::test_no_value_gives_an_empty_tuple",
+ "tests/test_tugboat_option_separator.py::test_other_separators_work",
+ "tests/test_tugboat_option_separator.py::test_pieces_are_not_stripped",
+ "tests/test_tugboat_option_separator.py::test_pieces_use_the_option_type",
+ "tests/test_tugboat_option_separator.py::test_required_option_without_pieces_is_missing",
+ "tests/test_tugboat_option_separator.py::test_separator_with_flags_counts_or_nargs_is_refused[kwargs0]",
+ "tests/test_tugboat_option_separator.py::test_separator_with_flags_counts_or_nargs_is_refused[kwargs1]",
+ "tests/test_tugboat_option_separator.py::test_separator_with_flags_counts_or_nargs_is_refused[kwargs2]",
+ "tests/test_tugboat_option_separator.py::test_string_default_is_split",
+ "tests/test_tugboat_option_separator.py::test_value_is_split_into_a_tuple"
+]

@@ -1,0 +1,60 @@
+{
+ "checked_at": "2026-12-05 20:07:59",
+ "fingerprint": {
+  "task": "negative-numbers",
+  "part": "parser",
+  "kind": "opt-in-change",
+  "functions": [
+   "src/click/core.py::Command",
+   "src/click/core.py::Context",
+   "src/click/parser.py::<module>",
+   "src/click/parser.py::_OptionParser",
+   "src/click/parser.py::_split_opt"
+  ],
+  "outputs": [
+   "exception",
+   "exit code",
+   "stdout"
+  ]
+ },
+ "compared_with": [
+  {
+   "task": "exception-notes",
+   "distance": 0.9,
+   "instruction_similarity": 0.018,
+   "function_overlap": 0.0,
+   "reworded": false
+  },
+  {
+   "task": "help-sections",
+   "distance": 0.817,
+   "instruction_similarity": 0.094,
+   "function_overlap": 0.167,
+   "reworded": false
+  },
+  {
+   "task": "no-color-env",
+   "distance": 0.96,
+   "instruction_similarity": 0.018,
+   "function_overlap": 0.0,
+   "reworded": false
+  },
+  {
+   "task": "option-separator",
+   "distance": 0.8,
+   "instruction_similarity": 0.126,
+   "function_overlap": 0.0,
+   "reworded": false
+  }
+ ],
+ "nearest": {
+  "task": "option-separator",
+  "distance": 0.8,
+  "instruction_similarity": 0.126,
+  "function_overlap": 0.0,
+  "reworded": false
+ },
+ "min_distance": 0.35,
+ "passed": true,
+ "note": ""
+}

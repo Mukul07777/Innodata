@@ -1,0 +1,141 @@
+diff --git a/CHANGES.md b/CHANGES.md
+index 9fdc700..82177ad 100644
+--- a/CHANGES.md
++++ b/CHANGES.md
+@@ -1,3 +1,11 @@
++## Version 8.6.0
++
++Unreleased
++
++- Add the `allow_negative_numbers` context setting. When it is on, tokens
++  such as `-5` or `-0.5` are read as values instead of options, unless an
++  option has that exact name. {issue}`2676`
++
+ ## Version 8.5.1
+ 
+ Released 2026-11-09
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..a62c4e7 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -264,6 +264,10 @@ class Context:
+     :param ignore_unknown_options: instructs click to ignore options it does
+                                    not know and keeps them for later
+                                    processing.
++    :param allow_negative_numbers: read tokens such as ``-5`` or ``-0.5`` as
++                                   values instead of options, unless an option
++                                   has that exact name.  The default is to
++                                   inherit from the command.
+     :param help_option_names: optionally a list of strings that define how
+                               the default help parameter is named.  The
+                               default is ``['--help']``.
+@@ -330,6 +334,7 @@ class Context:
+     allow_extra_args: bool
+     allow_interspersed_args: bool
+     ignore_unknown_options: bool
++    allow_negative_numbers: bool
+     help_option_names: list[str]
+     token_normalize_func: t.Callable[[str], str] | None
+     resilient_parsing: bool
+@@ -360,6 +365,7 @@ class Context:
+         token_normalize_func: t.Callable[[str], str] | None = None,
+         color: bool | None = None,
+         show_default: bool | None = None,
++        allow_negative_numbers: bool | None = None,
+     ) -> None:
+         #: the parent context or `None` if none exists.
+         self.parent = parent
+@@ -454,6 +460,16 @@ class Context:
+         #: .. versionadded:: 4.0
+         self.ignore_unknown_options = ignore_unknown_options
+ 
++        if allow_negative_numbers is None:
++            allow_negative_numbers = command.allow_negative_numbers
++
++        #: Read tokens that look like negative numbers, such as ``-5`` or
++        #: ``-0.5``, as values instead of options. An option with that
++        #: exact name still wins.
++        #:
++        #: .. versionadded:: 8.6
++        self.allow_negative_numbers = allow_negative_numbers
++
+         if help_option_names is None:
+             if parent is not None:
+                 help_option_names = parent.help_option_names
+@@ -1019,6 +1035,11 @@ class Command:
+     #: the default for the :attr:`Context.ignore_unknown_options` flag.
+     ignore_unknown_options = False
+ 
++    #: the default for the :attr:`Context.allow_negative_numbers` flag.
++    #:
++    #: .. versionadded:: 8.6
++    allow_negative_numbers = False
++
+     name: str | None
+     context_settings: cabc.MutableMapping[str, t.Any]
+     callback: t.Callable[..., t.Any] | None
+diff --git a/src/click/parser.py b/src/click/parser.py
+index 4fcbf7c..ef38aea 100644
+--- a/src/click/parser.py
++++ b/src/click/parser.py
+@@ -25,6 +25,7 @@ Copyright 2002-2006 Python Software Foundation. All rights reserved.
+ from __future__ import annotations
+ 
+ import collections.abc as cabc
++import re
+ import typing as t
+ from collections import deque
+ from gettext import gettext as _
+@@ -117,6 +118,11 @@ def _split_opt(opt: str) -> tuple[str, str]:
+     return first, opt[1:]
+ 
+ 
++#: A token such as ``-5`` or ``-0.5``, read as a value when a context allows
++#: negative numbers.
++_negative_number_re = re.compile(r"-\d+(?:\.\d+)?")
++
++
+ def _normalize_opt(opt: str, ctx: Context | None) -> str:
+     if ctx is None or ctx.token_normalize_func is None:
+         return opt
+@@ -252,10 +258,14 @@ class _OptionParser:
+         #: second mode where it will ignore it and continue processing
+         #: after shifting all the unknown options into the resulting args.
+         self.ignore_unknown_options: bool = False
++        #: Read tokens that look like negative numbers, such as ``-5``, as
++        #: values instead of options, unless an option has that exact name.
++        self.allow_negative_numbers: bool = False
+ 
+         if ctx is not None:
+             self.allow_interspersed_args = ctx.allow_interspersed_args
+             self.ignore_unknown_options = ctx.ignore_unknown_options
++            self.allow_negative_numbers = ctx.allow_negative_numbers
+ 
+         self._short_opt: dict[str, _Option] = {}
+         self._long_opt: dict[str, _Option] = {}
+@@ -332,7 +342,11 @@ class _OptionParser:
+             # prefixes are valid.
+             if arg == "--":
+                 return
+-            elif arg[:1] in self._opt_prefixes and arglen > 1:
++            elif (
++                arg[:1] in self._opt_prefixes
++                and arglen > 1
++                and not self._is_negative_number(arg)
++            ):
+                 self._process_opts(arg, state)
+             elif self.allow_interspersed_args:
+                 state.largs.append(arg)
+@@ -360,6 +374,12 @@ class _OptionParser:
+         # *empty* -- still a subset of [arg0, ..., arg(i-1)], but
+         # not a very interesting subset!
+ 
++    def _is_negative_number(self, arg: str) -> bool:
++        if not self.allow_negative_numbers or not _negative_number_re.fullmatch(arg):
++            return False
++        opt = _normalize_opt(arg, self.ctx)
++        return opt not in self._short_opt and opt not in self._long_opt
++
+     def _match_long_opt(
+         self, opt: str, explicit_value: str | None, state: _ParsingState
+     ) -> None:

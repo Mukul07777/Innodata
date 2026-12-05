@@ -106,7 +106,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_body(200, target.read_bytes(), kind)
 
 
-def serve(port: int = 8765, say=print) -> None:
+def serve(port: int = 0, say=print) -> None:
+    port = port or int(settings()["ui"]["port"])
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     server.daemon_threads = True
     say(f"Tugboat is serving its run data at http://127.0.0.1:{port}/api/run (Ctrl+C stops it).")
@@ -118,7 +119,7 @@ def serve(port: int = 8765, say=print) -> None:
         server.server_close()
 
 
-def serve_in_background(port: int = 8765) -> threading.Thread:
+def serve_in_background(port: int = 0) -> threading.Thread:
     t = threading.Thread(target=serve, kwargs={"port": port, "say": lambda *_: None}, daemon=True)
     t.start()
     return t

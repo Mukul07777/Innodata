@@ -14,19 +14,24 @@ import time
 import tomllib
 from pathlib import Path
 
-from tugboat.config import settings
+from tugboat.config import ROOT, settings
 from tugboat.gates.g6_fairness import requirements, test_tags
 
 CHECKS = ["G0", "G1", "G2", "G3", "G4", "G5", "G6", "G7"]
 KINDS = {"new-capability": "New capability", "new-rule": "New rule on old behaviour",
          "environment-rule": "New rule on old behaviour", "new-interaction": "New interaction",
-         "opt-in": "Opt-in change"}
+         "opt-in": "Opt-in change", "opt-in-change": "Opt-in change"}
 WAITING = {"G6": "Waiting for the API key: the second-model solve"}
 
 
 def title_case(slug: str | None) -> str:
     text = (slug or "").replace("-", " ").strip()
     return text[:1].upper() + text[1:]
+
+
+def part_title(part: str | None) -> str:
+    """A part's name in the web app: tugboat.toml [parts] <part>.title, else the key in title case."""
+    return settings().get("parts", {}).get(part or "", {}).get("title") or title_case(part)
 
 
 def hhmm(stamp: str | None) -> str:
@@ -79,7 +84,7 @@ def check_value(code: str, gate: dict | None, task_tests: dict) -> str | None:
     return "Passed"
 
 
-def task_row(task: Path, evidence: Path, heroes: set[str]) -> dict:
+def task_row(task: Path, evidence: Path, heroes: set[str], cols: list[str] | None = None) -> dict:
     meta = tomllib.loads((task / "task.toml").read_text(encoding="utf-8"))
     info, m = meta.get("task", {}), meta.get("metadata", {})
     instruction = (task / "instruction.md").read_text(encoding="utf-8")
@@ -90,12 +95,15 @@ def task_row(task: Path, evidence: Path, heroes: set[str]) -> dict:
            for r, text in reqs.items()]
     issue = re.search(r"/issues/(\d+)", m.get("upstream_request", "") or "")
     row = {"id": task.name, "hero": task.name in heroes, "title": title,
-           "issue": int(issue.group(1)) if issue else None, "part": title_case(m.get("surface")),
+           "issue": int(issue.group(1)) if issue else None,
+           "part": part_title(m.get("surface")),
            "kind": KINDS.get(m.get("change_kind"), title_case(m.get("change_kind"))),
            "sum": info.get("description", ""), "req": req,
            # one entry per rule, in the rules' order: every hidden test that names it
            "tests": [sorted(n for n, t in tests.items() if r in t["requirements"]) for r in reqs],
-           "files": patch_files((task / "solution" / "solution.patch").read_text(encoding="utf-8"))}
+           "files": patch_files((task / "solution" / "solution.patch").read_text(encoding="utf-8")),
+           "patch": (task / "solution" / "solution.patch").read_text(encoding="utf-8"),
+           "path": task.relative_to(ROOT).as_posix() + "/" if task.is_relative_to(ROOT) else task.name + "/"}
     report = read_json(evidence / task.name / "gates.json")
     gates = {g["gate"].split()[0]: g for g in (report or {}).get("gates", [])}
     marks = ["p" if gates.get(c, {}).get("passed") else "f" if c in gates and not gates[c].get("pending") else "w"
@@ -123,12 +131,30 @@ def task_row(task: Path, evidence: Path, heroes: set[str]) -> dict:
     row["dist"] = near["distance"] if near else None
     trials = read_json(evidence / task.name / "trials.json")
     if trials and trials.get("configs"):
-        row["tr"] = [trials["configs"].get(c, {}).get("mean_reward") for c in TRIAL_CONFIGS]
+        row["tr"] = [trials["configs"].get(c, {}).get("mean_reward") for c in (cols or list(trials["configs"]))]
         row["diff"] = trials.get("difficulty")
     return row
 
 
-TRIAL_CONFIGS = ["claude-code/opus", "claude-code/sonnet", "terminus-2/sonnet"]
+def config_labels() -> dict[str, str]:
+    """Trial configuration -> its label, from tugboat.toml [trials.configs]."""
+    from tugboat.trials import configs
+
+    return {name: c.get("label", name) for name, c in configs().items()}
+
+
+def trial_columns(evidence: Path, task_ids: list[str]) -> list[str]:
+    """The agent-test columns: every configuration some trials.json measured, in tugboat.toml's
+    order, else the ones the current provider would run."""
+    from tugboat.trials import default_configs
+
+    seen: list[str] = []
+    for name in task_ids:
+        for c in (read_json(evidence / name / "trials.json") or {}).get("configs") or {}:
+            if c not in seen:
+                seen.append(c)
+    order = list(config_labels())
+    return sorted(seen, key=lambda c: order.index(c) if c in order else len(order)) or default_configs()
 MISS_LABELS = {"edge-case": "Edge cases", "interaction": "Interactions between features",
                "precedence": "Precedence rules", "error-text": "Error text", "core": "Core behaviour",
                "compatibility": "Backward compatibility", "unlabelled": "Rules without a type (hand-built tasks)"}
@@ -230,7 +256,9 @@ def build(tasks_dir: Path, evidence: Path, runs_dir: Path, seeds_dir: Path) -> d
     s = settings()
     repo = s["repo"]
     heroes = set(s["targets"].get("hero_tasks", []))
-    tasks = [task_row(t, evidence, heroes) for t in sorted(tasks_dir.iterdir()) if (t / "task.toml").exists()]
+    folders = [t for t in sorted(tasks_dir.iterdir()) if (t / "task.toml").exists()]
+    cols = trial_columns(evidence, [t.name for t in folders])
+    tasks = [task_row(t, evidence, heroes, cols) for t in folders]
     events, names = runs_info(runs_dir) if runs_dir.exists() else ([], [])
     misses, broke = trial_summary(evidence, [t["id"] for t in tasks])
     candidates = []
@@ -242,20 +270,39 @@ def build(tasks_dir: Path, evidence: Path, runs_dir: Path, seeds_dir: Path) -> d
         if c["status"] == "dropped":
             dropped[title_case(c["reason"])] = dropped.get(title_case(c["reason"]), 0) + 1
     started, now = (hhmm(events[0]["at"]), hhmm(events[-1]["at"])) if events else ("--:--", "--:--")
-    models = s.get("models", {})
+    from tugboat.model import harbor_agent, model_id, provider
+
+    g, p, t = s["gates"], s["pipeline"], s["trials"]
+    models = [model_id("generator"), model_id("solver")]
+    prices = {m: s["prices"][m] for m in models if isinstance(s["prices"].get(m), dict)}
+    shown = {  # what the web app's words say about how Tugboat is set up: all from tugboat.toml
+        "repo_name": repo["name"], "repo_url": repo["url"], "release": repo["tag"], "commit": repo["base_commit"][:7],
+        "harbor": s["harbor"]["version"], "tasks_path": s["paths"]["tasks"],
+        "reference_runs": g["reference_runs"], "mutants_per_file": g["mutants_per_file"],
+        "sabotages_per_file": g["sabotages_per_file"], "mutation_catch_share": g["mutation_catch_share"],
+        "novelty_distance": g["novelty_distance"], "hang_seconds": g["hang_seconds"],
+        "check_repairs": p["check_repairs"], "trial_attempts": t["attempts"],
+        "easy_from": t["easy_from"], "medium_from": t["medium_from"],
+        "provider": provider(), "generator": models[0], "solver": models[1],
+        "builder_agent": harbor_agent("generator")[0], "prices": prices,
+    }
+
     return {
+        "settings": shown,
+        "parts": [part_title(name) for name in s["parts"]],
         "source": {"made_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "runs": names, "latest_run": names[-1] if names else None},
         "run": {"repo": repo["url"].split("github.com/")[-1], "release": repo["tag"], "commit": repo["base_commit"][:7],
                 "started": started, "now": now, "elapsed": f"{len(names)} run logs", "budget": s["budget"]["usd_total"],
                 "target": s["targets"]["ready_tasks"][0], "ideas": sum(c["status"] == "candidate" for c in candidates),
-                "workers": s["gates"].get("reference_runs", 3), "dropped": sorted(dropped.items(), key=lambda x: -x[1])},
+                "workers": s["gates"]["reference_runs"], "dropped": sorted(dropped.items(), key=lambda x: -x[1])},
         "tasks": tasks,
         "feed": feed(events, {t["id"] for t in tasks}),
         "stages": stages(runs_dir, events) if runs_dir.exists() else [],
         "misses": misses,
         "broke": broke if broke is not None else 0,
         "pipeline": pipeline_results(runs_dir) if runs_dir.exists() else [],
-        "models": [[models.get("generator", ""), "Specs, tests, reference patches, judges, almost-right versions",
-                    "Effort high for writing, medium for judges"],
-                   [models.get("solver", ""), "Independent solve for the fairness check", "Default effort"]],
+        "configs": [config_labels().get(c, c) for c in cols],
+        "models": [[model_id("generator"), "Specs, tests, reference patches, judges, almost-right versions"
+                    + (" (on Groq)" if provider() == "groq" else ""), "Effort high for writing, medium for judges"],
+                   [model_id("solver"), "Independent solve for the fairness check", "Default effort"]],
     }

@@ -21,6 +21,21 @@ def path(key: str) -> Path:
     return ROOT / settings()["paths"][key]
 
 
+def prompt_limit(key: str) -> int:
+    """A size limit for what a prompt carries (tugboat.toml [prompts])."""
+    return int(settings()["prompts"][key])
+
+
+def workdir() -> str:
+    """Where the repository sits in the task image ([repo] workdir)."""
+    return settings()["repo"]["workdir"]
+
+
+def source_dirs() -> list[str]:
+    """The repository's code folders ([repo] source_dirs): a reference patch keeps changes there."""
+    return list(settings()["repo"]["source_dirs"])
+
+
 def load_env(file: Path = ROOT / ".env") -> list[str]:
     """Put KEY=value lines from .env into the environment, without overriding what is already set.
 

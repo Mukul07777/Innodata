@@ -1,11 +1,11 @@
 {
  "task": "no-color-env",
- "checked_at": "2026-12-04 18:30:31",
+ "checked_at": "2026-12-05 20:12:35",
  "harbor": "0.25.0",
- "run": "judge-20261204-182513",
+ "run": "judge-20261205-194449",
  "jobs": [
-  "no-color-env-20261204-182535-g1",
-  "no-color-env-20261204-182535-g2"
+  "no-color-env-20261205-200759-g1",
+  "no-color-env-20261205-200759-g2"
  ],
  "all_passed": false,
  "waiting_on": [
@@ -87,7 +87,7 @@
     "leaked_lines": 0,
     "hints": [],
     "solve": "waiting",
-    "pending": "independent solve needs ANTHROPIC_API_KEY in .env"
+    "pending": "independent solve needs ANTHROPIC_API_KEY or GROQ_API_KEY in .env"
    },
    "pending": true
   },
@@ -99,8 +99,16 @@
      "FORCE_COLOR",
      "NO_COLOR"
     ],
+    "new_api": [],
     "found_upstream": {},
-    "nearest": null,
+    "found_api_upstream": [],
+    "nearest": {
+     "task": "help-sections",
+     "distance": 0.95,
+     "instruction_similarity": 0.004,
+     "function_overlap": 0.0,
+     "reworded": false
+    },
     "upstream_main": "08b803cf32ce"
    },
    "pending": false

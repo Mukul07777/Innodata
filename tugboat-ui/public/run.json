@@ -1,0 +1,980 @@
+{
+ "settings": {
+  "repo_name": "click",
+  "repo_url": "https://github.com/pallets/click",
+  "release": "8.5.1",
+  "commit": "cf19179",
+  "harbor": "0.25.0",
+  "tasks_path": "tasks/click-cf19179",
+  "reference_runs": 3,
+  "mutants_per_file": 25,
+  "sabotages_per_file": 15,
+  "mutation_catch_share": 0.8,
+  "novelty_distance": 0.35,
+  "hang_seconds": 120,
+  "check_repairs": 2,
+  "trial_attempts": 3,
+  "easy_from": 0.67,
+  "medium_from": 0.34,
+  "provider": "groq",
+  "generator": "openai/gpt-oss-120b",
+  "solver": "qwen/qwen3.8-27b",
+  "builder_agent": "terminus-2",
+  "prices": {
+   "openai/gpt-oss-120b": {
+    "input": 0.0,
+    "output": 0.0
+   },
+   "qwen/qwen3.8-27b": {
+    "input": 0.0,
+    "output": 0.0
+   }
+  }
+ },
+ "parts": [
+  "Parser",
+  "Parameters and types",
+  "Help",
+  "Errors",
+  "Terminal output",
+  "Prompts",
+  "Shell completion",
+  "Testing",
+  "Context"
+ ],
+ "source": {
+  "made_at": "2026-12-05T20:09:36",
+  "runs": [
+   "20261204-231049",
+   "20261204-231813",
+   "20261204-232510",
+   "20261204-233504",
+   "20261205-113736",
+   "20261205-195800",
+   "hero-exception-notes",
+   "hero-exception-notes-2",
+   "hero-help-sections",
+   "hero-help-sections-2",
+   "hero-negative-numbers",
+   "hero-negative-numbers-2",
+   "hero-option-separator",
+   "hero-option-separator-2",
+   "judge-20261204-182513",
+   "judge-20261205-194449",
+   "triage-groq"
+  ],
+  "latest_run": "triage-groq"
+ },
+ "run": {
+  "repo": "pallets/click",
+  "release": "8.5.1",
+  "commit": "cf19179",
+  "started": "18:25",
+  "now": "20:09",
+  "elapsed": "17 run logs",
+  "budget": 250,
+  "target": 20,
+  "ideas": 63,
+  "workers": 3,
+  "dropped": [
+   [
+    "Documentation only",
+    8
+   ],
+   [
+    "Type hints only",
+    3
+   ]
+  ]
+ },
+ "tasks": [
+  {
+   "id": "exception-notes",
+   "hero": true,
+   "title": "Show exception notes in error output",
+   "issue": 2740,
+   "part": "Errors",
+   "kind": "New interaction",
+   "sum": "Print notes added with add_note() under click's error messages.",
+   "req": [
+    [
+     "f",
+     "When a ClickException, or an instance of any of its subclasses, has notes, show() prints each note on its own line directly after the \"Error: ...\" line, to the same stream as the message."
+    ],
+    [
+     "f",
+     "Notes are printed in the order they were added."
+    ],
+    [
+     "f",
+     "For a UsageError and its subclasses (such as BadParameter), the usage line and the \"Try '... --help' for help.\" hint keep their place before the \"Error: ...\" line; the notes follow the \"Error: ...\" line."
+    ],
+    [
+     "f",
+     "A note that spans several lines is printed as written, every line of it."
+    ],
+    [
+     "f",
+     "A note that is not a string is printed as its repr(), as Python's own traceback does."
+    ],
+    [
+     "g",
+     "Exceptions without notes print exactly as before, str() of an exception does not include its notes, and exit codes do not change."
+    ]
+   ],
+   "tests": [
+    [
+     "test_command_prints_note_on_stderr",
+     "test_file_error_shows_note_last",
+     "test_note_follows_the_message",
+     "test_subclass_with_its_own_message_shows_notes"
+    ],
+    [
+     "test_non_string_note_among_strings",
+     "test_notes_keep_their_order",
+     "test_notes_keep_their_order_from_a_command"
+    ],
+    [
+     "test_bad_parameter_note_from_a_callback",
+     "test_usage_error_notes_follow_the_error_line",
+     "test_usage_error_without_context_shows_notes"
+    ],
+    [
+     "test_multi_line_note_from_a_command",
+     "test_multi_line_note_is_printed_whole"
+    ],
+    [
+     "test_non_string_note_among_strings",
+     "test_non_string_note_uses_repr"
+    ],
+    [
+     "test_custom_exit_code_kept_with_notes",
+     "test_error_without_notes_is_unchanged",
+     "test_error_without_notes_shown_directly_goes_to_stderr",
+     "test_error_without_notes_still_goes_to_stderr",
+     "test_exit_code_is_one_with_notes",
+     "test_missing_option_message_is_unchanged",
+     "test_str_does_not_include_notes",
+     "test_usage_error_exit_code_is_two_with_notes",
+     "test_usage_error_without_notes_is_unchanged"
+    ]
+   ],
+   "files": [
+    [
+     "CHANGES.md",
+     8,
+     0
+    ],
+    [
+     "src/click/exceptions.py",
+     8,
+     0
+    ]
+   ],
+   "patch": "diff --git a/CHANGES.md b/CHANGES.md\nindex 9fdc700..6cbbad3 100644\n--- a/CHANGES.md\n+++ b/CHANGES.md\n@@ -1,3 +1,11 @@\n+## Version 8.6.0\n+\n+Unreleased\n+\n+- {meth}`ClickException.show` prints notes added with\n+  {meth}`~BaseException.add_note` after the error message, one per line, in\n+  the order they were added. {issue}`2740`\n+\n ## Version 8.5.1\n \n Released 2026-11-09\ndiff --git a/src/click/exceptions.py b/src/click/exceptions.py\nindex 6272c38..1309564 100644\n--- a/src/click/exceptions.py\n+++ b/src/click/exceptions.py\n@@ -63,6 +63,13 @@ class ClickException(Exception):\n             file=file,\n             color=self.show_color,\n         )\n+        self._show_notes(file, self.show_color)\n+\n+    def _show_notes(self, file: t.IO[t.Any], color: bool | None) -> None:\n+        # Notes added with ``add_note()`` (Python 3.11+) follow the message,\n+        # one per line, in the order they were added.\n+        for note in getattr(self, \"__notes__\", None) or ():\n+            echo(note if isinstance(note, str) else repr(note), file=file, color=color)\n \n \n class UsageError(ClickException):\n@@ -109,6 +116,7 @@ class UsageError(ClickException):\n             file=file,\n             color=color,\n         )\n+        self._show_notes(file, color)\n \n \n class BadParameter(UsageError):\n",
+   "path": "tasks/click-cf19179/exception-notes/",
+   "marks": [
+    "p",
+    "p",
+    "p",
+    "p",
+    "p",
+    "p",
+    "w",
+    "p"
+   ],
+   "vals": [
+    "No errors",
+    "Scored 0.0",
+    "1.0 on 3 of 3 runs",
+    "13 feature, 9 guard",
+    "5 of 5 caught",
+    "15 of 15 caught",
+    null,
+    "Distance 0.87"
+   ],
+   "time": "19:49",
+   "st": "checking",
+   "at": 6,
+   "now": "Waiting for the API key: the second-model solve",
+   "m": [
+    5,
+    5
+   ],
+   "sab": 15,
+   "dist": 0.867
+  },
+  {
+   "id": "help-sections",
+   "hero": true,
+   "title": "Group options into help sections",
+   "issue": 373,
+   "part": "Help",
+   "kind": "New capability",
+   "sum": "Let options be grouped under named sections in --help.",
+   "req": [
+    [
+     "f",
+     "An option's help_section is stored on it as given, and is None when not given."
+    ],
+    [
+     "f",
+     "In --help, options without a section stay under the \"Options:\" heading as today. Each section follows as its own block, headed by its name and a colon (such as \"Network:\"), listing its options the way the Options block lists them."
+    ],
+    [
+     "f",
+     "Sections appear in the order in which their first option is declared, and within a section options keep their declaration order."
+    ],
+    [
+     "f",
+     "The --help option and every option without a section stay under \"Options:\". An option whose section is \"Options\" is listed there too, with no second \"Options:\" heading."
+    ],
+    [
+     "f",
+     "Hidden options are not listed, and a section whose options are all hidden is not shown at all."
+    ],
+    [
+     "f",
+     "For a group, the sections come after the Options block and before the Commands block."
+    ],
+    [
+     "f",
+     "to_info_dict() of an option with a section has the key \"help_section\" with the section's name; for an option without one it is unchanged."
+    ],
+    [
+     "g",
+     "Apart from where --help lists them, options behave exactly as before, and commands whose options have no section print help exactly as before."
+    ]
+   ],
+   "tests": [
+    [
+     "test_decorator_passes_help_section",
+     "test_help_section_is_stored"
+    ],
+    [
+     "test_section_gets_its_own_heading",
+     "test_section_lists_options_like_the_options_block",
+     "test_subcommand_sections_in_its_own_help"
+    ],
+    [
+     "test_options_keep_declaration_order_within_a_section",
+     "test_sections_follow_first_declaration_order"
+    ],
+    [
+     "test_help_option_stays_under_options",
+     "test_section_named_options_joins_the_options_block"
+    ],
+    [
+     "test_hidden_option_not_listed_in_its_section",
+     "test_hidden_option_without_section_stays_hidden",
+     "test_section_of_only_hidden_options_is_not_shown"
+    ],
+    [
+     "test_group_help_without_sections_is_unchanged",
+     "test_group_sections_come_before_commands",
+     "test_subcommand_sections_in_its_own_help"
+    ],
+    [
+     "test_info_dict_has_help_section",
+     "test_info_dict_of_plain_option_unchanged",
+     "test_info_dict_through_the_command"
+    ],
+    [
+     "test_group_help_without_sections_is_unchanged",
+     "test_help_without_sections_is_unchanged",
+     "test_hidden_option_without_section_stays_hidden",
+     "test_positional_arguments_section_unchanged",
+     "test_prompt_text_of_an_option_unchanged"
+    ]
+   ],
+   "files": [
+    [
+     "CHANGES.md",
+     8,
+     0
+    ],
+    [
+     "src/click/core.py",
+     33,
+     3
+    ]
+   ],
+   "patch": "diff --git a/CHANGES.md b/CHANGES.md\nindex 9fdc700..5856c3e 100644\n--- a/CHANGES.md\n+++ b/CHANGES.md\n@@ -1,3 +1,11 @@\n+## Version 8.6.0\n+\n+Unreleased\n+\n+- Add the `help_section` parameter to {class}`Option`. Options with a\n+  section are listed in `--help` under a heading of that name, after the\n+  ordinary options. {issue}`373`\n+\n ## Version 8.5.1\n \n Released 2026-11-09\ndiff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..a1a507f 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -1294,17 +1294,36 @@ class Command:\n                 formatter.write_text(text)\n \n     def format_options(self, ctx: Context, formatter: HelpFormatter) -> None:\n-        \"\"\"Writes all the options into the formatter if they exist.\"\"\"\n+        \"\"\"Writes all the options into the formatter if they exist.\n+\n+        Options with a :attr:`Option.help_section` are listed under a heading\n+        of that name, after the ordinary options, in the order in which each\n+        section first appears.\n+\n+        .. versionchanged:: 8.6\n+            Options can be grouped into help sections.\n+        \"\"\"\n+        default = _(\"Options\")\n         opts = []\n+        sections: dict[str, list[tuple[str, str]]] = {}\n         for param in self.get_params(ctx):\n             rv = param.get_help_record(ctx)\n-            if rv is not None and not isinstance(param, Argument):\n+            if rv is None or isinstance(param, Argument):\n+                continue\n+            section = getattr(param, \"help_section\", None)\n+            if section is None or section == default:\n                 opts.append(rv)\n+            else:\n+                sections.setdefault(section, []).append(rv)\n \n         if opts:\n-            with formatter.section(_(\"Options\")):\n+            with formatter.section(default):\n                 formatter.write_dl(opts)\n \n+        for section, records in sections.items():\n+            with formatter.section(section):\n+                formatter.write_dl(records)\n+\n     def format_arguments(self, ctx: Context, formatter: HelpFormatter) -> None:\n         \"\"\"Writes all arguments into the formatter, if at least one is documented.\n \n@@ -2932,8 +2951,13 @@ class Option(Parameter):\n                                context.\n     :param help: the help string.\n     :param hidden: hide this option from help outputs.\n+    :param help_section: list this option in ``--help`` under a heading of\n+        this name instead of under \"Options\".\n     :param attrs: Other command arguments described in :class:`Parameter`.\n \n+    .. versionchanged:: 8.6\n+        Added the ``help_section`` parameter.\n+\n     .. versionchanged:: 8.4.0\n         Non-basic ``flag_value`` types (not ``str``, ``int``, ``float``, or\n         ``bool``) are passed through unchanged instead of being stringified.\n@@ -2999,6 +3023,7 @@ class Option(Parameter):\n         show_choices: bool = True,\n         show_envvar: bool = False,\n         deprecated: bool | str = False,\n+        help_section: str | None = None,\n         **attrs: t.Any,\n     ) -> None:\n         super().__init__(\n@@ -3053,6 +3078,9 @@ class Option(Parameter):\n         self.show_default = show_default\n         self.show_choices = show_choices\n         self.show_envvar = show_envvar\n+        #: The heading this option is listed under in the help page, or\n+        #: ``None`` for the ordinary \"Options\" heading.\n+        self.help_section = help_section\n \n         # Phase 5: validate. Raises on illegal kwarg combinations.\n         self._validate(prompt, deprecated)\n@@ -3217,6 +3245,8 @@ class Option(Parameter):\n             count=self.count,\n             hidden=self.hidden,\n         )\n+        if self.help_section is not None:\n+            info_dict[\"help_section\"] = self.help_section\n         return info_dict\n \n     def get_default(\n",
+   "path": "tasks/click-cf19179/help-sections/",
+   "marks": [
+    "p",
+    "p",
+    "p",
+    "p",
+    "p",
+    "p",
+    "w",
+    "p"
+   ],
+   "vals": [
+    "No errors",
+    "Scored 0.0",
+    "1.0 on 3 of 3 runs",
+    "14 feature, 6 guard",
+    "21 of 21 caught",
+    "15 of 15 caught",
+    null,
+    "Distance 0.47"
+   ],
+   "time": "19:57",
+   "st": "checking",
+   "at": 6,
+   "now": "Waiting for the API key: the second-model solve",
+   "m": [
+    21,
+    21
+   ],
+   "sab": 15,
+   "dist": 0.467
+  },
+  {
+   "id": "negative-numbers",
+   "hero": true,
+   "title": "Opt-in parsing of negative numbers",
+   "issue": 2676,
+   "part": "Parser",
+   "kind": "Opt-in change",
+   "sum": "Let a command opt in to reading tokens such as -5 or -0.5 as arguments, not options.",
+   "req": [
+    [
+     "f",
+     "When a command's context has allow_negative_numbers set to True, a token made of a minus sign and digits, optionally followed by a decimal point and more digits (such as -5, -42 or -0.5), is read as a positional value instead of an option."
+    ],
+    [
+     "f",
+     "Such values reach arguments of any type and number of values, including nargs=-1, and can be mixed with options in any order, as in `-1 --verbose -2`."
+    ],
+    [
+     "f",
+     "A token that is exactly the name of one of the command's own options, such as -1 when the command defines an option -1, is still that option."
+    ],
+    [
+     "f",
+     "Tokens that are not numbers in the R1 sense, such as -1e3, -5x or -.5, are handled as before: an unknown option is still an error."
+    ],
+    [
+     "f",
+     "The setting belongs to one command: a group's setting does not apply to its subcommands, which opt in through their own context settings."
+    ],
+    [
+     "f",
+     "Without the setting nothing changes: -5 is still reported as an unknown option, short option groups such as -vv still work, and an option that takes a value still takes a following -5 as that value."
+    ]
+   ],
+   "tests": [
+    [
+     "test_command_class_default_is_used",
+     "test_multi_digit_negative_is_an_argument",
+     "test_negative_decimal_is_an_argument",
+     "test_negative_integer_is_an_argument",
+     "test_setting_is_visible_on_the_context"
+    ],
+    [
+     "test_negative_numbers_mix_with_options",
+     "test_short_option_groups_still_work_with_the_setting",
+     "test_variadic_argument_takes_negative_numbers"
+    ],
+    [
+     "test_option_named_like_a_number_wins",
+     "test_short_option_with_attached_number_value"
+    ],
+    [
+     "test_exponent_is_still_an_unknown_option",
+     "test_number_with_letters_or_bare_point_is_not_a_number"
+    ],
+    [
+     "test_group_setting_does_not_reach_subcommands",
+     "test_subcommand_opts_in_on_its_own"
+    ],
+    [
+     "test_double_dash_makes_negative_numbers_arguments",
+     "test_info_dict_of_context_unchanged",
+     "test_negative_number_is_an_unknown_option_by_default",
+     "test_option_takes_a_negative_value_by_default",
+     "test_option_value_still_taken_with_the_setting",
+     "test_parser_without_context_reads_options_between_arguments",
+     "test_parser_without_context_rejects_negative_numbers",
+     "test_parser_without_context_rejects_unknown_options",
+     "test_short_option_groups_by_default",
+     "test_short_option_groups_still_work_with_the_setting",
+     "test_short_option_with_attached_number_value"
+    ]
+   ],
+   "files": [
+    [
+     "CHANGES.md",
+     8,
+     0
+    ],
+    [
+     "src/click/core.py",
+     21,
+     0
+    ],
+    [
+     "src/click/parser.py",
+     21,
+     1
+    ]
+   ],
+   "patch": "diff --git a/CHANGES.md b/CHANGES.md\nindex 9fdc700..82177ad 100644\n--- a/CHANGES.md\n+++ b/CHANGES.md\n@@ -1,3 +1,11 @@\n+## Version 8.6.0\n+\n+Unreleased\n+\n+- Add the `allow_negative_numbers` context setting. When it is on, tokens\n+  such as `-5` or `-0.5` are read as values instead of options, unless an\n+  option has that exact name. {issue}`2676`\n+\n ## Version 8.5.1\n \n Released 2026-11-09\ndiff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..a62c4e7 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -264,6 +264,10 @@ class Context:\n     :param ignore_unknown_options: instructs click to ignore options it does\n                                    not know and keeps them for later\n                                    processing.\n+    :param allow_negative_numbers: read tokens such as ``-5`` or ``-0.5`` as\n+                                   values instead of options, unless an option\n+                                   has that exact name.  The default is to\n+                                   inherit from the command.\n     :param help_option_names: optionally a list of strings that define how\n                               the default help parameter is named.  The\n                               default is ``['--help']``.\n@@ -330,6 +334,7 @@ class Context:\n     allow_extra_args: bool\n     allow_interspersed_args: bool\n     ignore_unknown_options: bool\n+    allow_negative_numbers: bool\n     help_option_names: list[str]\n     token_normalize_func: t.Callable[[str], str] | None\n     resilient_parsing: bool\n@@ -360,6 +365,7 @@ class Context:\n         token_normalize_func: t.Callable[[str], str] | None = None,\n         color: bool | None = None,\n         show_default: bool | None = None,\n+        allow_negative_numbers: bool | None = None,\n     ) -> None:\n         #: the parent context or `None` if none exists.\n         self.parent = parent\n@@ -454,6 +460,16 @@ class Context:\n         #: .. versionadded:: 4.0\n         self.ignore_unknown_options = ignore_unknown_options\n \n+        if allow_negative_numbers is None:\n+            allow_negative_numbers = command.allow_negative_numbers\n+\n+        #: Read tokens that look like negative numbers, such as ``-5`` or\n+        #: ``-0.5``, as values instead of options. An option with that\n+        #: exact name still wins.\n+        #:\n+        #: .. versionadded:: 8.6\n+        self.allow_negative_numbers = allow_negative_numbers\n+\n         if help_option_names is None:\n             if parent is not None:\n                 help_option_names = parent.help_option_names\n@@ -1019,6 +1035,11 @@ class Command:\n     #: the default for the :attr:`Context.ignore_unknown_options` flag.\n     ignore_unknown_options = False\n \n+    #: the default for the :attr:`Context.allow_negative_numbers` flag.\n+    #:\n+    #: .. versionadded:: 8.6\n+    allow_negative_numbers = False\n+\n     name: str | None\n     context_settings: cabc.MutableMapping[str, t.Any]\n     callback: t.Callable[..., t.Any] | None\ndiff --git a/src/click/parser.py b/src/click/parser.py\nindex 4fcbf7c..ef38aea 100644\n--- a/src/click/parser.py\n+++ b/src/click/parser.py\n@@ -25,6 +25,7 @@ Copyright 2002-2006 Python Software Foundation. All rights reserved.\n from __future__ import annotations\n \n import collections.abc as cabc\n+import re\n import typing as t\n from collections import deque\n from gettext import gettext as _\n@@ -117,6 +118,11 @@ def _split_opt(opt: str) -> tuple[str, str]:\n     return first, opt[1:]\n \n \n+#: A token such as ``-5`` or ``-0.5``, read as a value when a context allows\n+#: negative numbers.\n+_negative_number_re = re.compile(r\"-\\d+(?:\\.\\d+)?\")\n+\n+\n def _normalize_opt(opt: str, ctx: Context | None) -> str:\n     if ctx is None or ctx.token_normalize_func is None:\n         return opt\n@@ -252,10 +258,14 @@ class _OptionParser:\n         #: second mode where it will ignore it and continue processing\n         #: after shifting all the unknown options into the resulting args.\n         self.ignore_unknown_options: bool = False\n+        #: Read tokens that look like negative numbers, such as ``-5``, as\n+        #: values instead of options, unless an option has that exact name.\n+        self.allow_negative_numbers: bool = False\n \n         if ctx is not None:\n             self.allow_interspersed_args = ctx.allow_interspersed_args\n             self.ignore_unknown_options = ctx.ignore_unknown_options\n+            self.allow_negative_numbers = ctx.allow_negative_numbers\n \n         self._short_opt: dict[str, _Option] = {}\n         self._long_opt: dict[str, _Option] = {}\n@@ -332,7 +342,11 @@ class _OptionParser:\n             # prefixes are valid.\n             if arg == \"--\":\n                 return\n-            elif arg[:1] in self._opt_prefixes and arglen > 1:\n+            elif (\n+                arg[:1] in self._opt_prefixes\n+                and arglen > 1\n+                and not self._is_negative_number(arg)\n+            ):\n                 self._process_opts(arg, state)\n             elif self.allow_interspersed_args:\n                 state.largs.append(arg)\n@@ -360,6 +374,12 @@ class _OptionParser:\n         # *empty* -- still a subset of [arg0, ..., arg(i-1)], but\n         # not a very interesting subset!\n \n+    def _is_negative_number(self, arg: str) -> bool:\n+        if not self.allow_negative_numbers or not _negative_number_re.fullmatch(arg):\n+            return False\n+        opt = _normalize_opt(arg, self.ctx)\n+        return opt not in self._short_opt and opt not in self._long_opt\n+\n     def _match_long_opt(\n         self, opt: str, explicit_value: str | None, state: _ParsingState\n     ) -> None:\n",
+   "path": "tasks/click-cf19179/negative-numbers/",
+   "marks": [
+    "p",
+    "p",
+    "p",
+    "p",
+    "p",
+    "p",
+    "w",
+    "p"
+   ],
+   "vals": [
+    "No errors",
+    "Scored 0.0",
+    "1.0 on 3 of 3 runs",
+    "14 feature, 9 guard",
+    "26 of 27 caught",
+    "30 of 30 caught",
+    null,
+    "Distance 0.80"
+   ],
+   "time": "20:07",
+   "st": "checking",
+   "at": 6,
+   "now": "Waiting for the API key: the second-model solve",
+   "m": [
+    26,
+    27
+   ],
+   "sab": 30,
+   "dist": 0.8
+  },
+  {
+   "id": "no-color-env",
+   "hero": true,
+   "title": "Honour NO_COLOR and FORCE_COLOR",
+   "issue": 3022,
+   "part": "Terminal output",
+   "kind": "New rule on old behaviour",
+   "sum": "Honour NO_COLOR and FORCE_COLOR in click.echo() and click.secho().",
+   "req": [
+    [
+     "f",
+     "If NO_COLOR is set to a non-empty value, click.echo() and click.secho() remove ANSI styles, even on a terminal."
+    ],
+    [
+     "f",
+     "If FORCE_COLOR is set to a non-empty value, they keep ANSI styles, even when the output is not a terminal."
+    ],
+    [
+     "f",
+     "If both are set to non-empty values, NO_COLOR wins."
+    ],
+    [
+     "g",
+     "An empty value counts as unset."
+    ],
+    [
+     "g",
+     "An explicit color=True or color=False passed to echo() or secho() always wins over both variables."
+    ],
+    [
+     "g",
+     "With neither variable set, behaviour does not change."
+    ]
+   ],
+   "tests": [
+    [
+     "test_no_color_strips_echo_of_styled_text_on_terminal",
+     "test_no_color_strips_secho_on_terminal"
+    ],
+    [
+     "test_force_color_keeps_echo_styles_in_pipe",
+     "test_force_color_keeps_secho_styles_in_pipe"
+    ],
+    [
+     "test_no_color_wins_over_force_color"
+    ],
+    [
+     "test_empty_force_color_still_strips_in_pipe",
+     "test_empty_no_color_keeps_terminal_styles"
+    ],
+    [
+     "test_explicit_color_false_beats_force_color",
+     "test_explicit_color_true_beats_no_color"
+    ],
+    [
+     "test_echo_into_color_pager_keeps_styles",
+     "test_no_stream_follows_stdin",
+     "test_unset_variables_keep_terminal_styles",
+     "test_unset_variables_strip_in_pipe"
+    ]
+   ],
+   "files": [
+    [
+     "CHANGES.md",
+     10,
+     0
+    ],
+    [
+     "src/click/_compat.py",
+     5,
+     0
+    ]
+   ],
+   "patch": "diff --git a/CHANGES.md b/CHANGES.md\nindex 9fdc700..ce03fad 100644\n--- a/CHANGES.md\n+++ b/CHANGES.md\n@@ -1,3 +1,13 @@\n+## Version 8.6.0\n+\n+Unreleased\n+\n+- {func}`echo` and {func}`secho` honour the `NO_COLOR` and `FORCE_COLOR`\n+  environment variables. A non-empty `NO_COLOR` removes styles even on a\n+  terminal, a non-empty `FORCE_COLOR` keeps them even when output is not a\n+  terminal, and `NO_COLOR` wins when both are set. An explicit `color`\n+  argument still wins over both. {issue}`3022`\n+\n ## Version 8.5.1\n \n Released 2026-11-09\ndiff --git a/src/click/_compat.py b/src/click/_compat.py\nindex 8507a50..2406160 100644\n--- a/src/click/_compat.py\n+++ b/src/click/_compat.py\n@@ -503,6 +503,11 @@ def should_strip_ansi(\n     stream: t.IO[t.Any] | None = None, color: bool | None = None\n ) -> bool:\n     if color is None:\n+        # https://no-color.org and https://force-color.org: a non-empty value counts.\n+        if os.environ.get(\"NO_COLOR\"):\n+            return True\n+        if os.environ.get(\"FORCE_COLOR\"):\n+            return False\n         if stream is None:\n             stream = sys.stdin\n         elif hasattr(stream, \"color\"):\n",
+   "path": "tasks/click-cf19179/no-color-env/",
+   "marks": [
+    "p",
+    "p",
+    "p",
+    "p",
+    "p",
+    "p",
+    "w",
+    "p"
+   ],
+   "vals": [
+    "No errors",
+    "Scored 0.0",
+    "1.0 on 3 of 3 runs",
+    "5 feature, 8 guard",
+    "15 of 15 caught",
+    "13 of 13 caught",
+    null,
+    "New upstream; first task"
+   ],
+   "time": "18:30",
+   "st": "checking",
+   "at": 6,
+   "now": "Waiting for the API key: the second-model solve",
+   "m": [
+    15,
+    15
+   ],
+   "sab": 13,
+   "dist": null
+  },
+  {
+   "id": "option-separator",
+   "hero": true,
+   "title": "Split one option value on a separator",
+   "issue": 2771,
+   "part": "Parameters and types",
+   "kind": "New capability",
+   "sum": "Let an option split one value into several on a separator, such as --tags a,b,c.",
+   "req": [
+    [
+     "f",
+     "An option declared with separator=\",\" splits the value it receives on that string: `--tags a,b,c` gives the command (\"a\", \"b\", \"c\")."
+    ],
+    [
+     "f",
+     "Each piece is converted with the option's type, so type=int gives (1, 2, 3); a piece that does not convert is a usage error (exit code 2), like any bad value."
+    ],
+    [
+     "f",
+     "Empty pieces are dropped and pieces are not stripped: `a,,b,` gives (\"a\", \"b\"), and `a, b` gives (\"a\", \" b\")."
+    ],
+    [
+     "f",
+     "With multiple=True, every use is split and the pieces are joined into one flat tuple in command-line order: `--tags a,b --tags c` gives (\"a\", \"b\", \"c\")."
+    ],
+    [
+     "f",
+     "When the option is not on the command line, a string default and a value from the option's environment variable are split the same way, and a list or tuple default is used piece by piece. With no value at all (no default, or default=None) the command receives (), and a required option counts as missing."
+    ],
+    [
+     "f",
+     "In --help the option's metavar is its usual metavar followed by the separator and \"...\", such as `--tags TEXT,...` or `--ids INTEGER,...`. An explicit metavar= is shown unchanged."
+    ],
+    [
+     "f",
+     "Declaring separator together with is_flag=True, count=True or a nargs other than 1, or with an empty separator, raises TypeError when the option is created."
+    ],
+    [
+     "g",
+     "Options without a separator behave exactly as before."
+    ]
+   ],
+   "tests": [
+    [
+     "test_other_separators_work",
+     "test_value_is_split_into_a_tuple"
+    ],
+    [
+     "test_bad_piece_is_a_usage_error",
+     "test_multiple_with_type_and_empty_pieces",
+     "test_pieces_use_the_option_type"
+    ],
+    [
+     "test_empty_pieces_are_dropped",
+     "test_multiple_with_type_and_empty_pieces",
+     "test_pieces_are_not_stripped"
+    ],
+    [
+     "test_multiple_uses_are_joined_in_order",
+     "test_multiple_with_type_and_empty_pieces"
+    ],
+    [
+     "test_default_none_gives_an_empty_tuple",
+     "test_environment_variable_is_split",
+     "test_list_default_is_used_piece_by_piece",
+     "test_no_value_gives_an_empty_tuple",
+     "test_required_option_without_pieces_is_missing",
+     "test_string_default_is_split"
+    ],
+    [
+     "test_explicit_metavar_is_unchanged",
+     "test_help_shows_the_separator_in_the_metavar"
+    ],
+    [
+     "test_empty_separator_is_refused",
+     "test_separator_with_flags_counts_or_nargs_is_refused"
+    ],
+    [
+     "test_missing_plain_option_is_none",
+     "test_multiple_envvar_splits_on_whitespace",
+     "test_multiple_option_keeps_each_value_whole",
+     "test_nargs_two_option_unchanged",
+     "test_plain_metavar_in_help_unchanged",
+     "test_plain_option_keeps_commas",
+     "test_prompt_text_of_a_plain_option_unchanged"
+    ]
+   ],
+   "files": [
+    [
+     "CHANGES.md",
+     9,
+     0
+    ],
+    [
+     "src/click/core.py",
+     57,
+     0
+    ]
+   ],
+   "patch": "diff --git a/CHANGES.md b/CHANGES.md\nindex 9fdc700..5da8b4c 100644\n--- a/CHANGES.md\n+++ b/CHANGES.md\n@@ -1,3 +1,12 @@\n+## Version 8.6.0\n+\n+Unreleased\n+\n+- Add the `separator` parameter to {class}`Option`. An option with\n+  `separator=\",\"` splits each value on that string, so `--tags a,b,c`\n+  gives `(\"a\", \"b\", \"c\")`, converting each piece with the option's type.\n+  {issue}`2771`\n+\n ## Version 8.5.1\n \n Released 2026-11-09\ndiff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..11b5737 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -2932,8 +2932,15 @@ class Option(Parameter):\n                                context.\n     :param help: the help string.\n     :param hidden: hide this option from help outputs.\n+    :param separator: split each value given to this option on this string,\n+        so ``--tags a,b,c`` gives ``(\"a\", \"b\", \"c\")``. Each piece is converted\n+        with the option's type and empty pieces are dropped. With\n+        ``multiple=True`` the pieces of every use are joined into one tuple.\n     :param attrs: Other command arguments described in :class:`Parameter`.\n \n+    .. versionchanged:: 8.6\n+        Added the ``separator`` parameter.\n+\n     .. versionchanged:: 8.4.0\n         Non-basic ``flag_value`` types (not ``str``, ``int``, ``float``, or\n         ``bool``) are passed through unchanged instead of being stringified.\n@@ -2999,6 +3006,7 @@ class Option(Parameter):\n         show_choices: bool = True,\n         show_envvar: bool = False,\n         deprecated: bool | str = False,\n+        separator: str | None = None,\n         **attrs: t.Any,\n     ) -> None:\n         super().__init__(\n@@ -3053,6 +3061,7 @@ class Option(Parameter):\n         self.show_default = show_default\n         self.show_choices = show_choices\n         self.show_envvar = show_envvar\n+        self.separator = separator\n \n         # Phase 5: validate. Raises on illegal kwarg combinations.\n         self._validate(prompt, deprecated)\n@@ -3196,6 +3205,13 @@ class Option(Parameter):\n                 raise TypeError(\"'count' is not valid with 'multiple'.\")\n             if self.is_flag:\n                 raise TypeError(\"'count' is not valid with 'is_flag'.\")\n+        if self.separator is not None:\n+            if not isinstance(self.separator, str) or not self.separator:\n+                raise TypeError(\"'separator' must be a non-empty string.\")\n+            if self.is_flag or self.count:\n+                raise TypeError(\"'separator' is not valid for flags or counts.\")\n+            if self.nargs != 1:\n+                raise TypeError(\"'separator' is only valid with nargs=1.\")\n \n     def to_info_dict(self) -> dict[str, t.Any]:\n         \"\"\"\n@@ -3680,9 +3696,50 @@ class Option(Parameter):\n \n         return value, source\n \n+    def make_metavar(self, ctx: Context) -> str:\n+        metavar = super().make_metavar(ctx)\n+\n+        if self.separator is not None and self.metavar is None:\n+            metavar = f\"{metavar}{self.separator}...\"\n+\n+        return metavar\n+\n+    def type_cast_value(self, ctx: Context, value: t.Any) -> t.Any:\n+        if self.separator is None:\n+            return super().type_cast_value(ctx, value)\n+\n+        if value is None:\n+            return ()\n+\n+        # Every value is split on the separator; values that are already\n+        # sequences (such as a list default) are used piece by piece.\n+        if isinstance(value, str) or not self.multiple:\n+            items = [value]\n+        else:\n+            items = list(_check_iter(value))\n+\n+        pieces: list[t.Any] = []\n+\n+        for item in items:\n+            if isinstance(item, str):\n+                pieces.extend(p for p in item.split(self.separator) if p)\n+            else:\n+                pieces.extend(_check_iter(item))\n+\n+        return tuple(self.type(p, self, ctx) for p in pieces)\n+\n+    def value_is_missing(self, value: t.Any) -> bool:\n+        if self.separator is not None and value == ():\n+            return True\n+\n+        return super().value_is_missing(value)\n+\n     def process_value(self, ctx: Context, value: t.Any) -> t.Any:\n         # process_value has to be overridden on Options in order to capture\n         # `value == UNSET` cases before `type_cast_value()` gets called.\n+        if self.separator is not None and value is UNSET:\n+            value = ()\n+\n         if self.is_flag and not self.required and self.is_bool_flag and value is UNSET:\n             value = False\n \n",
+   "path": "tasks/click-cf19179/option-separator/",
+   "marks": [
+    "p",
+    "p",
+    "p",
+    "p",
+    "p",
+    "p",
+    "w",
+    "p"
+   ],
+   "vals": [
+    "No errors",
+    "Scored 0.0",
+    "1.0 on 3 of 3 runs",
+    "19 feature, 7 guard",
+    "23 of 25 caught",
+    "15 of 15 caught",
+    null,
+    "Distance 0.47"
+   ],
+   "time": "12:25",
+   "st": "checking",
+   "at": 6,
+   "now": "Waiting for the API key: the second-model solve",
+   "m": [
+    23,
+    25
+   ],
+   "sab": 15,
+   "dist": 0.467
+  }
+ ],
+ "feed": [
+  [
+   "20:09",
+   "no-color-env",
+   "run",
+   "no-color-env: G1 empty agent passed"
+  ],
+  [
+   "20:08",
+   "no-color-env",
+   "run",
+   "no-color-env: G0 lint passed"
+  ],
+  [
+   "20:07",
+   "negative-numbers",
+   "run",
+   "negative-numbers passed every check so far, waiting on G6 fairness: G0 ok, G1 ok, G2 ok, G3 ok, G4 ok, G5 ok, G6 wait, G7 ok"
+  ],
+  [
+   "20:07",
+   "negative-numbers",
+   "run",
+   "negative-numbers: G7 newness passed"
+  ],
+  [
+   "20:07",
+   "negative-numbers",
+   "run",
+   "negative-numbers: G6 fairness is waiting"
+  ],
+  [
+   "20:07",
+   "negative-numbers",
+   "run",
+   "negative-numbers: G5 sabotage passed"
+  ],
+  [
+   "20:07",
+   "negative-numbers",
+   "run",
+   "negative-numbers: G4 mutation passed"
+  ],
+  [
+   "20:07",
+   "negative-numbers",
+   "run",
+   "negative-numbers: G4 and G5 runs done"
+  ],
+  [
+   "20:01",
+   "negative-numbers",
+   "run",
+   "negative-numbers: G3 sorting passed"
+  ],
+  [
+   "20:01",
+   "negative-numbers",
+   "run",
+   "negative-numbers: G2 reference passed"
+  ],
+  [
+   "19:58",
+   "negative-numbers",
+   "run",
+   "negative-numbers: G1 empty agent passed"
+  ],
+  [
+   "19:57",
+   "negative-numbers",
+   "run",
+   "negative-numbers: G0 lint passed"
+  ],
+  [
+   "19:57",
+   "help-sections",
+   "run",
+   "help-sections passed every check so far, waiting on G6 fairness: G0 ok, G1 ok, G2 ok, G3 ok, G4 ok, G5 ok, G6 wait, G7 ok"
+  ],
+  [
+   "19:57",
+   "help-sections",
+   "run",
+   "help-sections: G7 newness passed"
+  ],
+  [
+   "19:56",
+   "help-sections",
+   "run",
+   "help-sections: G6 fairness is waiting"
+  ],
+  [
+   "19:56",
+   "help-sections",
+   "run",
+   "help-sections: G5 sabotage passed"
+  ],
+  [
+   "19:56",
+   "help-sections",
+   "run",
+   "help-sections: G4 mutation passed"
+  ],
+  [
+   "19:56",
+   "help-sections",
+   "run",
+   "help-sections: G4 and G5 runs done"
+  ],
+  [
+   "19:54",
+   "help-sections",
+   "run",
+   "help-sections: G3 sorting passed"
+  ],
+  [
+   "19:54",
+   "help-sections",
+   "run",
+   "help-sections: G2 reference passed"
+  ],
+  [
+   "19:51",
+   "help-sections",
+   "run",
+   "help-sections: G1 empty agent passed"
+  ],
+  [
+   "19:50",
+   "help-sections",
+   "run",
+   "help-sections: G0 lint passed"
+  ],
+  [
+   "19:49",
+   "exception-notes",
+   "run",
+   "exception-notes passed every check so far, waiting on G6 fairness: G0 ok, G1 ok, G2 ok, G3 ok, G4 ok, G5 ok, G6 wait, G7 ok"
+  ],
+  [
+   "19:49",
+   "exception-notes",
+   "run",
+   "exception-notes: G7 newness passed"
+  ],
+  [
+   "19:49",
+   "exception-notes",
+   "run",
+   "exception-notes: G6 fairness is waiting"
+  ],
+  [
+   "19:49",
+   "exception-notes",
+   "run",
+   "exception-notes: G5 sabotage passed"
+  ],
+  [
+   "19:49",
+   "exception-notes",
+   "run",
+   "exception-notes: G4 mutation passed"
+  ],
+  [
+   "19:49",
+   "exception-notes",
+   "run",
+   "exception-notes: G4 and G5 runs done"
+  ],
+  [
+   "19:48",
+   "exception-notes",
+   "run",
+   "exception-notes: G3 sorting passed"
+  ],
+  [
+   "19:48",
+   "exception-notes",
+   "run",
+   "exception-notes: G2 reference passed"
+  ],
+  [
+   "19:46",
+   "exception-notes",
+   "run",
+   "exception-notes: G1 empty agent passed"
+  ],
+  [
+   "19:45",
+   "exception-notes",
+   "run",
+   "exception-notes: G0 lint passed"
+  ],
+  [
+   "12:37",
+   "negative-numbers",
+   "rejected",
+   "negative-numbers failed a check: G0 ok, G1 ok, G2 ok, G3 ok, G4 ok, G5 FAIL, G6 FAIL, G7 ok"
+  ],
+  [
+   "12:37",
+   "negative-numbers",
+   "run",
+   "negative-numbers: G7 newness passed"
+  ],
+  [
+   "12:37",
+   "negative-numbers",
+   "run",
+   "negative-numbers: G6 fairness failed"
+  ],
+  [
+   "12:37",
+   "negative-numbers",
+   "run",
+   "negative-numbers: G5 sabotage failed"
+  ],
+  [
+   "12:37",
+   "negative-numbers",
+   "run",
+   "negative-numbers: G4 mutation passed"
+  ],
+  [
+   "12:37",
+   "negative-numbers",
+   "run",
+   "negative-numbers: G4 and G5 runs done"
+  ],
+  [
+   "12:28",
+   "negative-numbers",
+   "run",
+   "negative-numbers: G3 sorting passed"
+  ],
+  [
+   "12:28",
+   "negative-numbers",
+   "run",
+   "negative-numbers: G2 reference passed"
+  ]
+ ],
+ "stages": [
+  [
+   "triage",
+   "openai/gpt-oss-20b",
+   5,
+   0.019,
+   0.002,
+   0.009,
+   0,
+   2
+  ],
+  [
+   "Docker check runs (G0 to G7)",
+   "No model",
+   0,
+   0,
+   0,
+   0,
+   0,
+   140
+  ]
+ ],
+ "misses": [],
+ "broke": 0,
+ "pipeline": [],
+ "configs": [
+  "terminus-2 + gpt-oss-120b (Groq)",
+  "terminus-2 + Qwen3.8 27B (Groq)"
+ ],
+ "models": [
+  [
+   "openai/gpt-oss-120b",
+   "Specs, tests, reference patches, judges, almost-right versions (on Groq)",
+   "Effort high for writing, medium for judges"
+  ],
+  [
+   "qwen/qwen3.8-27b",
+   "Independent solve for the fairness check",
+   "Default effort"
+  ]
+ ]
+}

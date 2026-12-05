@@ -1,4 +1,5 @@
-"""Builder: Harbor's claude-code agent writes the reference patch inside the task image.
+"""Builder: a Harbor agent writes the reference patch inside the task image: claude-code on Claude, or
+terminus-2 on Groq (tugboat.model.harbor_agent).
 
 The Builder gets a draft task: the real instruction.md and environment, and a draft verifier that
 only checks the agent's diff applies and every old test still passes. Harbor's collect hook saves
@@ -19,11 +20,11 @@ from dataclasses import replace
 from pathlib import Path
 
 from tugboat import dock
-from tugboat.config import settings
+from tugboat.config import prompt_limit, settings, source_dirs, workdir
 from tugboat.gates import checks
 from tugboat.gates.checks import Trial
 from tugboat.ledger import Ledger, ReplayMiss, Usage
-from tugboat.model import NeedsKey, has_key
+from tugboat.model import KEY_HINT, NeedsKey, harbor_agent, has_key
 
 
 def task_digest(task: Path) -> str:
@@ -101,7 +102,7 @@ class AgentRecorder:
         if self.ledger.replaying:
             raise ReplayMiss(f"{self.stage}: this {agent} job on {task.name} was never recorded")
         if not has_key():
-            raise NeedsKey(f"{self.stage}: the {agent} agent needs ANTHROPIC_API_KEY in .env")
+            raise NeedsKey(f"{self.stage}: the {agent} agent needs a model: {KEY_HINT}")
         t0 = time.monotonic()
         self.run_agent(task, agent, attempts, jobs, job, extra)
         trials = read_job(jobs / job)
@@ -125,12 +126,14 @@ class AgentRecorder:
         return [Trial(t["name"], t["reward"], t["not_passed"]) for t in self.job(task, agent, attempts, jobs, job, extra)]
 
 
-def keep_source(patch: str, prefix: str = "src/") -> str:
-    """Only the parts of a diff that change files under `prefix` (tests and docs are the tests' job)."""
+def keep_source(patch: str, prefixes: list[str] | None = None) -> str:
+    """Only the parts of a diff that change files in the library's code folders (tugboat.toml [repo]
+    source_dirs); tests and docs are the tests' job."""
     out, keep = [], False
+    dirs = [d.rstrip("/") + "/" for d in (prefixes or source_dirs())]
     for chunk in patch.split("diff --git ")[1:]:
         head = chunk.split("\n", 1)[0]
-        keep = head.startswith(f"a/{prefix}") and f" b/{prefix}" in head
+        keep = any(head.startswith(f"a/{d}") and f" b/{d}" in head for d in dirs)
         if keep:
             out.append("diff --git " + chunk)
     return "".join(out)
@@ -140,36 +143,39 @@ def draft(spec: dock.TaskSpec, folder: Path, cache: Path, broken: list[str] | No
     """A task folder the Builder can run: the real statement and image, the draft verifier."""
     d = replace(spec, solution_patch="", feature_tests={}, guard_tests={})
     if broken:
-        listing = "\n".join(f"- {t}" for t in broken[:30])
+        listing = "\n".join(f"- {t}" for t in broken[:prompt_limit("broken_tests")])
         d = replace(d, instruction=spec.instruction.rstrip() + "\n\n## Keep these existing tests passing\n\n"
                     "An earlier attempt broke these tests of the repository. The finished change must "
                     f"keep every one of them passing:\n\n{listing}\n")
     task = dock.package(d, folder, cache, keep_lists=False)
-    workdir = f"/app/{settings()['repo']['name']}"
-    (task / "tests" / "test.sh").write_text(dock.render("tests/draft.sh", {"workdir": workdir}), encoding="utf-8",
+    (task / "tests" / "test.sh").write_text(dock.render("tests/draft.sh", {"workdir": workdir()}), encoding="utf-8",
                                             newline="\n")
     return task
 
 
 def build(recorder: AgentRecorder, spec: dock.TaskSpec, drafts: Path, jobs: Path, cache: Path,
-          repairs: int = 2, say=print) -> dict:
-    """The reference patch for a spec, or why there is none."""
-    gen = settings()["models"]["generator"]
-    extra = ["-m", f"anthropic/{gen}", "--ak", "disable_web_search=true"]
+          repairs: int | None = None, say=print) -> dict:
+    """The reference patch for a spec, or why there is none. repairs: retries after a patch that
+    breaks old tests (tugboat.toml [pipeline] build_repairs)."""
+    from tugboat.config import settings
+
+    if repairs is None:
+        repairs = int(settings()["pipeline"]["build_repairs"])
+    agent, extra = harbor_agent("generator")
     broken: list[str] = []
     history = []
     for attempt in range(repairs + 1):
         task = draft(spec, drafts / f"attempt-{attempt}", cache, broken)
         job = f"{spec.name}-{time.strftime('%Y%m%d-%H%M%S')}-build-{attempt}"
-        trials = recorder.job(task, "claude-code", 1, jobs, job, extra)
+        trials = recorder.job(task, agent, 1, jobs, job, extra)
         t = trials[0] if trials else {"reward": None, "patch": "", "not_passed": {}}
         patch = keep_source(t["patch"])
         broken = sorted(k for k, v in t["not_passed"].items() if v == "failed")
         history.append({"attempt": attempt, "reward": t["reward"], "patch_lines": patch.count("\n"),
-                        "broken": broken[:30], "exception": t.get("exception")})
+                        "broken": broken[:prompt_limit("broken_tests")], "exception": t.get("exception")})
         if patch and t["reward"] == 1.0:
             return {"ok": True, "patch": patch, "attempts": history}
-        say(f"  builder attempt {attempt + 1}: " + ("no change under src/" if not patch else
+        say(f"  builder attempt {attempt + 1}: " + ("no change to the library's code" if not patch else
                                                      f"{len(broken)} old test(s) broke"))
     return {"ok": False, "patch": "", "attempts": history,
             "reason": "the builder never produced a change that keeps every old test passing"}

@@ -1,0 +1,121 @@
+{
+ "task": "exception-notes",
+ "checked_at": "2026-12-05 19:49:52",
+ "harbor": "0.25.0",
+ "run": "judge-20261205-194449",
+ "jobs": [
+  "exception-notes-20261205-194514-g1",
+  "exception-notes-20261205-194514-g2"
+ ],
+ "all_passed": false,
+ "waiting_on": [
+  "G6 fairness"
+ ],
+ "gates": [
+  {
+   "gate": "G0 lint",
+   "passed": true,
+   "detail": {
+    "findings": [],
+    "ignored": [
+     "root-agent"
+    ]
+   },
+   "pending": false
+  },
+  {
+   "gate": "G1 empty agent",
+   "passed": true,
+   "detail": {
+    "reward": 0.0,
+    "fail_to_pass_not_failing": [],
+    "pass_to_pass_not_passing": []
+   },
+   "pending": false
+  },
+  {
+   "gate": "G2 reference",
+   "passed": true,
+   "detail": {
+    "rewards": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "identical_per_test_results": true
+   },
+   "pending": false
+  },
+  {
+   "gate": "G3 sorting",
+   "passed": true,
+   "detail": {
+    "fail_to_pass": 13,
+    "pass_to_pass": 2443,
+    "exact": true,
+    "problems": []
+   },
+   "pending": false
+  },
+  {
+   "gate": "G4 mutation",
+   "passed": true,
+   "detail": {
+    "caught": "5 of 5",
+    "share": 1.0,
+    "control_reward": 1.0,
+    "survivors": []
+   },
+   "pending": false
+  },
+  {
+   "gate": "G5 sabotage",
+   "passed": true,
+   "detail": {
+    "caught": "15 of 15",
+    "survivors": []
+   },
+   "pending": false
+  },
+  {
+   "gate": "G6 fairness",
+   "passed": false,
+   "detail": {
+    "requirements": 6,
+    "untested": [],
+    "untraced_tests": [],
+    "leaked_lines": 0,
+    "hints": [],
+    "solve": "waiting",
+    "pending": "independent solve needs ANTHROPIC_API_KEY or GROQ_API_KEY in .env"
+   },
+   "pending": true
+  },
+  {
+   "gate": "G7 newness",
+   "passed": true,
+   "detail": {
+    "new_names": [
+     "__notes__",
+     "_show_notes"
+    ],
+    "new_api": [
+     "ClickException._show_notes",
+     "ClickException._show_notes(color)",
+     "ClickException._show_notes(file)"
+    ],
+    "found_upstream": {},
+    "found_api_upstream": [],
+    "nearest": {
+     "task": "help-sections",
+     "distance": 0.867,
+     "instruction_similarity": 0.032,
+     "function_overlap": 0.0,
+     "reworded": false
+    },
+    "upstream_main": "08b803cf32ce"
+   },
+   "pending": false
+  }
+ ]
+}

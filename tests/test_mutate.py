@@ -71,3 +71,16 @@ def test_pick_tries_every_operator_first():
     found = [{"operator": op, "file": "x.py", "line": i} for i, op in enumerate("aaab")]
     picked = mutate.pick(found, 2)
     assert {m["operator"] for m in picked} == {"a", "b"}
+
+
+def test_docstring_changes_are_equivalent_mutants():
+    source = 'def f(x):\n    """Return x when it is set."""\n    return x\n'
+    mutants = mutate.mutants_for("a.py", source, {2, 3}, "G4", limit=None)
+    assert [m["line"] for m in mutants] == [3]
+
+
+def test_operators_inside_strings_are_left_alone():
+    line = '    raise TypeError("separator is not valid for flags and counts")'
+    ops = {op for op, _ in mutate.line_mutants(line)}
+    assert "swap-comparison" not in ops and "swap-boolean-operator" not in ops
+    assert "swap-comparison" in {op for op, _ in mutate.line_mutants("    if a is not b and c:")}

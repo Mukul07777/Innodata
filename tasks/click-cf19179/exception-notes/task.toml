@@ -1,0 +1,41 @@
+schema_version = "1.4"
+# The agent's changes as one diff against the base commit; the verifier applies it to a fresh copy.
+artifacts = ["/tmp/tugboat/agent.patch"]
+
+[task]
+name = "tugboat/click-exception-notes"
+version = "1.0.0"
+description = "Print notes added with add_note() under click's error messages."
+keywords = ["click", "python", "errors", "new-interaction"]
+
+[[task.authors]]
+name = "Tugboat"
+
+[metadata]
+base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+repo = "https://github.com/pallets/click"
+repo_tag = "8.5.1"
+license = "BSD-3-Clause"
+upstream_request = "https://github.com/pallets/click/issues/2740"
+surface = "errors"
+change_kind = "new-interaction"
+difficulty = "unmeasured"
+generator = "tugboat 0.1.0 (hand-built hero task)"
+models = []
+canary = "tugboat-canary-7f3e2a91-5c4d-4b8e-9a61-2d0c8e4f1b37"
+
+[verifier]
+timeout_sec = 600.0
+# Tests run in a fresh container, so nothing the agent leaves behind can touch them.
+environment_mode = "separate"
+
+[[verifier.collect]]
+command = """mkdir -p /tmp/tugboat && cd /app/click && git add -A \
+  && git diff --cached --binary cf19179e8e2fd54c601378cec9e0d21bb12b6fb1 \
+  > /tmp/tugboat/agent.patch"""
+
+[agent]
+timeout_sec = 1800.0
+
+[environment]
+build_timeout_sec = 900.0

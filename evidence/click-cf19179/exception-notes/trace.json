@@ -1,0 +1,59 @@
+{
+ "checked_at": "2026-12-05 19:49:48",
+ "trace": {
+  "requirements": {
+   "R1": "When a ClickException, or an instance of any of its subclasses, has notes, show() prints each note on its own line directly after the \"Error: ...\" line, to the same stream as the message.",
+   "R2": "Notes are printed in the order they were added.",
+   "R3": "For a UsageError and its subclasses (such as BadParameter), the usage line and the \"Try '... --help' for help.\" hint keep their place before the \"Error: ...\" line; the notes follow the \"Error: ...\" line.",
+   "R4": "A note that spans several lines is printed as written, every line of it.",
+   "R5": "A note that is not a string is printed as its repr(), as Python's own traceback does.",
+   "R6": "Exceptions without notes print exactly as before, str() of an exception does not include its notes, and exit codes do not change."
+  },
+  "tests_per_requirement": {
+   "R1": [
+    "test_command_prints_note_on_stderr",
+    "test_file_error_shows_note_last",
+    "test_note_follows_the_message",
+    "test_subclass_with_its_own_message_shows_notes"
+   ],
+   "R2": [
+    "test_non_string_note_among_strings",
+    "test_notes_keep_their_order",
+    "test_notes_keep_their_order_from_a_command"
+   ],
+   "R3": [
+    "test_bad_parameter_note_from_a_callback",
+    "test_usage_error_notes_follow_the_error_line",
+    "test_usage_error_without_context_shows_notes"
+   ],
+   "R4": [
+    "test_multi_line_note_from_a_command",
+    "test_multi_line_note_is_printed_whole"
+   ],
+   "R5": [
+    "test_non_string_note_among_strings",
+    "test_non_string_note_uses_repr"
+   ],
+   "R6": [
+    "test_custom_exit_code_kept_with_notes",
+    "test_error_without_notes_is_unchanged",
+    "test_error_without_notes_shown_directly_goes_to_stderr",
+    "test_error_without_notes_still_goes_to_stderr",
+    "test_exit_code_is_one_with_notes",
+    "test_missing_option_message_is_unchanged",
+    "test_str_does_not_include_notes",
+    "test_usage_error_exit_code_is_two_with_notes",
+    "test_usage_error_without_notes_is_unchanged"
+   ]
+  },
+  "untested_requirements": [],
+  "tests_without_requirement": [],
+  "unknown_requirements": [],
+  "passed": true
+ },
+ "leak": {
+  "patch_lines_in_instruction": [],
+  "private_names_in_instruction": [],
+  "passed": true
+ }
+}

@@ -20,19 +20,41 @@ from datetime import datetime
 from pathlib import Path
 
 from tugboat.agents.builder import AgentRecorder
-from tugboat.config import path
+from tugboat.config import path, settings
 from tugboat.gates import checks, g6_fairness
 from tugboat.ledger import Ledger
+from tugboat.model import agent_kwarg
 
-CONFIGS = {
-    "claude-code/opus": ("claude-code", "claude-opus-5-5"),
-    "claude-code/sonnet": ("claude-code", "claude-sonnet-5-5"),
-    "terminus-2/sonnet": ("terminus-2", "claude-sonnet-5-5"),
-}
+
+def configs() -> dict[str, dict]:
+    """tugboat.toml [trials.configs]: name -> provider, Harbor agent, model and label."""
+    return settings().get("trials", {}).get("configs", {})
+
+
+def default_configs() -> list[str]:
+    """The configurations the current provider can run (tugboat.model.provider)."""
+    from tugboat.model import provider
+
+    return [name for name, c in configs().items() if c["provider"] == provider()]
+
+
+def harbor_args(name: str) -> tuple[str, str, list[str]]:
+    """(agent, model, Harbor arguments) for a configuration: the model with its provider's LiteLLM
+    prefix, plus the provider's agent_kwargs when the agent is the provider's own harbor_agent."""
+    c = configs()[name]
+    s = settings()
+    table = s["groq"] if c["provider"] == "groq" else s["models"]
+    extra = ["-m", f"{table['litellm_prefix']}/{c['model']}"]
+    kwargs = c.get("kwargs", table.get("agent_kwargs", {}) if c["agent"] == table["harbor_agent"] else {})
+    for key, value in kwargs.items():
+        extra += ["--ak", agent_kwarg(key, value)]
+    return c["agent"], c["model"], extra
 
 
 def label(mean: float) -> str:
-    return "easy" if mean >= 0.67 else "medium" if mean >= 0.34 else "hard"
+    t = settings().get("trials", {})
+    return ("easy" if mean >= float(t.get("easy_from", 0.67)) else
+            "medium" if mean >= float(t.get("medium_from", 0.34)) else "hard")
 
 
 def requirement_types(task: Path, evidence: Path) -> dict[str, str]:
@@ -92,8 +114,7 @@ def run(task: Path, ledger: Ledger, configs: list[str], attempts: int = 3, say=p
     rec = AgentRecorder(ledger, "sea trials")
     out = {}
     for cfg in configs:
-        agent, model = CONFIGS[cfg]
-        extra = ["-m", f"anthropic/{model}"] + (["--ak", "disable_web_search=true"] if agent == "claude-code" else [])
+        agent, model, extra = harbor_args(cfg)
         job = f"{task.name}-{time.strftime('%Y%m%d-%H%M%S')}-trial-{cfg.replace('/', '-')}"
         say(f"  {cfg}: {attempts} attempt(s) ...")
         trials = rec.job(task, agent, attempts, jobs, job, extra)

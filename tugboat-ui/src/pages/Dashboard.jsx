@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useRun } from "../run.jsx";
 import { byTime, checkData, counts, latest, mins, money, plural, sentence, short, states, taskPath, total, WORD } from "../lib.js";
-import { DataNote, Fig, NextLink, Pill, useTitle } from "../ui.jsx";
+import { DataNote, Fig, NextLink, Pill, sourceText, useTitle } from "../ui.jsx";
 
 function OwnData() {
   const { data, loadOwn } = useRun();
@@ -19,16 +19,16 @@ function OwnData() {
       return;
     }
     loadOwn(o);
-    const kept = ["stages", "misses", "models"].filter(k => o[k] == null);
-    setMsg(`Loaded ${plural(o.tasks.length, "task")}.` + (kept.length ? ` Sample values are still used for: ${kept.join(", ")}.` : ""));
+    const missing = ["stages", "misses", "models"].filter(k => o[k] == null);
+    setMsg(`Loaded ${plural(o.tasks.length, "task")}.` + (missing.length ? ` Not in it, so shown empty: ${missing.join(", ")}.` : ""));
   };
 
   return (
     <details className="own">
       <summary>Use your own run data</summary>
       <p className="sub">
-        Paste a run-log export with the same shape as src/data.js: a JSON object with a tasks list, and optionally run,
-        feed, stages, misses, broke and models. It stays in this page until you reload.
+        Paste a run export (what `tugboat export` writes to run.json): a JSON object with a tasks list, and optionally
+        run, feed, stages, misses, broke, models and settings. It stays in this page until you reload.
       </p>
       <label htmlFor="own-json">Run data (JSON)</label>
       <textarea id="own-json" rows={6} spellCheck={false} value={text} onChange={e => setText(e.target.value)} />
@@ -44,7 +44,7 @@ function OwnData() {
 
 export default function Dashboard() {
   useTitle("Dashboard | Tugboat");
-  const { data: D, mode, live, play, showSample, showLive } = useRun();
+  const { data: D, mode, live, play, showLive } = useRun();
   const c = counts(D);
   const spend = total(D, 6);
   const now = latest(D);
@@ -56,9 +56,9 @@ export default function Dashboard() {
     ...D.tasks.filter(t => t.st === "rejected").sort(byTime).slice(0, 1)
   ];
   const rejected = D.tasks.filter(t => t.st === "rejected").sort(byTime);
-  const used = Math.min(100, (spend / D.run.budget) * 100);
-  const label = { sample: "Play the next 10 minutes", playing: "Playing the run…", played: "Played to " + now, own: "Showing your data", live: "Show the sample run" }[mode];
-  const onButton = mode === "live" ? showSample : play;
+  const used = D.run.budget ? Math.min(100, (spend / D.run.budget) * 100) : 0;
+  const canPlay = (mode === "live" || mode === "export") && D.feed.length > 0;
+  const label = mode === "playing" ? "Replaying the run log…" : canPlay ? "Replay the run log" : mode === "own" ? "Showing your data" : "No run log to replay";
 
   return (
     <section className="wrap page">
@@ -67,12 +67,12 @@ export default function Dashboard() {
           <p className="kicker">Dashboard</p>
           <h1>{plural(c.ready, "task")} ready, none fixed by hand</h1>
           <p className="sub">
-            {mode === "own" ? "Your run" : mode === "live" ? "Live run" : "Sample run"} on click {D.run.release} (commit {D.run.commit}), started at{" "}
-            {D.run.started} with {D.run.workers} workers. Last update at {now}.
+            {sourceText(mode, D)} {D.run.repo ? `${D.run.repo} ${D.run.release} (commit ${D.run.commit}), ` : ""}first logged at{" "}
+            {D.run.started}, last update at {now}.
           </p>
         </div>
         <div className="cta-row">
-          <button className="btn" type="button" aria-disabled={mode !== "sample" && mode !== "live"} onClick={onButton}>
+          <button className="btn" type="button" aria-disabled={!canPlay} onClick={canPlay ? play : undefined}>
             {label}
           </button>
           {live && mode !== "live" && (

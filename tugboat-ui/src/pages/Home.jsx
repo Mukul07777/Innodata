@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { useRun } from "../run.jsx";
 import { counts, difficulty, money, plural, STATUS, taskPath, total } from "../lib.js";
-import { Bar, useTitle } from "../ui.jsx";
+import { Bar, sourceText, useTitle } from "../ui.jsx";
 import PixelScene from "../PixelScene.jsx";
 
 /* A small terminal picture of each first task, so a visitor sees the feature before reading about it.
@@ -165,7 +165,7 @@ export default function Home() {
         </div>
         <p className="note">
           Difficulty comes from agent tests.{" "}
-          {mode === "live" ? "These are live values from Tugboat's run log." : "The values shown here are sample data."}
+          {sourceText(mode, D)}
         </p>
       </section>
 

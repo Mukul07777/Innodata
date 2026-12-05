@@ -1,5 +1,5 @@
 {
- "checked_at": "2026-12-04 18:30:30",
+ "checked_at": "2026-12-05 20:12:35",
  "fingerprint": {
   "task": "no-color-env",
   "part": "terminal-output",
@@ -13,9 +13,44 @@
    "terminal"
   ]
  },
- "compared_with": [],
- "nearest": null,
+ "compared_with": [
+  {
+   "task": "exception-notes",
+   "distance": 0.96,
+   "instruction_similarity": 0.018,
+   "function_overlap": 0.0,
+   "reworded": false
+  },
+  {
+   "task": "help-sections",
+   "distance": 0.95,
+   "instruction_similarity": 0.004,
+   "function_overlap": 0.0,
+   "reworded": false
+  },
+  {
+   "task": "negative-numbers",
+   "distance": 0.96,
+   "instruction_similarity": 0.018,
+   "function_overlap": 0.0,
+   "reworded": false
+  },
+  {
+   "task": "option-separator",
+   "distance": 0.96,
+   "instruction_similarity": 0.04,
+   "function_overlap": 0.0,
+   "reworded": false
+  }
+ ],
+ "nearest": {
+  "task": "help-sections",
+  "distance": 0.95,
+  "instruction_similarity": 0.004,
+  "function_overlap": 0.0,
+  "reworded": false
+ },
  "min_distance": 0.35,
  "passed": true,
- "note": "the first task: nothing to compare with yet"
+ "note": ""
 }

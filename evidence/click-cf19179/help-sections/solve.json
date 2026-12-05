@@ -1,0 +1,5 @@
+{
+ "checked_at": "2026-12-05 19:56:57",
+ "status": "waiting",
+ "reason": "needs a model key: put ANTHROPIC_API_KEY (Claude) or GROQ_API_KEY (Groq) in .env"
+}

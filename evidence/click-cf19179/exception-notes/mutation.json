@@ -1,0 +1,51 @@
+{
+ "control_reward": 1.0,
+ "errors": [],
+ "mutants": [
+  {
+   "operator": "drop-statement",
+   "file": "src/click/exceptions.py",
+   "line": 66,
+   "change": "--- src/click/exceptions.py\n+++ src/click/exceptions.py\n@@ -65,3 +65,3 @@\n         )\n-        self._show_notes(file, self.show_color)\n+        pass\n \n",
+   "id": "m01",
+   "reward": 0.2308,
+   "caught": true
+  },
+  {
+   "operator": "change-string",
+   "file": "src/click/exceptions.py",
+   "line": 71,
+   "change": "--- src/click/exceptions.py\n+++ src/click/exceptions.py\n@@ -70,3 +70,3 @@\n         # one per line, in the order they were added.\n-        for note in getattr(self, \"__notes__\", None) or ():\n+        for note in getattr(self, \"__notes___X\", None) or ():\n             echo(note if isinstance(note, str) else repr(note), file=file, color=color)\n",
+   "id": "m02",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-boolean-operator",
+   "file": "src/click/exceptions.py",
+   "line": 71,
+   "change": "--- src/click/exceptions.py\n+++ src/click/exceptions.py\n@@ -70,3 +70,3 @@\n         # one per line, in the order they were added.\n-        for note in getattr(self, \"__notes__\", None) or ():\n+        for note in getattr(self, \"__notes__\", None) and ():\n             echo(note if isinstance(note, str) else repr(note), file=file, color=color)\n",
+   "id": "m03",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/exceptions.py",
+   "line": 72,
+   "change": "--- src/click/exceptions.py\n+++ src/click/exceptions.py\n@@ -71,3 +71,3 @@\n         for note in getattr(self, \"__notes__\", None) or ():\n-            echo(note if isinstance(note, str) else repr(note), file=file, color=color)\n+            pass\n \n",
+   "id": "m04",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/exceptions.py",
+   "line": 119,
+   "change": "--- src/click/exceptions.py\n+++ src/click/exceptions.py\n@@ -118,3 +118,3 @@\n         )\n-        self._show_notes(file, color)\n+        pass\n \n",
+   "id": "m05",
+   "reward": 0.7692,
+   "caught": true
+  }
+ ]
+}

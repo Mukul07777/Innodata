@@ -1,7 +1,7 @@
 """The code map: every module, class and function of the package at the base commit.
 
 Each entry has its qualified name (the same form as Python's co_qualname, so coverage keys match),
-its line span, whether it is public, whether click exports it, its parameters, the first line of its
+its line span, whether it is public, whether the package exports it, its parameters, the first line of its
 docstring and the environment variables it reads. Exported classes and their public methods are the
 extension points the seed miner looks at.
 """
@@ -89,7 +89,7 @@ def map_module(path: str, source: str, exported: set[str]) -> dict:
             "statement_lines": statements, "items": items}
 
 
-def build(cache: Path, commit: str, package: str = "src/click") -> dict:
+def build(cache: Path, commit: str, package: str) -> dict:
     files = sorted(f for f in git(cache, "ls-tree", "-r", "--name-only", commit, "--", package).splitlines()
                    if f.endswith(".py"))
     init = git(cache, "show", f"{commit}:{package}/__init__.py")

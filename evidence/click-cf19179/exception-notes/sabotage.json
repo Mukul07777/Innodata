@@ -1,0 +1,147 @@
+{
+ "control_reward": 1.0,
+ "errors": [],
+ "mutants": [
+  {
+   "operator": "drop-block",
+   "file": "src/click/exceptions.py",
+   "line": 58,
+   "change": "--- src/click/exceptions.py\n+++ src/click/exceptions.py\n@@ -57,3 +57,3 @@\n     def show(self, file: t.IO[t.Any] | None = None) -> None:\n-        if file is None:\n+        if False:\n             file = get_text_stderr()\n",
+   "id": "s01",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "negate-condition",
+   "file": "src/click/exceptions.py",
+   "line": 58,
+   "change": "--- src/click/exceptions.py\n+++ src/click/exceptions.py\n@@ -57,3 +57,3 @@\n     def show(self, file: t.IO[t.Any] | None = None) -> None:\n-        if file is None:\n+        if not (file is None):\n             file = get_text_stderr()\n",
+   "id": "s02",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/exceptions.py",
+   "line": 59,
+   "change": "--- src/click/exceptions.py\n+++ src/click/exceptions.py\n@@ -58,3 +58,3 @@\n         if file is None:\n-            file = get_text_stderr()\n+            pass\n \n",
+   "id": "s03",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-block",
+   "file": "src/click/exceptions.py",
+   "line": 95,
+   "change": "--- src/click/exceptions.py\n+++ src/click/exceptions.py\n@@ -94,3 +94,3 @@\n     def show(self, file: t.IO[t.Any] | None = None) -> None:\n-        if file is None:\n+        if False:\n             file = get_text_stderr()\n",
+   "id": "s04",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "negate-condition",
+   "file": "src/click/exceptions.py",
+   "line": 95,
+   "change": "--- src/click/exceptions.py\n+++ src/click/exceptions.py\n@@ -94,3 +94,3 @@\n     def show(self, file: t.IO[t.Any] | None = None) -> None:\n-        if file is None:\n+        if not (file is None):\n             file = get_text_stderr()\n",
+   "id": "s05",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/exceptions.py",
+   "line": 96,
+   "change": "--- src/click/exceptions.py\n+++ src/click/exceptions.py\n@@ -95,3 +95,3 @@\n         if file is None:\n-            file = get_text_stderr()\n+            pass\n         color = None\n",
+   "id": "s06",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/exceptions.py",
+   "line": 97,
+   "change": "--- src/click/exceptions.py\n+++ src/click/exceptions.py\n@@ -96,3 +96,3 @@\n             file = get_text_stderr()\n-        color = None\n+        pass\n         hint = \"\"\n",
+   "id": "s07",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/exceptions.py",
+   "line": 98,
+   "change": "--- src/click/exceptions.py\n+++ src/click/exceptions.py\n@@ -97,3 +97,3 @@\n         color = None\n-        hint = \"\"\n+        pass\n         if (\n",
+   "id": "s08",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-comparison",
+   "file": "src/click/exceptions.py",
+   "line": 100,
+   "change": "--- src/click/exceptions.py\n+++ src/click/exceptions.py\n@@ -99,3 +99,3 @@\n         if (\n-            self.ctx is not None\n+            self.ctx is None\n             and self.ctx.command.get_help_option(self.ctx) is not None\n",
+   "id": "s09",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-boolean-operator",
+   "file": "src/click/exceptions.py",
+   "line": 101,
+   "change": "--- src/click/exceptions.py\n+++ src/click/exceptions.py\n@@ -100,3 +100,3 @@\n             self.ctx is not None\n-            and self.ctx.command.get_help_option(self.ctx) is not None\n+            or self.ctx.command.get_help_option(self.ctx) is not None\n         ):\n",
+   "id": "s10",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-comparison",
+   "file": "src/click/exceptions.py",
+   "line": 101,
+   "change": "--- src/click/exceptions.py\n+++ src/click/exceptions.py\n@@ -100,3 +100,3 @@\n             self.ctx is not None\n-            and self.ctx.command.get_help_option(self.ctx) is not None\n+            and self.ctx.command.get_help_option(self.ctx) is None\n         ):\n",
+   "id": "s11",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/exceptions.py",
+   "line": 103,
+   "change": "--- src/click/exceptions.py\n+++ src/click/exceptions.py\n@@ -102,3 +102,3 @@\n         ):\n-            help_names = self.ctx.command.get_help_option_names(self.ctx)\n+            pass\n             # Pick the longest name (like ``--help`` over ``-h``) for\n",
+   "id": "s12",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-block",
+   "file": "src/click/exceptions.py",
+   "line": 111,
+   "change": "--- src/click/exceptions.py\n+++ src/click/exceptions.py\n@@ -110,3 +110,3 @@\n             hint = f\"{hint}\\n\"\n-        if self.ctx is not None:\n+        if False:\n             color = self.ctx.color\n",
+   "id": "s13",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "negate-condition",
+   "file": "src/click/exceptions.py",
+   "line": 111,
+   "change": "--- src/click/exceptions.py\n+++ src/click/exceptions.py\n@@ -110,3 +110,3 @@\n             hint = f\"{hint}\\n\"\n-        if self.ctx is not None:\n+        if not (self.ctx is not None):\n             color = self.ctx.color\n",
+   "id": "s14",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-comparison",
+   "file": "src/click/exceptions.py",
+   "line": 111,
+   "change": "--- src/click/exceptions.py\n+++ src/click/exceptions.py\n@@ -110,3 +110,3 @@\n             hint = f\"{hint}\\n\"\n-        if self.ctx is not None:\n+        if self.ctx is None:\n             color = self.ctx.color\n",
+   "id": "s15",
+   "reward": 0.0,
+   "caught": true
+  }
+ ],
+ "coverage": {
+  "not_run_by_any_test": [],
+  "traced_lines": {
+   "src/click/exceptions.py": 114
+  }
+ }
+}

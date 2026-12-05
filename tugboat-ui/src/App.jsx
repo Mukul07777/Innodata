@@ -2,7 +2,7 @@ import { Component, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { RunProvider, useRun } from "./run.jsx";
 import PixelScene from "./PixelScene.jsx";
-import { PixelTug } from "./ui.jsx";
+import { PixelTug, sourceText } from "./ui.jsx";
 import Home from "./pages/Home.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Tasks from "./pages/Tasks.jsx";
@@ -35,7 +35,7 @@ class PageGuard extends Component {
         <h1>This page could not be drawn</h1>
         <p className="sub">
           The loaded data does not fit this page ({String(this.state.error.message || this.state.error)}). Reload the
-          page to go back to the sample data.
+          page to go back to Tugboat's own run data.
         </p>
       </section>
     );
@@ -158,11 +158,10 @@ export default function App() {
 }
 
 function FootData() {
-  const { mode } = useRun();
+  const { mode, data } = useRun();
   return (
     <p>
-      {mode === "live" ? "Showing live data from Tugboat's run log." : "Showing sample data."} The plan, research and
-      progress notes are in the tugboat-docs folder.
+      {sourceText(mode, data)} The plan, research and progress notes are in the tugboat-docs folder.
     </p>
   );
 }

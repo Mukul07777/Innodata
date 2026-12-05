@@ -138,3 +138,29 @@ def test_the_run_stops_at_the_target(world):
         p.one = lambda seed: calls.append(seed["number"]) or {"status": "docked", "task": str(seed["number"])}
         results = p.run([{"number": i} for i in range(6)], target=2, parallel=1)
     assert len(results) == 2 and calls == [0, 1]
+
+
+def test_a_plain_solver_mistake_keeps_the_task(world, monkeypatch):
+    """Plan rule 5: when the judge blames the independent solver, the task docks with the triage on record."""
+
+    def fake_check(task, jobs, ev, runs, write=False, say=print, shards=4, ledger=None, wrong=None, solver=None,
+                   tasks_dir=None, **kw):
+        ev.mkdir(parents=True, exist_ok=True)
+        (ev / "trace.json").write_text(json.dumps({"trace": {"passed": True, "untested_requirements": [],
+                                                             "tests_without_requirement": [],
+                                                             "unknown_requirements": []},
+                                                   "leak": {"passed": True}}))
+        (ev / "solve.json").write_text(json.dumps({"status": "done", "reward": 0.5,
+                                                   "failed_tests": ["tests/test_tugboat_x.py::test_note_is_shown"]}))
+        (ev / "gates.json").write_text(json.dumps({"jobs": []}))
+        return [G(f"G{i} x", True, {}) for i in range(6)] + [G("G6 fairness", False, {}), G("G7 newness", True, {})]
+
+    monkeypatch.setattr(pipeline.checks, "check", fake_check)
+    solver_erred = {"side": "solver", "explanation": "it forgot R1", "advice_for_tests": ""}
+    with Ledger(world["tmp"] / "r", "r", prices=PRICES) as led:
+        led.fake = Fake(SPEC, {"clear": True, "issues": []}, TESTS, WRONG, solver_erred)
+        out = make(world, led).one(SEED)
+        assert led.step_result("exception-notes", "repair 1")["action"] == "accept"
+    assert out["status"] == "docked", out
+    triage_note = json.loads((world["tmp"] / "evidence" / "exception-notes" / "triage.json").read_text())
+    assert "forgot R1" in triage_note["G6"]

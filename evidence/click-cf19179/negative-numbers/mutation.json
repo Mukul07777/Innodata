@@ -1,0 +1,249 @@
+{
+ "control_reward": 1.0,
+ "errors": [],
+ "mutants": [
+  {
+   "operator": "drop-statement",
+   "file": "src/click/core.py",
+   "line": 337,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -336,3 +336,3 @@\n     ignore_unknown_options: bool\n-    allow_negative_numbers: bool\n+    pass\n     help_option_names: list[str]\n",
+   "id": "m01",
+   "reward": 1.0,
+   "caught": false
+  },
+  {
+   "operator": "drop-block",
+   "file": "src/click/core.py",
+   "line": 463,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -462,3 +462,3 @@\n \n-        if allow_negative_numbers is None:\n+        if False:\n             allow_negative_numbers = command.allow_negative_numbers\n",
+   "id": "m02",
+   "reward": 0.8571,
+   "caught": true
+  },
+  {
+   "operator": "negate-condition",
+   "file": "src/click/core.py",
+   "line": 463,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -462,3 +462,3 @@\n \n-        if allow_negative_numbers is None:\n+        if not (allow_negative_numbers is None):\n             allow_negative_numbers = command.allow_negative_numbers\n",
+   "id": "m03",
+   "reward": 0.1429,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/core.py",
+   "line": 464,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -463,3 +463,3 @@\n         if allow_negative_numbers is None:\n-            allow_negative_numbers = command.allow_negative_numbers\n+            pass\n \n",
+   "id": "m04",
+   "reward": 0.8571,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/core.py",
+   "line": 471,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -470,3 +470,3 @@\n         #: .. versionadded:: 8.6\n-        self.allow_negative_numbers = allow_negative_numbers\n+        pass\n \n",
+   "id": "m05",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/core.py",
+   "line": 1041,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -1040,3 +1040,3 @@\n     #: .. versionadded:: 8.6\n-    allow_negative_numbers = False\n+    pass\n \n",
+   "id": "m06",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "flip-boolean",
+   "file": "src/click/core.py",
+   "line": 1041,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -1040,3 +1040,3 @@\n     #: .. versionadded:: 8.6\n-    allow_negative_numbers = False\n+    allow_negative_numbers = True\n \n",
+   "id": "m07",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/parser.py",
+   "line": 28,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -27,3 +27,3 @@\n import collections.abc as cabc\n-import re\n+pass\n import typing as t\n",
+   "id": "m08",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/parser.py",
+   "line": 123,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -122,3 +122,3 @@\n #: negative numbers.\n-_negative_number_re = re.compile(r\"-\\d+(?:\\.\\d+)?\")\n+pass\n \n",
+   "id": "m09",
+   "reward": 0.0714,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/parser.py",
+   "line": 263,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -262,3 +262,3 @@\n         #: values instead of options, unless an option has that exact name.\n-        self.allow_negative_numbers: bool = False\n+        pass\n \n",
+   "id": "m10",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "flip-boolean",
+   "file": "src/click/parser.py",
+   "line": 263,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -262,3 +262,3 @@\n         #: values instead of options, unless an option has that exact name.\n-        self.allow_negative_numbers: bool = False\n+        self.allow_negative_numbers: bool = True\n \n",
+   "id": "m11",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/parser.py",
+   "line": 268,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -267,3 +267,3 @@\n             self.ignore_unknown_options = ctx.ignore_unknown_options\n-            self.allow_negative_numbers = ctx.allow_negative_numbers\n+            pass\n \n",
+   "id": "m12",
+   "reward": 0.2143,
+   "caught": true
+  },
+  {
+   "operator": "shift-number",
+   "file": "src/click/parser.py",
+   "line": 346,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -345,3 +345,3 @@\n             elif (\n-                arg[:1] in self._opt_prefixes\n+                arg[:2] in self._opt_prefixes\n                 and arglen > 1\n",
+   "id": "m13",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "shift-number",
+   "file": "src/click/parser.py",
+   "line": 347,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -346,3 +346,3 @@\n                 arg[:1] in self._opt_prefixes\n-                and arglen > 1\n+                and arglen > 2\n                 and not self._is_negative_number(arg)\n",
+   "id": "m14",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-boolean-operator",
+   "file": "src/click/parser.py",
+   "line": 347,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -346,3 +346,3 @@\n                 arg[:1] in self._opt_prefixes\n-                and arglen > 1\n+                or arglen > 1\n                 and not self._is_negative_number(arg)\n",
+   "id": "m15",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-comparison",
+   "file": "src/click/parser.py",
+   "line": 347,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -346,3 +346,3 @@\n                 arg[:1] in self._opt_prefixes\n-                and arglen > 1\n+                and arglen <= 1\n                 and not self._is_negative_number(arg)\n",
+   "id": "m16",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-boolean-operator",
+   "file": "src/click/parser.py",
+   "line": 348,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -347,3 +347,3 @@\n                 and arglen > 1\n-                and not self._is_negative_number(arg)\n+                or not self._is_negative_number(arg)\n             ):\n",
+   "id": "m17",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-block",
+   "file": "src/click/parser.py",
+   "line": 378,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -377,3 +377,3 @@\n     def _is_negative_number(self, arg: str) -> bool:\n-        if not self.allow_negative_numbers or not _negative_number_re.fullmatch(arg):\n+        if False:\n             return False\n",
+   "id": "m18",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "negate-condition",
+   "file": "src/click/parser.py",
+   "line": 378,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -377,3 +377,3 @@\n     def _is_negative_number(self, arg: str) -> bool:\n-        if not self.allow_negative_numbers or not _negative_number_re.fullmatch(arg):\n+        if not (not self.allow_negative_numbers or not _negative_number_re.fullmatch(arg)):\n             return False\n",
+   "id": "m19",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-boolean-operator",
+   "file": "src/click/parser.py",
+   "line": 378,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -377,3 +377,3 @@\n     def _is_negative_number(self, arg: str) -> bool:\n-        if not self.allow_negative_numbers or not _negative_number_re.fullmatch(arg):\n+        if not self.allow_negative_numbers and not _negative_number_re.fullmatch(arg):\n             return False\n",
+   "id": "m20",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-return",
+   "file": "src/click/parser.py",
+   "line": 379,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -378,3 +378,3 @@\n         if not self.allow_negative_numbers or not _negative_number_re.fullmatch(arg):\n-            return False\n+            pass\n         opt = _normalize_opt(arg, self.ctx)\n",
+   "id": "m21",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "flip-boolean",
+   "file": "src/click/parser.py",
+   "line": 379,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -378,3 +378,3 @@\n         if not self.allow_negative_numbers or not _negative_number_re.fullmatch(arg):\n-            return False\n+            return True\n         opt = _normalize_opt(arg, self.ctx)\n",
+   "id": "m22",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/parser.py",
+   "line": 380,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -379,3 +379,3 @@\n             return False\n-        opt = _normalize_opt(arg, self.ctx)\n+        pass\n         return opt not in self._short_opt and opt not in self._long_opt\n",
+   "id": "m23",
+   "reward": 0.2143,
+   "caught": true
+  },
+  {
+   "operator": "drop-return",
+   "file": "src/click/parser.py",
+   "line": 381,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -380,3 +380,3 @@\n         opt = _normalize_opt(arg, self.ctx)\n-        return opt not in self._short_opt and opt not in self._long_opt\n+        pass\n \n",
+   "id": "m24",
+   "reward": 0.2143,
+   "caught": true
+  },
+  {
+   "operator": "swap-boolean-operator",
+   "file": "src/click/parser.py",
+   "line": 381,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -380,3 +380,3 @@\n         opt = _normalize_opt(arg, self.ctx)\n-        return opt not in self._short_opt and opt not in self._long_opt\n+        return opt not in self._short_opt or opt not in self._long_opt\n \n",
+   "id": "m25",
+   "reward": 0.9286,
+   "caught": true
+  },
+  {
+   "operator": "swap-comparison",
+   "file": "src/click/parser.py",
+   "line": 381,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -380,3 +380,3 @@\n         opt = _normalize_opt(arg, self.ctx)\n-        return opt not in self._short_opt and opt not in self._long_opt\n+        return opt in self._short_opt and opt not in self._long_opt\n \n",
+   "id": "m26",
+   "reward": 0.2143,
+   "caught": true
+  },
+  {
+   "operator": "swap-comparison",
+   "file": "src/click/parser.py",
+   "line": 381,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -380,3 +380,3 @@\n         opt = _normalize_opt(arg, self.ctx)\n-        return opt not in self._short_opt and opt not in self._long_opt\n+        return opt not in self._short_opt and opt in self._long_opt\n \n",
+   "id": "m27",
+   "reward": 0.2143,
+   "caught": true
+  }
+ ]
+}

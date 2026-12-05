@@ -8,7 +8,8 @@ sabotage must score 0.0, because breaking old behaviour must fail a pass_to_pass
 that the tests actually run is sabotaged (the coverage map), traced with lines_plugin.py.
 
 Each mutant is scored exactly like an agent: its diff goes to /tmp/tugboat/agent.patch and the
-task's own tests/test.sh runs on a clean checkout.
+task's own tests/test.sh runs on a clean checkout. A run that hangs (a mutant can make a loop
+endless) is stopped after --timeout seconds and scores 0.0, as a verifier timeout would.
 
     python /tugboat/mutate.py --shard 0/4     (tests at /tests, solution at /solution, results to /out)
 """
@@ -22,15 +23,16 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 from pathlib import Path
 
-REPO = Path("/app/click")
+REPO = Path()  # set by --repo: tugboat.toml [repo] workdir
 WORK = Path("/tmp/tugboat-work/repo")
 AGENT_PATCH = Path("/tmp/tugboat/agent.patch")
 VERIFIER_LOGS = Path("/logs/verifier")
-MAX_G4, MAX_G5 = 25, 15
+MAX_G4 = MAX_G5 = 0  # set by --mutants and --sabotages: tugboat.toml [gates]
 
 # ------------------------------------------------------------------ reading the reference patch
 
@@ -67,11 +69,19 @@ CMP = [("==", "!="), ("!=", "=="), ("<=", ">"), (">=", "<"), (" < ", " >= "), ("
 SIMPLE = re.compile(r"^(\s*)(?!(?:if|elif|else|for|while|def|class|try|except|finally|with|async|@)\b)\S.*[^:,(\[{\\]\s*$")
 
 
+STRING = re.compile(r"\"(?:[^\"\\]|\\.)*\"|'(?:[^'\\]|\\.)*'")
+
+
 def occurrences(text: str, old: str):
     start = 0
     while (i := text.find(old, start)) != -1:
         yield i
         start = i + len(old)
+
+
+def in_string(line: str, i: int) -> bool:
+    """Whether position i of a line is inside a string literal: an operator there is text, not code."""
+    return any(m.start() < i < m.end() for m in STRING.finditer(line))
 
 
 def line_mutants(line: str) -> list[tuple[str, str]]:
@@ -88,17 +98,20 @@ def line_mutants(line: str) -> list[tuple[str, str]]:
             out.append(("drop-block", f"{ind}{kw} False:"))
     for a, b in (("True", "False"), ("False", "True")):
         for i in (mm.start() for mm in re.finditer(rf"\b{a}\b", line)):
-            out.append(("flip-boolean", line[:i] + b + line[i + len(a):]))
+            if not in_string(line, i):
+                out.append(("flip-boolean", line[:i] + b + line[i + len(a):]))
     if re.match(r"^\s*return\b", line):
         out.append(("drop-return", re.sub(r"^(\s*)return\b.*$", r"\1pass", line)))
     elif SIMPLE.match(line) and not m:
         out.append(("drop-statement", SIMPLE.sub(r"\1pass", line)))
     for a, b in CMP:
         for i in occurrences(line, a):
-            out.append(("swap-comparison", line[:i] + b + line[i + len(a):]))
+            if not in_string(line, i):
+                out.append(("swap-comparison", line[:i] + b + line[i + len(a):]))
     for a, b in ((" and ", " or "), (" or ", " and ")):
         for i in occurrences(line, a):
-            out.append(("swap-boolean-operator", line[:i] + b + line[i + len(a):]))
+            if not in_string(line, i):
+                out.append(("swap-boolean-operator", line[:i] + b + line[i + len(a):]))
     for mm in re.finditer(r"os\.environ\.get\((\"[^\"]+\"|'[^']+')\)", line):
         key = mm.group(1)
         out.append(("empty-counts-as-set", line[:mm.start()] + f"({key} in os.environ)" + line[mm.end():]))
@@ -149,10 +162,28 @@ def old_lines_near(source: str, added: set[int]) -> set[int]:
     return near
 
 
+def no_op(node: ast.AST) -> bool:
+    """A statement that does nothing: pass, or a bare string such as a docstring."""
+    return isinstance(node, ast.Pass) or (isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)
+                                          and isinstance(node.value.value, str))
+
+
+def program(source: str) -> str:
+    """What a source text does, without its no-op statements: a change inside a docstring, or a
+    docstring turned into "pass", alters no behaviour, so it makes an equivalent mutant."""
+    tree = ast.parse(source)
+    for node in ast.walk(tree):
+        for name in ("body", "orelse", "finalbody"):
+            body = getattr(node, name, None)
+            if isinstance(body, list) and body and all(isinstance(s, ast.stmt) for s in body):
+                setattr(node, name, [s for s in body if not no_op(s)] or [ast.Pass()])
+    return ast.dump(tree)
+
+
 def mutants_for(path: str, source: str, target: set[int], gate: str, limit: int | None = 0) -> list[dict]:
     """Every valid, non-equivalent mutant of `source` that changes a line in `target`."""
     lines = source.splitlines()
-    original = ast.dump(ast.parse(source))
+    original = program(source)
     seen, found = set(), []
     candidates = []
     for n in sorted(target):
@@ -166,8 +197,8 @@ def mutants_for(path: str, source: str, target: set[int], gate: str, limit: int 
             continue
         seen.add(text)
         try:
-            if ast.dump(ast.parse(text)) == original:
-                continue  # equivalent: same program
+            if program(text) == original:
+                continue  # equivalent: same program, docstrings aside
         except SyntaxError:
             continue
         diff = "".join(difflib.unified_diff(source.splitlines(True), text.splitlines(True), path, path, n=1))
@@ -200,18 +231,31 @@ def pick(found: list[dict], limit: int) -> list[dict]:
 # ------------------------------------------------------------------ running inside the container
 
 
-def git(*args: str, cwd: Path = REPO, **kw) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", *args], cwd=cwd, check=True, **kw)
+def git(*args: str, cwd: Path | None = None, **kw) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", *args], cwd=cwd or REPO, check=True, **kw)
+
+
+TIMEOUT = 0.0  # seconds per scoring run, set by --timeout: tugboat.toml [gates] hang_seconds
+HUNG: list[str] = []  # patches that hit the timeout, so their results can say so
 
 
 def score(patch_text: str) -> float:
-    """Score a diff exactly as the verifier scores an agent."""
+    """Score a diff exactly as the verifier scores an agent. A run that hangs (a mutant can turn a
+    loop endless) is stopped after TIMEOUT and scores 0.0, as a verifier timeout would."""
     git("checkout", "-q", "--", ".")
     git("clean", "-fdq")
     AGENT_PATCH.parent.mkdir(parents=True, exist_ok=True)
     AGENT_PATCH.write_text(patch_text)
     shutil.rmtree(VERIFIER_LOGS, ignore_errors=True)
-    subprocess.run(["bash", "/tests/test.sh"], capture_output=True)
+    proc = subprocess.Popen(["bash", "/tests/test.sh"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                            start_new_session=True)
+    try:
+        proc.wait(timeout=TIMEOUT)
+    except subprocess.TimeoutExpired:
+        os.killpg(proc.pid, signal.SIGKILL)  # bash, pytest and anything they started
+        proc.wait()
+        HUNG.append(patch_text)
+        return 0.0
     try:
         return float((VERIFIER_LOGS / "reward.txt").read_text())
     except (OSError, ValueError):
@@ -288,15 +332,50 @@ def build(reference: str, wrong: list[dict] | None = None) -> tuple[list[dict], 
     return g4, g5, {"not_run_by_any_test": unrun, "traced_lines": {k: len(v) for k, v in ran.items()}}
 
 
+def try_change(reference: str, change: str) -> dict:
+    """The reference plus one recorded change (a mutant's or a sabotage's diff, as the evidence keeps
+    it), scored exactly like an agent's diff, with the tests it fails."""
+    shutil.rmtree(WORK.parent, ignore_errors=True)
+    shutil.copytree(REPO, WORK, symlinks=True)
+    (WORK.parent / "reference.patch").write_text(reference)
+    (WORK.parent / "change.patch").write_text(change)
+    git("apply", "--binary", str(WORK.parent / "reference.patch"), cwd=WORK)
+    git("apply", "-p0", str(WORK.parent / "change.patch"), cwd=WORK)
+    hung = len(HUNG)
+    reward = score(git("diff", "--binary", cwd=WORK, capture_output=True, text=True).stdout)
+    if len(HUNG) > hung:
+        return {"reward": reward, "timed_out": TIMEOUT, "totals": {}, "failing_fail_to_pass": [],
+                "failing_pass_to_pass": []}
+    try:
+        results = json.loads((VERIFIER_LOGS / "results.json").read_text())
+    except (OSError, ValueError):
+        results = {}
+    lists = {k: json.loads(Path(f"/tests/{k}.json").read_text()) for k in ("fail_to_pass", "pass_to_pass")}
+    return {"reward": reward, "totals": {k: len(v) for k, v in lists.items()},
+            **{f"failing_{k}": [t for t in v if results.get(t) != "passed"] for k, v in lists.items()}}
+
+
 def main() -> None:
+    global TIMEOUT, REPO, MAX_G4, MAX_G5
     ap = argparse.ArgumentParser()
     ap.add_argument("--shard", default="0/1")
     ap.add_argument("--solution", default="/solution/solution.patch")
     ap.add_argument("--out", default="/out")
     ap.add_argument("--wrong", default="", help="JSON list of model-written wrong versions")
+    ap.add_argument("--try", dest="change", default="", help="Score only the reference plus this one change")
+    # tugboat.gates.checks.mutate_args() passes these from tugboat.toml.
+    ap.add_argument("--timeout", type=float, required=True, help="Seconds before a scoring run counts as hung")
+    ap.add_argument("--repo", required=True, help="Where the repository sits in the image")
+    ap.add_argument("--mutants", type=int, required=True, help="G4 mutants per changed file, at most")
+    ap.add_argument("--sabotages", type=int, required=True, help="G5 sabotages per changed file, at most")
     a = ap.parse_args()
+    TIMEOUT, REPO, MAX_G4, MAX_G5 = a.timeout, Path(a.repo), a.mutants, a.sabotages
     k, n = (int(x) for x in a.shard.split("/"))
     reference = Path(a.solution).read_text()
+    if a.change:
+        Path(a.out).mkdir(parents=True, exist_ok=True)
+        (Path(a.out) / "try.json").write_text(json.dumps(try_change(reference, Path(a.change).read_text()), indent=1))
+        return
     wrong = json.loads(Path(a.wrong).read_text()) if a.wrong and Path(a.wrong).exists() else None
     g4, g5, coverage = build(reference, wrong)
     jobs = [("G4", m) for m in g4] + [("G5", m) for m in g5]
@@ -304,8 +383,11 @@ def main() -> None:
     result = {"shard": a.shard, "control": score(reference) if k == 0 else None, "G4": [], "G5": [],
               "coverage": coverage if k == 0 else None}
     for gate, m in mine:
+        hung = len(HUNG)
         reward = score(m.pop("patch"))
         m["reward"] = reward
+        if len(HUNG) > hung:
+            m["timed_out"] = True  # the tests never finished: as a verifier timeout, it scores 0.0
         m["caught"] = reward < 1.0 if gate == "G4" else reward == 0.0
         result[gate].append(m)
     Path(a.out).mkdir(parents=True, exist_ok=True)

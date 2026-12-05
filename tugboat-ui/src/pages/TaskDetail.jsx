@@ -4,31 +4,6 @@ import { useRun } from "../run.jsx";
 import { cellText, difficulty, states, STATUS, taskPath } from "../lib.js";
 import { ArrowLeft, Bar, DataNote, Icon, IssueLink, NextLink, Pill, useTitle } from "../ui.jsx";
 
-/* The reference diff for the first hero task, shown as an example of the proof. */
-const DIFF = [
-  "--- a/src/click/_compat.py",
-  "+++ b/src/click/_compat.py",
-  " def should_strip_ansi(",
-  "     stream: t.IO[t.Any] | None = None, color: bool | None = None",
-  " ) -> bool:",
-  "     if color is None:",
-  "+        env = _color_from_env()",
-  "+        if env is not None:",
-  "+            return not env",
-  "         if stream is None:",
-  "             stream = sys.stdin",
-  "         return not isatty(stream) and not _is_jupyter_kernel_output(stream)",
-  "     return not color",
-  "+",
-  "+",
-  "+def _color_from_env() -> bool | None:",
-  '+    """NO_COLOR wins over FORCE_COLOR; empty values count as unset."""',
-  '+    if os.environ.get("NO_COLOR"):',
-  "+        return False",
-  '+    if os.environ.get("FORCE_COLOR"):',
-  "+        return True",
-  "+    return None"
-].join("\n");
 const lineClass = l => (l.startsWith("+++") || l.startsWith("---") ? "h" : l[0] === "+" ? "a" : l[0] === "-" ? "d" : "c");
 
 export default function TaskDetail() {
@@ -53,14 +28,14 @@ export default function TaskDetail() {
   const next = D.tasks[(D.tasks.indexOf(t) + 1) % D.tasks.length];
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(DIFF);
+      await navigator.clipboard.writeText(t.patch || "");
       setCopied("Copied");
     } catch {
       setCopied("Copy was blocked");
     }
   };
   const tree = [
-    `tasks/click-${D.run.commit}/${t.id}/`,
+    t.path || `${D.settings.tasks_path || "tasks"}/${t.id}/`,
     "├── instruction.md",
     "├── task.toml",
     "├── environment/Dockerfile",
@@ -169,16 +144,16 @@ export default function TaskDetail() {
               </tbody>
             </table>
           </div>
-          {t.id === "no-color-env" && (
+          {t.patch && (
             <>
               <div className="row" style={{ justifyContent: "space-between", marginTop: 18 }}>
-                <h3>Reference diff</h3>
+                <h3>Reference diff (solution/solution.patch)</h3>
                 <button className="btn alt" type="button" style={{ minHeight: 44 }} onClick={copy}>
                   {copied || "Copy the diff"}
                 </button>
               </div>
               <pre>
-                {DIFF.split("\n").map((l, i) => (
+                {t.patch.replace(/\n$/, "").split("\n").map((l, i) => (
                   <span key={i} className={lineClass(l)}>
                     {l || " "}
                   </span>
@@ -198,7 +173,7 @@ export default function TaskDetail() {
                     <Bar key={c} label={c} value={t.tr[i]} max={1} text={Number(t.tr[i]).toFixed(2)} />
                   ))}
                 </div>
-                <p className="note">Mean reward over 3 tries per agent. Difficulty: {difficulty(t)}.</p>
+                <p className="note">Mean reward over {D.settings.trial_attempts || "the"} tries per agent. Difficulty: {difficulty(t)}.</p>
               </>
             ) : (
               <p className="note">Agent tests run after a task is ready.</p>

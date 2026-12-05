@@ -22,6 +22,51 @@ def test_added_names_skip_comments_tests_and_short_words():
     assert g7.added_names(PATCH) == ["NO_COLOR", "environ"]
 
 
+DOC_PATCH = '''diff --git a/src/click/core.py b/src/click/core.py
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1,2 +1,8 @@
+ class Option:
++    """Options with a help_section
++    are listed under a heading.
++    """
++
+     def __init__(self, help_section=None):
++        grouped = help_section
++        self.help_section = grouped
+'''
+
+DOC_SOURCE = '''class Option:
+    """Options with a help_section
+    are listed under a heading.
+    """
+
+    def __init__(self, help_section=None):
+        grouped = help_section
+        self.help_section = grouped
+'''
+
+
+def test_docstring_prose_is_not_read_for_names():
+    skip = {"src/click/core.py": g7.docstring_lines(DOC_SOURCE)}
+    assert skip["src/click/core.py"] == {2, 3, 4}
+    assert "listed" in g7.added_names(DOC_PATCH)
+    assert g7.added_names(DOC_PATCH, skip) == ["grouped", "help_section", "self"]
+
+
+def test_plain_words_count_only_in_upstream_code():
+    assert g7.where("listed") == ["src"]
+    assert g7.where("help_section") == ["src", "docs", "CHANGES.md"]
+    assert g7.where("NO_COLOR") == ["src", "docs", "CHANGES.md"]
+
+
+def test_api_reads_classes_methods_parameters_and_attributes():
+    assert g7.api(DOC_SOURCE) == {"Option", "Option.__init__", "Option.__init__(help_section)", "Option.help_section"}
+    before = g7.api("class Option:\n    def __init__(self):\n        self.name = 1\n")
+    assert g7.api(DOC_SOURCE) - before == {"Option.__init__(help_section)", "Option.help_section"}
+    assert g7.api("def f(:\n") == set()
+
+
 def test_touched_functions_come_from_hunk_headers():
     assert g7.touched_functions(PATCH) == ["src/click/_compat.py::should_strip_ansi", "tests/test_x.py::<module>"]
 

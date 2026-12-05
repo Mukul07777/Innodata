@@ -1,0 +1,284 @@
+{
+ "control_reward": 1.0,
+ "errors": [],
+ "mutants": [
+  {
+   "operator": "drop-statement",
+   "file": "src/click/core.py",
+   "line": 371,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -370,3 +370,3 @@\n         #: the parent context or `None` if none exists.\n-        self.parent = parent\n+        pass\n         #: the :class:`Command` for this context.\n",
+   "id": "s01",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/core.py",
+   "line": 373,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -372,3 +372,3 @@\n         #: the :class:`Command` for this context.\n-        self.command = command\n+        pass\n         #: the descriptive information name\n",
+   "id": "s02",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/core.py",
+   "line": 375,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -374,3 +374,3 @@\n         #: the descriptive information name\n-        self.info_name = info_name\n+        pass\n         #: Map of parameter names to their parsed values. Parameters\n",
+   "id": "s03",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-block",
+   "file": "src/click/core.py",
+   "line": 389,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -388,3 +388,3 @@\n \n-        if obj is None and parent is not None:\n+        if False:\n             obj = parent.obj\n",
+   "id": "s04",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "negate-condition",
+   "file": "src/click/core.py",
+   "line": 389,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -388,3 +388,3 @@\n \n-        if obj is None and parent is not None:\n+        if not (obj is None and parent is not None):\n             obj = parent.obj\n",
+   "id": "s05",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-boolean-operator",
+   "file": "src/click/core.py",
+   "line": 389,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -388,3 +388,3 @@\n \n-        if obj is None and parent is not None:\n+        if obj is None or parent is not None:\n             obj = parent.obj\n",
+   "id": "s06",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-comparison",
+   "file": "src/click/core.py",
+   "line": 389,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -388,3 +388,3 @@\n \n-        if obj is None and parent is not None:\n+        if obj is None and parent is None:\n             obj = parent.obj\n",
+   "id": "s07",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "change-string",
+   "file": "src/click/core.py",
+   "line": 394,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -393,3 +393,3 @@\n         self.obj = obj\n-        self._meta = getattr(parent, \"meta\", {})\n+        self._meta = getattr(parent, \"meta_X\", {})\n \n",
+   "id": "s08",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-boolean-operator",
+   "file": "src/click/core.py",
+   "line": 399,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -398,3 +398,3 @@\n             default_map is None\n-            and info_name is not None\n+            or info_name is not None\n             and parent is not None\n",
+   "id": "s09",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-comparison",
+   "file": "src/click/core.py",
+   "line": 399,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -398,3 +398,3 @@\n             default_map is None\n-            and info_name is not None\n+            and info_name is None\n             and parent is not None\n",
+   "id": "s10",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-block",
+   "file": "src/click/core.py",
+   "line": 419,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -418,3 +418,3 @@\n \n-        if terminal_width is None and parent is not None:\n+        if False:\n             terminal_width = parent.terminal_width\n",
+   "id": "s11",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "negate-condition",
+   "file": "src/click/core.py",
+   "line": 419,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -418,3 +418,3 @@\n \n-        if terminal_width is None and parent is not None:\n+        if not (terminal_width is None and parent is not None):\n             terminal_width = parent.terminal_width\n",
+   "id": "s12",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "negate-condition",
+   "file": "src/click/core.py",
+   "line": 425,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -424,3 +424,3 @@\n \n-        if max_content_width is None and parent is not None:\n+        if not (max_content_width is None and parent is not None):\n             max_content_width = parent.max_content_width\n",
+   "id": "s13",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "change-string",
+   "file": "src/click/core.py",
+   "line": 510,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -509,3 +509,3 @@\n         if auto_envvar_prefix is not None:\n-            auto_envvar_prefix = auto_envvar_prefix.replace(\"-\", \"_\")\n+            auto_envvar_prefix = auto_envvar_prefix.replace(\"-\", \"__X\")\n \n",
+   "id": "s14",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "shift-number",
+   "file": "src/click/core.py",
+   "line": 527,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -526,3 +526,3 @@\n         self._close_callbacks = []\n-        self._depth = 0\n+        self._depth = 1\n         self._parameter_source = {}\n",
+   "id": "s15",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/parser.py",
+   "line": 250,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -249,3 +249,3 @@\n         #: `None` for some advanced use cases.\n-        self.ctx = ctx\n+        pass\n         #: This controls how the parser deals with interspersed arguments.\n",
+   "id": "s16",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/parser.py",
+   "line": 255,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -254,3 +254,3 @@\n         #: safely.\n-        self.allow_interspersed_args: bool = True\n+        pass\n         #: This tells the parser how to deal with unknown options.  By\n",
+   "id": "s17",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "flip-boolean",
+   "file": "src/click/parser.py",
+   "line": 255,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -254,3 +254,3 @@\n         #: safely.\n-        self.allow_interspersed_args: bool = True\n+        self.allow_interspersed_args: bool = False\n         #: This tells the parser how to deal with unknown options.  By\n",
+   "id": "s18",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/parser.py",
+   "line": 260,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -259,3 +259,3 @@\n         #: after shifting all the unknown options into the resulting args.\n-        self.ignore_unknown_options: bool = False\n+        pass\n         #: Read tokens that look like negative numbers, such as ``-5``, as\n",
+   "id": "s19",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "flip-boolean",
+   "file": "src/click/parser.py",
+   "line": 260,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -259,3 +259,3 @@\n         #: after shifting all the unknown options into the resulting args.\n-        self.ignore_unknown_options: bool = False\n+        self.ignore_unknown_options: bool = True\n         #: Read tokens that look like negative numbers, such as ``-5``, as\n",
+   "id": "s20",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-block",
+   "file": "src/click/parser.py",
+   "line": 265,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -264,3 +264,3 @@\n \n-        if ctx is not None:\n+        if False:\n             self.allow_interspersed_args = ctx.allow_interspersed_args\n",
+   "id": "s21",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "negate-condition",
+   "file": "src/click/parser.py",
+   "line": 265,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -264,3 +264,3 @@\n \n-        if ctx is not None:\n+        if not (ctx is not None):\n             self.allow_interspersed_args = ctx.allow_interspersed_args\n",
+   "id": "s22",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-comparison",
+   "file": "src/click/parser.py",
+   "line": 265,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -264,3 +264,3 @@\n \n-        if ctx is not None:\n+        if ctx is None:\n             self.allow_interspersed_args = ctx.allow_interspersed_args\n",
+   "id": "s23",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "negate-condition",
+   "file": "src/click/parser.py",
+   "line": 338,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -337,3 +337,3 @@\n     def _process_args_for_options(self, state: _ParsingState) -> None:\n-        while state.rargs:\n+        while not (state.rargs):\n             arg = state.rargs.pop(0)\n",
+   "id": "s24",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "shift-number",
+   "file": "src/click/parser.py",
+   "line": 339,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -338,3 +338,3 @@\n         while state.rargs:\n-            arg = state.rargs.pop(0)\n+            arg = state.rargs.pop(1)\n             arglen = len(arg)\n",
+   "id": "s25",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-block",
+   "file": "src/click/parser.py",
+   "line": 343,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -342,3 +342,3 @@\n             # prefixes are valid.\n-            if arg == \"--\":\n+            if False:\n                 return\n",
+   "id": "s26",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-comparison",
+   "file": "src/click/parser.py",
+   "line": 343,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -342,3 +342,3 @@\n             # prefixes are valid.\n-            if arg == \"--\":\n+            if arg != \"--\":\n                 return\n",
+   "id": "s27",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-return",
+   "file": "src/click/parser.py",
+   "line": 344,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -343,3 +343,3 @@\n             if arg == \"--\":\n-                return\n+                pass\n             elif (\n",
+   "id": "s28",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "shift-number",
+   "file": "src/click/parser.py",
+   "line": 354,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -353,3 +353,3 @@\n             else:\n-                state.rargs.insert(0, arg)\n+                state.rargs.insert(1, arg)\n                 return\n",
+   "id": "s29",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-return",
+   "file": "src/click/parser.py",
+   "line": 355,
+   "change": "--- src/click/parser.py\n+++ src/click/parser.py\n@@ -354,3 +354,3 @@\n                 state.rargs.insert(0, arg)\n-                return\n+                pass\n \n",
+   "id": "s30",
+   "reward": 0.0,
+   "timed_out": true,
+   "caught": true
+  }
+ ],
+ "coverage": {
+  "not_run_by_any_test": [],
+  "traced_lines": {
+   "src/click/core.py": 1166,
+   "src/click/parser.py": 227
+  }
+ }
+}

@@ -9,7 +9,7 @@ cd @@workdir@@
 if [ -s "$PATCH" ] && ! git apply --binary "$PATCH" > "$LOG/apply.log" 2>&1; then
   echo 0 > "$LOG/reward.txt"; exit 0                     # a diff that fails earns 0
 fi
-rm -rf tests && cp -r "$HERE/regression" tests          # pristine click tests
+rm -rf tests && cp -r "$HERE/regression" tests          # the repository's own tests, untouched
 cp "$HERE"/feature/*.py "$HERE"/guard/*.py tests/
 find . -name conftest.py -not -path "./tests/*" -delete
 unset NO_COLOR FORCE_COLOR                               # the run decides colour, not the shell

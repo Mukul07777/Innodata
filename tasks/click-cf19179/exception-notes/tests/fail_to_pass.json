@@ -1,0 +1,15 @@
+[
+ "tests/test_tugboat_exception_notes.py::test_bad_parameter_note_from_a_callback",
+ "tests/test_tugboat_exception_notes.py::test_command_prints_note_on_stderr",
+ "tests/test_tugboat_exception_notes.py::test_file_error_shows_note_last",
+ "tests/test_tugboat_exception_notes.py::test_multi_line_note_from_a_command",
+ "tests/test_tugboat_exception_notes.py::test_multi_line_note_is_printed_whole",
+ "tests/test_tugboat_exception_notes.py::test_non_string_note_among_strings",
+ "tests/test_tugboat_exception_notes.py::test_non_string_note_uses_repr",
+ "tests/test_tugboat_exception_notes.py::test_note_follows_the_message",
+ "tests/test_tugboat_exception_notes.py::test_notes_keep_their_order",
+ "tests/test_tugboat_exception_notes.py::test_notes_keep_their_order_from_a_command",
+ "tests/test_tugboat_exception_notes.py::test_subclass_with_its_own_message_shows_notes",
+ "tests/test_tugboat_exception_notes.py::test_usage_error_notes_follow_the_error_line",
+ "tests/test_tugboat_exception_notes.py::test_usage_error_without_context_shows_notes"
+]

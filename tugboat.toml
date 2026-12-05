@@ -6,6 +6,32 @@ url = "https://github.com/pallets/click"
 tag = "8.5.1"
 base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
 license = "BSD-3-Clause"
+package = "src/click"            # the package's folder: the code map and the modules agents read
+source_dirs = ["src"]            # only changes here make a reference patch; G7 searches them upstream
+prose = ["docs", "CHANGES.md"]   # documentation G7 also searches for a distinctive new name
+workdir = "/app/click"           # where the repository sits in the task image
+import_name = "click"            # what a test imports to use the library
+test_runner = "click.testing.CliRunner"  # how a hidden test drives a command, named in the prompts
+default_modules = ["core.py"]    # what an agent reads for a part not listed in [parts]
+issues_api = "https://api.github.com/repos/{owner}/{name}/issues?state=open&per_page=100&page={page}"
+
+[parts]
+# The parts of the library a task can change: the modules (in [repo] package) an agent reads for each,
+# the repository's issue labels that point at it, and its name in the web app when not the key's.
+parser = { modules = ["parser.py", "core.py"], labels = ["parsing"] }
+types = { modules = ["types.py", "core.py"], title = "Parameters and types" }
+help = { modules = ["formatting.py", "core.py"], labels = ["help output"] }
+errors = { modules = ["exceptions.py", "core.py"] }
+terminal-output = { modules = ["utils.py", "_compat.py", "termui.py", "globals.py"] }
+prompts = { modules = ["termui.py", "_termui_impl.py", "types.py"], labels = ["prompt"] }
+shell-completion = { modules = ["shell_completion.py", "core.py"], labels = ["shell completion"] }
+testing = { modules = ["testing.py", "utils.py"], labels = ["test runner", "tests"] }
+context = { modules = ["core.py", "globals.py", "decorators.py"] }
+
+[seeds]
+# Issues whose only labels are these are dropped by the first sort, with the reason given.
+drop_labels = { docs = "documentation only", typing = "type hints only" }
+max_pages = 30        # pages of 100 open issues fetched at most
 
 [paths]
 tasks = "tasks/click-cf19179"
@@ -17,6 +43,7 @@ runs = "runs"            # run logs: runs/<run>/ledger.sqlite and events.jsonl
 # The task image every task and the cartographer build from tugboat/dock/templates/Dockerfile.
 base = "python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64"
 pytest = "9.0.2"          # the version in click's uv.lock at the base commit
+packages = ["less"]       # Debian packages the tests need besides git: click's pager tests run less
 
 [dock]
 # A unique string in every task file, so training data that contains a task can be found.
@@ -29,23 +56,167 @@ runner_image = "tugboat-runner"
 [gates]
 reference_runs = 3        # G2 runs the reference this many times, side by side
 lint_ignore = ["root-agent"]  # the verifier runs separately and only sees the agent's diff
+shards = 4                # containers that run G4 and G5 side by side
+mutants_per_file = 25     # G4: small changes to the reference's added lines, at most, per changed file
+sabotages_per_file = 15   # G5: breaks of old code next to the reference's changes, at most, per changed file
+hang_seconds = 120        # G4 and G5: a scoring run this long counts as hung and scores 0.0
+mutation_catch_share = 0.8  # G4: share of mutants that must lose reward
+leak_min_chars = 12       # G6: an added patch line this long found in instruction.md is a leak
+novelty_distance = 0.35   # G7: least fingerprint distance to every other task
+rewording = [0.75, 0.5]   # G7: instruction similarity and touched-function overlap that mean "the same task"
+fingerprint_weights = { part = 0.25, kind = 0.25, functions = 0.3, outputs = 0.2 }
 
 [targets]
 ready_tasks = [20, 30]
 hero_tasks = ["no-color-env", "exception-notes", "negative-numbers", "option-separator", "help-sections"]
+
+[triage]
+batch = 8             # issues per request at most; fewer when a request must fit [groq] tokens_per_minute
+body_chars = 2500     # each issue's text is cut to this many characters
+answer_tokens = 3000  # cap on one triage answer
+mine_ideas = 12       # ideas the capability miner adds to the issues
+ideas_per_request = 4 # the miner asks for this many at a time, so each answer stays short
+max_share = 0.2       # no part of the library takes more than this share of the seeds picked for a run
+
+[tests]
+# Modules a hidden test may import, besides the library itself ([repo] import_name): the task image
+# has pytest and the standard library only.
+allowed_imports = ["pytest", "io", "os", "sys", "re", "json", "pathlib", "textwrap", "typing", "enum",
+                   "dataclasses", "datetime", "decimal", "functools", "itertools", "collections", "contextlib",
+                   "warnings", "__future__"]
+
+[prompts]
+# How much of each thing a prompt carries, so a request stays inside the provider's limits.
+request_chars = 6000  # a feature request's text, for the Spec Writer (and kept with a triaged seed)
+broken_tests = 30     # old tests a failed Builder attempt broke, listed back to it
+survivors = 12        # mutants and sabotages the tests missed, shown to the gap finder
+failed_tests = 10     # tests an independent solve failed, shown to the solve triage
+
+[pipeline]
+parallel = 2          # seeds worked on side by side
+oversample = 1.6      # seeds started per wanted task, since some are rejected on the way
+spec_revisions = 2    # times the ambiguity critic can send a spec back
+build_repairs = 2     # Builder retries after a patch that breaks old tests
+check_repairs = 2     # repairs after a failed check before the seed is rejected
+
+[trials]
+# Sea trials (tugboat trials): real agents attempt every task. Each configuration is a Harbor agent and
+# a model of one provider; the ones whose provider is in use run by default. An agent that is the
+# provider's harbor_agent gets the provider's agent_kwargs.
+attempts = 3
+easy_from = 0.67      # mean reward at or above this: easy
+medium_from = 0.34    # at or above this: medium; below: hard
+
+[trials.configs."claude-code/opus"]
+provider = "anthropic"
+agent = "claude-code"
+model = "claude-opus-5-5"
+label = "claude-code + Opus 5.5"
+
+[trials.configs."claude-code/sonnet"]
+provider = "anthropic"
+agent = "claude-code"
+model = "claude-sonnet-5-5"
+label = "claude-code + Sonnet 5.5"
+
+[trials.configs."terminus-2/sonnet"]
+provider = "anthropic"
+agent = "terminus-2"
+model = "claude-sonnet-5-5"
+label = "terminus-2 + Sonnet 5.5"
+
+[trials.configs."terminus-2/gpt-oss-120b"]
+provider = "groq"
+agent = "terminus-2"
+model = "openai/gpt-oss-120b"
+label = "terminus-2 + gpt-oss-120b (Groq)"
+
+[trials.configs."terminus-2/gpt-oss-20b"]
+provider = "groq"
+agent = "terminus-2"
+model = "openai/gpt-oss-20b"
+label = "terminus-2 + gpt-oss-20b (Groq)"
+
+[ui]
+port = 8765           # tugboat serve and tugboat ui listen on 127.0.0.1 at this port
+dev_port = 5173       # Vite's dev server (tugboat ui --dev)
 
 [budget]
 usd_total = 250
 usd_per_ready_task = 10
 
 [models]
+# "auto": Claude when ANTHROPIC_API_KEY is in .env, else Groq when GROQ_API_KEY is. Or "anthropic", "groq".
+provider = "auto"
 generator = "claude-opus-5-5"     # writes specs, solutions and tests
 solver = "claude-sonnet-5-5"      # solves blind from instruction.md alone, for G6
+triage = "claude-sonnet-5-5"      # sorts open issues into seeds (a role left out falls back to generator)
+max_output_tokens = 32000         # cap on one answer
+effort = "high"                   # reasoning effort of a call that does not set its own
+concurrency = 4                   # model calls in flight at once
+# The Harbor agent that writes the reference patch (Builder) and solves blind (G6) on Claude, and the
+# LiteLLM provider prefix of its model names.
+harbor_agent = "claude-code"
+litellm_prefix = "anthropic"
+
+[models.agent_kwargs]
+# Passed to the Harbor agent as --ak key=value.
+disable_web_search = true
+
+[groq]
+# Open models on Groq's API (tugboat/groq.py). The Builder and G6's solver run Harbor's terminus-2 agent
+# here, since claude-code runs Claude models only. Model IDs from console.groq.com/docs/models.
+base_url = "https://api.groq.com/openai/v1"
+generator = "openai/gpt-oss-120b"   # strict JSON-schema answers, reasoning effort
+# The solver is a smaller model than the generator, as Sonnet is to Opus on Claude. Qwen3.8 27B, the one
+# other model family on the free plan, allows only 1,000 output tokens a minute there (measured 5 Dec
+# 2026): fewer than one agent turn or summary takes, so it cannot run an agent on that plan.
+solver = "openai/gpt-oss-20b"
+triage = "openai/gpt-oss-20b"       # Groq counts limits per model, so triage and G6 spare the generator's allowance
+harbor_agent = "terminus-2"
+litellm_prefix = "groq"
+# Models with strict structured outputs (constrained decoding), from Groq's Structured Outputs page;
+# other models get JSON object mode with the schema in the prompt.
+strict_models = ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b"]
+# Groq counts the tokens of a minute's requests, prompts and answers together, and refuses a request
+# that alone is over a per-minute limit (on the free plan, 8,000 tokens for each model). So each
+# prompt is cut to prompt_tokens (Tugboat's estimate, with room for Groq counting more): the
+# repository context keeps only the functions most related to the request. An answer counts only the
+# tokens it uses, so max_output_tokens is a cap, not a reservation. `tugboat groq` shows your plan's
+# numbers; on the Developer plan raise all three.
+tokens_per_minute = 8000
+prompt_tokens = 5500
+framing_tokens = 300                # what a request's roles and separators add to its text, by the same estimate
+max_output_tokens = 8192
+max_wait_seconds = 180              # wait out short rate limits; a longer one (the daily cap) pauses the run
+schema_retries = 3                  # ask again when Groq refuses an answer that does not match the JSON schema
+timeout_seconds = 300
+
+[groq.reasoning_effort]
+# reasoning_effort values each model family accepts, by model-name prefix, from Groq's API reference.
+"openai/gpt-oss" = ["low", "medium", "high"]
+"qwen/qwen3.8" = ["low", "medium", "high"]
+
+[groq.agent_kwargs]
+# Passed to terminus-2 as --ak key=value. Groq refuses a request that alone is over tokens_per_minute,
+# and terminus-2's summary step sends the whole history plus its own prompt and writes a long answer.
+# So the history is summarized once it passes model_info.max_input_tokens -
+# proactive_summarization_threshold (2500 tokens), which keeps every request, summaries and one long
+# command output included, under 8000. LiteLLM waits out the per-minute limit (num_retries).
+max_turns = 80
+proactive_summarization_threshold = 2000
+reasoning_effort = "low"
+model_info = { max_input_tokens = 4500, max_output_tokens = 3000, input_cost_per_token = 0.0, output_cost_per_token = 0.0, litellm_provider = "groq", mode = "chat" }
+llm_kwargs = { max_tokens = 3000, num_retries = 12 }
 
 [prices]
 # US dollars per million tokens, used by the run log's cost meter. List prices from plan.txt
 # section 10; check them against Anthropic's pricing page before reporting costs.
 "claude-opus-5-5" = { input = 4.0, output = 20.0 }
 "claude-sonnet-5-5" = { input = 2.0, output = 10.0 }
+# Groq's free plan costs nothing; on the Developer plan, put its per-token prices here.
+"openai/gpt-oss-120b" = { input = 0.0, output = 0.0 }
+"openai/gpt-oss-20b" = { input = 0.0, output = 0.0 }
+"qwen/qwen3.8-27b" = { input = 0.0, output = 0.0 }
 cache_read = 0.1          # share of the input price for cache reads
 cache_write = 1.25        # share of the input price for cache writes

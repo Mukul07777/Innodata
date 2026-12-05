@@ -1,0 +1,228 @@
+{
+ "control_reward": 1.0,
+ "errors": [],
+ "mutants": [
+  {
+   "operator": "drop-block",
+   "file": "src/click/core.py",
+   "line": 3023,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3022,3 +3022,3 @@\n         # and ``self.prompt_required`` so this must run first.\n-        if prompt is True:\n+        if False:\n             if not self.name:\n",
+   "id": "s01",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "flip-boolean",
+   "file": "src/click/core.py",
+   "line": 3023,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3022,3 +3022,3 @@\n         # and ``self.prompt_required`` so this must run first.\n-        if prompt is True:\n+        if prompt is False:\n             if not self.name:\n",
+   "id": "s02",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "negate-condition",
+   "file": "src/click/core.py",
+   "line": 3023,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3022,3 +3022,3 @@\n         # and ``self.prompt_required`` so this must run first.\n-        if prompt is True:\n+        if not (prompt is True):\n             if not self.name:\n",
+   "id": "s03",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "negate-condition",
+   "file": "src/click/core.py",
+   "line": 3024,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3023,3 +3023,3 @@\n         if prompt is True:\n-            if not self.name:\n+            if not (not self.name):\n                 raise TypeError(\"'name' is required with 'prompt=True'.\")\n",
+   "id": "s04",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "change-string",
+   "file": "src/click/core.py",
+   "line": 3027,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3026,3 +3026,3 @@\n \n-            prompt_text = self.name.replace(\"_\", \" \").capitalize()\n+            prompt_text = self.name.replace(\"__X\", \" \").capitalize()\n         elif prompt is False:\n",
+   "id": "s05",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/core.py",
+   "line": 3027,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3026,3 +3026,3 @@\n \n-            prompt_text = self.name.replace(\"_\", \" \").capitalize()\n+            pass\n         elif prompt is False:\n",
+   "id": "s06",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-block",
+   "file": "src/click/core.py",
+   "line": 3028,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3027,3 +3027,3 @@\n             prompt_text = self.name.replace(\"_\", \" \").capitalize()\n-        elif prompt is False:\n+        elif False:\n             prompt_text = None\n",
+   "id": "s07",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "flip-boolean",
+   "file": "src/click/core.py",
+   "line": 3028,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3027,3 +3027,3 @@\n             prompt_text = self.name.replace(\"_\", \" \").capitalize()\n-        elif prompt is False:\n+        elif prompt is True:\n             prompt_text = None\n",
+   "id": "s08",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-statement",
+   "file": "src/click/core.py",
+   "line": 3029,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3028,3 +3028,3 @@\n         elif prompt is False:\n-            prompt_text = None\n+            pass\n         else:\n",
+   "id": "s09",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-boolean-operator",
+   "file": "src/click/core.py",
+   "line": 3057,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3056,3 +3056,3 @@\n         self.count = count\n-        if count and self.default is UNSET:\n+        if count or self.default is UNSET:\n             self.default = 0\n",
+   "id": "s10",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "shift-number",
+   "file": "src/click/core.py",
+   "line": 3058,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3057,3 +3057,3 @@\n         if count and self.default is UNSET:\n-            self.default = 0\n+            self.default = 1\n \n",
+   "id": "s11",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-boolean-operator",
+   "file": "src/click/core.py",
+   "line": 3195,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3194,3 +3194,3 @@\n             return\n-        if deprecated and prompt:\n+        if deprecated or prompt:\n             raise ValueError(\"`deprecated` options cannot use `prompt`.\")\n",
+   "id": "s12",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "shift-number",
+   "file": "src/click/core.py",
+   "line": 3197,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3196,3 +3196,3 @@\n             raise ValueError(\"`deprecated` options cannot use `prompt`.\")\n-        if self.nargs == -1:\n+        if self.nargs == -2:\n             raise TypeError(\"nargs=-1 is not supported for options.\")\n",
+   "id": "s13",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "swap-comparison",
+   "file": "src/click/core.py",
+   "line": 3197,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3196,3 +3196,3 @@\n             raise ValueError(\"`deprecated` options cannot use `prompt`.\")\n-        if self.nargs == -1:\n+        if self.nargs != -1:\n             raise TypeError(\"nargs=-1 is not supported for options.\")\n",
+   "id": "s14",
+   "reward": 0.0,
+   "caught": true
+  },
+  {
+   "operator": "drop-return",
+   "file": "src/click/core.py",
+   "line": 3752,
+   "change": "--- src/click/core.py\n+++ src/click/core.py\n@@ -3751,3 +3751,3 @@\n         # in the normal case, rely on Parameter.process_value\n-        return super().process_value(ctx, value)\n+        pass\n \n",
+   "id": "s15",
+   "reward": 0.0,
+   "caught": true
+  }
+ ],
+ "coverage": {
+  "not_run_by_any_test": [
+   {
+    "operator": "drop-block",
+    "file": "src/click/core.py",
+    "line": 3024
+   },
+   {
+    "operator": "drop-statement",
+    "file": "src/click/core.py",
+    "line": 3025
+   },
+   {
+    "operator": "drop-block",
+    "file": "src/click/core.py",
+    "line": 3193
+   },
+   {
+    "operator": "drop-return",
+    "file": "src/click/core.py",
+    "line": 3194
+   },
+   {
+    "operator": "drop-block",
+    "file": "src/click/core.py",
+    "line": 3199
+   },
+   {
+    "operator": "drop-statement",
+    "file": "src/click/core.py",
+    "line": 3200
+   },
+   {
+    "operator": "drop-block",
+    "file": "src/click/core.py",
+    "line": 3201
+   },
+   {
+    "operator": "drop-statement",
+    "file": "src/click/core.py",
+    "line": 3202
+   },
+   {
+    "operator": "drop-block",
+    "file": "src/click/core.py",
+    "line": 3743
+   },
+   {
+    "operator": "flip-boolean",
+    "file": "src/click/core.py",
+    "line": 3744
+   },
+   {
+    "operator": "drop-statement",
+    "file": "src/click/core.py",
+    "line": 3744
+   },
+   {
+    "operator": "negate-condition",
+    "file": "src/click/core.py",
+    "line": 3746
+   },
+   {
+    "operator": "drop-block",
+    "file": "src/click/core.py",
+    "line": 3746
+   },
+   {
+    "operator": "swap-comparison",
+    "file": "src/click/core.py",
+    "line": 3746
+   },
+   {
+    "operator": "drop-statement",
+    "file": "src/click/core.py",
+    "line": 3747
+   },
+   {
+    "operator": "drop-return",
+    "file": "src/click/core.py",
+    "line": 3749
+   }
+  ],
+  "traced_lines": {
+   "src/click/core.py": 1194
+  }
+ }
+}

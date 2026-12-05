@@ -1,0 +1,65 @@
+{
+ "checked_at": "2026-12-05 19:56:57",
+ "trace": {
+  "requirements": {
+   "R1": "An option's help_section is stored on it as given, and is None when not given.",
+   "R2": "In --help, options without a section stay under the \"Options:\" heading as today. Each section follows as its own block, headed by its name and a colon (such as \"Network:\"), listing its options the way the Options block lists them.",
+   "R3": "Sections appear in the order in which their first option is declared, and within a section options keep their declaration order.",
+   "R4": "The --help option and every option without a section stay under \"Options:\". An option whose section is \"Options\" is listed there too, with no second \"Options:\" heading.",
+   "R5": "Hidden options are not listed, and a section whose options are all hidden is not shown at all.",
+   "R6": "For a group, the sections come after the Options block and before the Commands block.",
+   "R7": "to_info_dict() of an option with a section has the key \"help_section\" with the section's name; for an option without one it is unchanged.",
+   "R8": "Apart from where --help lists them, options behave exactly as before, and commands whose options have no section print help exactly as before."
+  },
+  "tests_per_requirement": {
+   "R1": [
+    "test_decorator_passes_help_section",
+    "test_help_section_is_stored"
+   ],
+   "R2": [
+    "test_section_gets_its_own_heading",
+    "test_section_lists_options_like_the_options_block",
+    "test_subcommand_sections_in_its_own_help"
+   ],
+   "R3": [
+    "test_options_keep_declaration_order_within_a_section",
+    "test_sections_follow_first_declaration_order"
+   ],
+   "R4": [
+    "test_help_option_stays_under_options",
+    "test_section_named_options_joins_the_options_block"
+   ],
+   "R5": [
+    "test_hidden_option_not_listed_in_its_section",
+    "test_hidden_option_without_section_stays_hidden",
+    "test_section_of_only_hidden_options_is_not_shown"
+   ],
+   "R6": [
+    "test_group_help_without_sections_is_unchanged",
+    "test_group_sections_come_before_commands",
+    "test_subcommand_sections_in_its_own_help"
+   ],
+   "R7": [
+    "test_info_dict_has_help_section",
+    "test_info_dict_of_plain_option_unchanged",
+    "test_info_dict_through_the_command"
+   ],
+   "R8": [
+    "test_group_help_without_sections_is_unchanged",
+    "test_help_without_sections_is_unchanged",
+    "test_hidden_option_without_section_stays_hidden",
+    "test_positional_arguments_section_unchanged",
+    "test_prompt_text_of_an_option_unchanged"
+   ]
+  },
+  "untested_requirements": [],
+  "tests_without_requirement": [],
+  "unknown_requirements": [],
+  "passed": true
+ },
+ "leak": {
+  "patch_lines_in_instruction": [],
+  "private_names_in_instruction": [],
+  "passed": true
+ }
+}

@@ -14,9 +14,9 @@ from __future__ import annotations
 import ast
 import re
 
-from tugboat.agents.context import example_task, repo_context
+from tugboat.agents.context import example_task, fill, repo_context
 from tugboat.config import settings
-from tugboat.model import Model, ModelError, system_blocks
+from tugboat.model import Model, ModelError, model_id, system_blocks
 
 FILES = {"type": "array", "items": {
     "type": "object",
@@ -46,15 +46,15 @@ Rules:
   "R1, R4: ...". Guard tests name the compatibility or edge-case requirement they protect.
 - At least two feature tests per requirement, each checking one thing; ten to twenty feature tests
   and five to ten guard tests in all.
-- Use only the public interface from the statement and click's existing public API. Use
-  click.testing.CliRunner or io streams; use tmp_path and monkeypatch for files and environment.
+- Use only the public interface from the statement and {repo}'s existing public API. Use
+  {test_runner} or io streams; use tmp_path and monkeypatch for files and environment.
 - Deterministic and offline: no network, no sleeping, no randomness, no real terminal, no reliance
   on the order of dict keys or on the width of the console.
 - Compare exact text only where the statement fixes it. Elsewhere check exit codes, exception types
   and whether a value appears.
 - Name the files test_tugboat_<task>_feature.py and test_tugboat_<task>_guard.py, with <task> in
   snake case. Test names start with test_ and are unique across both files.
-- Import only pytest, click and the standard library."""
+- Import only pytest, {import_name} and the standard library."""
 
 
 def snake(name: str) -> str:
@@ -63,6 +63,8 @@ def snake(name: str) -> str:
 
 def problems(files: dict[str, str], requirement_ids: set[str]) -> list[str]:
     """What is wrong with a set of test files, before any container runs them."""
+    repo = settings()["repo"]
+    allowed = {repo["import_name"], *settings()["tests"]["allowed_imports"]}
     found, names = [], set()
     for fname, src in files.items():
         if not re.fullmatch(r"test_tugboat_[a-z0-9_]+\.py", fname):
@@ -77,9 +79,7 @@ def problems(files: dict[str, str], requirement_ids: set[str]) -> list[str]:
                 mods = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""]
                 for m in mods:
                     top = m.split(".")[0]
-                    if top not in {"pytest", "click", "io", "os", "sys", "re", "json", "pathlib", "textwrap",
-                                   "typing", "enum", "dataclasses", "datetime", "decimal", "functools",
-                                   "itertools", "collections", "contextlib", "warnings", "__future__"}:
+                    if top not in allowed:
                         found.append(f"{fname}: imports {m}, which the task image may not have")
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test"):
                 if node.name in names:
@@ -105,14 +105,14 @@ def system(spec: dict) -> list[dict]:
     ex = example_task()
     style = (f"<house_style>\nHidden tests for another task, in the house style:\n{ex['feature']}\n"
              f"{ex['guard']}\n</house_style>" if ex else "")
-    return system_blocks(repo_context(spec["surface"]), WRITER + "\n\n" + style)
+    return system_blocks(repo_context(spec["surface"]), fill(WRITER) + "\n\n" + style)
 
 
 def write(model: Model, spec: dict, instruction: str, task: str, feedback: str = "",
           current: tuple[dict, dict] | None = None, attempts: int = 2) -> tuple[dict, dict]:
     """(feature tests, guard tests) as {file name: source}. With feedback, the current tests are
     revised. A set that fails the local checks is sent back once with the problems listed."""
-    gen = settings()["models"]["generator"]
+    gen = model_id("generator")
     ids = {r["id"] for r in spec["requirements"]}
     prompt = f"<statement>\n{instruction}</statement>\n\nThe task is called {spec['name']}."
     if current:
