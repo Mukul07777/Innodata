@@ -3,7 +3,6 @@
 - `Tugboat-deck.pptx`: the deck, on the hackathon's template (11 slides).
 - `build_deck.py`: rebuilds the deck from the template and the evidence.
 - `shots/`: the web app pages shown on the wireframes slide.
-- `demo/`: the demo video's script, and the video once it is recorded.
 
 ## Rebuild the deck
 
@@ -21,7 +20,7 @@ The script downloads the template once from tugboat.toml `[submission] deck_temp
 
 Rerun the script after a pipeline run and the deck is up to date.
 
-Before you submit, fill in `team_name` and `team_leader` under `[submission]` in tugboat.toml, then rebuild. You can also type them on slide 1. Once the video is uploaded, set `demo_video` to its link; the deliverables slide then shows it as done.
+Before you submit, fill in `team_name` and `team_leader` under `[submission]` in tugboat.toml, then rebuild. You can also type them on slide 1. If a demo video is made later, set `demo_video` to its link; the deliverables slide then shows it as done.
 
 ## Retake the screenshots
 

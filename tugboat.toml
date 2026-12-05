@@ -239,5 +239,5 @@ deck = "submission/Tugboat-deck.pptx"
 screenshots = "submission/shots"      # the web app's pages, as PNG files (submission/README.md says how)
 team_name = ""                        # the title slide's blanks: fill these in, or type them on the slide
 team_leader = ""
-demo_video = ""                        # the demo video's link, once uploaded (submission/demo/script.md is its script)
+demo_video = ""                        # a demo video's link, if one is made
 track = "Track 1, Coding Task Factory"
