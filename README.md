@@ -7,6 +7,26 @@ protect click's old behaviour.
 
 Innodata AI Hackathon 2026, Track 1: Coding Task Factory.
 
+## Start here
+
+Tugboat is not a black box that runs alone. It stops and asks you at four points: which GitHub
+requests to use, whether each task statement is clear, whether the solution code is right, and
+whether the finished task joins the set. Every step and check is explained in plain words, in the
+terminal and in the web app.
+
+1. Put a model key in `.env` (`GROQ_API_KEY=...` is free within Groq's limits; `.env.example` shows
+   the format).
+2. `uv run python -m tugboat run --target 3` makes up to three tasks from real click issues, and
+   stops when it needs you.
+3. `uv run python -m tugboat review` shows what waits for you and asks for each decision. The web
+   app (`uv run python -m tugboat ui`, page **Your review**) does the same with buttons.
+4. `uv run python -m tugboat run --run <name>` carries on from your decisions.
+   `uv run python -m tugboat status` says at any time, in one sentence per request, where things
+   stand and what to run next.
+
+`docs/REVIEW.md` explains each stop, what to look for and what each choice does. Only want to check
+the finished tasks? See judge mode below; it needs only Docker.
+
 ## What is here
 
 | Folder | What it holds |
@@ -20,6 +40,7 @@ Innodata AI Hackathon 2026, Track 1: Coding Task Factory.
 | `docs/TECHNICAL.md` | How Tugboat works: the task format, the pipeline, design decisions, assumptions, reused parts |
 | `docs/VALIDATION.md` | How every task is proven, and how to check the proof yourself |
 | `docs/MODELS.md` | Every model and AI tool Tugboat uses, what each station sees, and running on Groq |
+| `docs/REVIEW.md` | Where a run stops for your decision, what to check at each stop, and how to decide |
 | `evidence/click-cf19179/REPORT.md` | The validation matrix: every task by checks G0 to G7, made from the evidence |
 | `Dockerfile` | The runner image: Python 3.12, harbor 0.25.0 and the Docker CLI |
 | `docker-compose.yml` | Judge mode: `docker compose run --rm judge` checks everything |
@@ -56,7 +77,9 @@ uv run python -m tugboat trials -k 3         # real agents attempt every task: m
 Each seed gets a spec (`instruction.md` with rules R1..Rn, reviewed by an ambiguity critic), a
 reference patch written by a Harbor agent (claude-code, or terminus-2 on Groq), and hidden tests written by a second agent
 that never sees the patch. Checks G0 to G7 then run in Docker; a failure goes to a triage judge and
-is repaired at most twice, else the seed is rejected with its reason. A crashed run resumes with
+is repaired at most twice, else the seed is rejected with its reason. Along the way the run stops
+for your decision on the seeds, each statement, each patch and each finished task (`docs/REVIEW.md`;
+`--auto` or `[review] mode = "auto"` turns the stops off). A crashed run resumes with
 `--run <name>`. Every model call and agent trial is stored in `runs/<run>/ledger.sqlite`, so
 
 ```sh

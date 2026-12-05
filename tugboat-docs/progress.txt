@@ -33,13 +33,13 @@ CONTENTS
                five hero tasks through G0-G5 and G7 · Groq provider · live triage and specs ·
                submission deck
   PROGRESS     28 of 41 board items (68%) · milestones 5 of 14
-  NEXT 3       1. Resume `tugboat run --run groq-run-3` each day until the first pipeline task docks (M3)
+  NEXT 3       1. Approve groq-run-3's seeds (`tugboat review`), then resume it until a task docks (M3)
                2. G6's independent solve on the five hero tasks: `tugboat gates <task> --only G6`
                3. A bigger model budget (Groq Developer plan, a Claude key or organizer credits, B3)
   TOP RISK     Model budget (B3): the free plan's 200,000 tokens a day per model; the agentless
                Builder (D31) cuts a build from a whole day to at most 32,000 tokens
   COUNTERS     ready 0 · being checked 5 (G6 solve waiting) · pipeline seeds: 3 waiting, 1 rejected ·
-               spend $0 · manual fixes 0
+               spend $0 · manual fixes 0 · reviews waiting 1 (groq-run-3 seeds)
 
 How to update this file: when a task is done, change the Status column in the milestones, tick the
 work board, fill the check scoreboard, add a work log entry, and log every decision with its reason.
@@ -334,6 +334,24 @@ almost-right code caught · G5 broken old feature caught · G6 fairness · G7 ne
 One entry per finished task, newest first.
 
 
+Task: review stops and plain explanations (all roles), 6 December 2026
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  - Done: a run now stops for a person at four points: the seeds, each statement, each patch and
+    each finished task ([review] in tugboat.toml; mode "ask" is the default, --auto turns it off).
+    New commands: tugboat review (asks for each decision, or --approve / --reject / --redo /
+    --edit-file / --keep for scripts) and tugboat status (one plain sentence per seed and the next
+    command). The web app has a "Your review" page with the same choices and a Continue button,
+    a "What needs you?" panel on the Dashboard, and a "?" glossary on the checks' terms. The local
+    server accepts decisions only from this computer. A decision is a step in the run log, so a
+    resume and a replay follow it. Guide for people: docs/REVIEW.md, plus "Start here" in README.
+  - Numbers: 130 unit tests pass (17 new). groq-run-3 resumed with no model key reached its review
+    stop on the cached run log and spent $0: it now waits for the seeds to be approved.
+  - Learned: a fully automatic factory was hard to follow; a stop shows the work at the moment a
+    person can still change it, and an edited statement costs no tokens where a rejected task does.
+  - Next: approve groq-run-3's seeds and statements, then resume it once Groq's caps free up.
+
+
 Task: agentless Builder and solver, model fallback (Engineer), 6 December 2026
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -461,7 +479,7 @@ Task: the Packager templates (Captain), done 4 December 2026; milestone M2 done
     (instruction, reference patch, hidden tests, metadata) becomes a full task folder, including the
     pristine copy of click's tests. Re-packaging no-color-env from its own spec rebuilds all 73
     files byte for byte; `tugboat repackage <task> --check` repeats that proof. 38 unit tests.
-  - Numbers: ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0
+  - Numbers: ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0 · reviews waiting 1 (groq-run-3 seeds)
   - Next: the seed miner (a saved snapshot of click's open feature requests), then the spec writer,
     which needs the API key.
   - Blockers: B3, the API key in .env.
@@ -494,7 +512,7 @@ Task: check G6 fairness, the parts without a model (Engineer), done 4 December 2
     claude-code agent, web search off) is wired in and waits for the API key; `tugboat gates` shows
     it as waiting, not failed. On no-color-env: 6 of 6 rules tested, 13 of 13 tests traced, no leak.
     31 unit tests.
-  - Numbers: ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0
+  - Numbers: ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0 · reviews waiting 1 (groq-run-3 seeds)
   - Next: the cartographer (census, code map, per-test coverage); with the key, the G6 solve and the
     builder.
   - Blockers: B3, the API key in .env.
@@ -509,7 +527,7 @@ Task: check G7 newness (Engineer), done 4 December 2026
     its tests check), measures the distance to every other task and checks for reworded twins with
     TF-IDF. On no-color-env: NO_COLOR and FORCE_COLOR are absent from upstream main (08b803c), so
     the feature is new. `tugboat gates` now runs G0 to G5 and G7 in under 5 minutes. 26 unit tests.
-  - Numbers: ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0
+  - Numbers: ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0 · reviews waiting 1 (groq-run-3 seeds)
   - Next: G6 without a model (requirement trace and leak check), then the cartographer.
   - Blockers: B3, the API key in .env, for G6's independent solve.
 
@@ -523,7 +541,7 @@ Task: run log (Captain), done 4 December 2026
     answers only from a recorded run, so a run rebuilds without API keys. `tugboat gates` now
     records each check; `tugboat log` and `tugboat costs` read a run back. .env (never committed)
     holds ANTHROPIC_API_KEY, still empty. 21 unit tests.
-  - Numbers: ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0. One full G0 to G5
+  - Numbers: ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0 · reviews waiting 1 (groq-run-3 seeds). One full G0 to G5
     run takes 5 minutes: G2's three reference runs 2.4, G1 1.2, G4 and G5 1.1.
   - Next: G7 newness check, then the cartographer (census and code map).
   - Blockers: B3, the API key, to be added to .env.
@@ -539,7 +557,7 @@ Task: checks G4 and G5 (Engineer), done 4 December 2026
   - Repaired: the first G5 run found 6 sabotages no test noticed: the pager branch of
     should_strip_ansi and its no-stream default. Two guard tests now pin them (echo into a colour
     pager keeps styles; with no stream, the decision follows stdin), as repair loop 4 says.
-  - Numbers: ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0
+  - Numbers: ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0 · reviews waiting 1 (groq-run-3 seeds)
   - Next: the run log, then G6 and G7; the model-written wrong versions for G4 wait for an API key.
   - Blockers: B3, an API key.
 
@@ -551,7 +569,7 @@ Task: repo skeleton (Captain), done 4 December 2026
     and the `tugboat` command. `tugboat gates <task>` runs G0 to G3 through Harbor, with the three
     reference runs side by side, and writes evidence/<repo>/<task>/gates.json. It passed on
     no-color-env in 3 min 36 s. 7 unit tests cover the check rules.
-  - Numbers: ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0
+  - Numbers: ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0 · reviews waiting 1 (groq-run-3 seeds)
   - Learned: Windows Smart App Control also blocks the .exe launchers uv writes for scripts, so on
     this machine every command runs as `uv run python -m ...`. The laptop's GPU (RTX 4050) cannot
     speed up this work; parallel trials on its 12 CPU threads can.
@@ -566,7 +584,7 @@ Task: the spike (M1), done 4 December 2026
     0.25.0. Empty agent 0.0 (twice); reference 1.0 on four runs with identical per-test results; a
     NO_COLOR-only solution scored 0.6. `harbor lint` is clean. Evidence:
     evidence/click-cf19179/no-color-env/spike.json.
-  - Numbers: ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0
+  - Numbers: ready 0 · being checked 1 · rejected 0 · spend $0 · manual fixes 0 · reviews waiting 1 (groq-run-3 seeds)
   - Decided: D13 to D16 below.
   - Learned: on Windows, Smart App Control blocks the native libraries Harbor installs from PyPI, so
     Harbor runs in a Linux runner image. 24 of click's pager tests need `less` in the task image.
@@ -786,6 +804,10 @@ Template for the next entries:
 |     |       | a capped model hands over to the next | the statement; the     | more G6 misses go |
 |     |       | in [groq] fallback                    | daily cap counts per   | to solve triage   |
 |     |       |                                       | model                  |                   |
++-----+-------+---------------------------------------+------------------------+-------------------+
+| D33 | 6 Dec | A run stops for a person at seeds,    | The owner must follow  | A run waits for   |
+|     |       | statement, patch and dock by default  | and steer the factory, | people; --auto or |
+|     |       | ([review] mode = "ask")               | not just watch it      | mode "auto" skips |
 +-----+-------+---------------------------------------+------------------------+-------------------+
 
 

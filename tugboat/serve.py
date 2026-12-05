@@ -2,6 +2,9 @@
 
     GET /api/run      the run data in the web app's shape, built fresh from Tugboat's files
     GET /api/events   new run-log events as they are written (server-sent events)
+    GET /api/reviews  every review item of every run, pending first, and whether a run is going
+    POST /api/reviews/<id>?run=<run>   a person's decision: {"action", "reason", "edits", "keep"}
+    POST /api/runs/<run>/continue      run `tugboat run --run <run>` in the background
     GET /...          the built web app (tugboat-ui/dist), if it has been built
 
 It listens on 127.0.0.1 only: the data never leaves the machine.
@@ -11,13 +14,15 @@ from __future__ import annotations
 
 import json
 import mimetypes
+import subprocess
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
-from tugboat import export
+from tugboat import export, review
 from tugboat.config import ROOT, path, settings
 
 
@@ -32,6 +37,28 @@ def latest_events_file() -> Path | None:
         return None
     f = runs / marker.read_text(encoding="utf-8").strip() / "events.jsonl"
     return f if f.exists() else None
+
+
+running: dict[str, subprocess.Popen] = {}  # runs continued from the web app, by name
+
+
+def continuing() -> bool:
+    """True while a run started by continue_run is still going."""
+    return any(p.poll() is None for p in running.values())
+
+
+def continue_run(run: str) -> tuple[int, dict]:
+    """Start `tugboat run --run <run>` in the background; one at a time. (status code, JSON body)."""
+    folder = path("runs") / run
+    if "/" in run or "\\" in run or not (folder / "ledger.sqlite").exists():
+        return 404, {"error": f"There is no run called '{run}'."}
+    if continuing():
+        return 409, {"error": "A run is already going. Wait for it to stop, then continue again."}
+    log = open(folder / "continue.log", "ab")
+    running[run] = subprocess.Popen([sys.executable, "-m", "tugboat", "run", "--run", run], cwd=ROOT, stdout=log,
+                                    stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+    log.close()
+    return 200, {"started": True}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -56,10 +83,34 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_body(200, body, "application/json; charset=utf-8")
             except Exception as e:  # report, do not crash the server
                 self.send_body(500, json.dumps({"error": str(e)}).encode(), "application/json")
+        elif route == "/api/reviews":
+            body = {"items": review.all_items(path("runs")), "running": continuing()}
+            self.send_body(200, json.dumps(body).encode("utf-8"), "application/json; charset=utf-8")
         elif route == "/api/events":
             self.stream_events()
         else:
             self.serve_static(route)
+
+    def do_POST(self):  # noqa: N802 (the name http.server expects)
+        url = urlparse(self.path)
+        origin = urlparse(self.headers.get("Origin") or "").hostname  # a web page elsewhere must not decide for you
+        if origin not in (None, "127.0.0.1", "localhost"):
+            return self.send_json(403, {"error": "Only pages served from this machine may send decisions."})
+        parts = url.path.strip("/").split("/")
+        if len(parts) == 3 and parts[:2] == ["api", "reviews"]:
+            try:
+                size = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(size).decode("utf-8") or "{}")
+            except ValueError:
+                return self.send_json(400, {"error": "The decision was not valid JSON."})
+            run = (parse_qs(url.query).get("run") or [None])[0]
+            return self.send_json(*review.post_decision(path("runs"), parts[2], run, body))
+        if len(parts) == 4 and parts[:2] == ["api", "runs"] and parts[3] == "continue":
+            return self.send_json(*continue_run(parts[2]))
+        self.send_json(404, {"error": "There is nothing at this address."})
+
+    def send_json(self, code: int, body: dict) -> None:
+        self.send_body(code, json.dumps(body).encode("utf-8"), "application/json; charset=utf-8")
 
     def stream_events(self) -> None:
         """Send each new line of the latest run's events.jsonl as it appears, following new runs."""

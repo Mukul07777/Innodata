@@ -18,10 +18,14 @@
   "medium_from": 0.34,
   "provider": "groq",
   "generator": "openai/gpt-oss-120b",
-  "solver": "openai/gpt-oss-120b",
+  "solver": "openai/gpt-oss-20b",
   "builder_agent": "terminus-2",
   "prices": {
    "openai/gpt-oss-120b": {
+    "input": 0.0,
+    "output": 0.0
+   },
+   "openai/gpt-oss-20b": {
     "input": 0.0,
     "output": 0.0
    }
@@ -39,7 +43,7 @@
   "Context"
  ],
  "source": {
-  "made_at": "2026-12-06T00:55:12",
+  "made_at": "2026-12-06T01:32:06",
   "runs": [
    "20261205-113736",
    "20261205-195800",
@@ -71,7 +75,7 @@
   "release": "8.5.1",
   "commit": "cf19179",
   "started": "18:25",
-  "now": "00:40",
+  "now": "01:30",
   "elapsed": "22 run logs",
   "budget": 250,
   "target": 20,
@@ -697,6 +701,24 @@
  ],
  "feed": [
   [
+   "01:12",
+   "seed-3010",
+   "rejected",
+   "seed-3010: rejected: Groq answered 400: Failed to validate JSON. Please adjust your prompt. See 'failed_generation' for more details."
+  ],
+  [
+   "01:09",
+   "seed-944",
+   "rejected",
+   "seed-944: rejected: Groq answered 400: Failed to validate JSON. Please adjust your prompt. See 'failed_generation' for more details."
+  ],
+  [
+   "01:07",
+   "seed-473",
+   "rejected",
+   "seed-473: rejected: Groq answered 400: Tool choice is none, but model called a tool"
+  ],
+  [
    "23:14",
    "seed-944",
    "rejected",
@@ -917,34 +939,16 @@
    "negative-numbers",
    "run",
    "negative-numbers: G0 lint passed"
-  ],
-  [
-   "19:57",
-   "help-sections",
-   "run",
-   "help-sections passed every check so far, waiting on G6 fairness: G0 ok, G1 ok, G2 ok, G3 ok, G4 ok, G5 ok, G6 wait, G7 ok"
-  ],
-  [
-   "19:57",
-   "help-sections",
-   "run",
-   "help-sections: G7 newness passed"
-  ],
-  [
-   "19:56",
-   "help-sections",
-   "run",
-   "help-sections: G6 fairness is waiting"
   ]
  ],
  "stages": [
   [
    "spec",
    "openai/gpt-oss-120b",
-   11,
-   0.043,
+   12,
+   0.047,
    0.001,
-   0.027,
+   0.028,
    0,
    8
   ],
@@ -957,6 +961,26 @@
    0.01,
    0,
    3
+  ],
+  [
+   "critic",
+   "openai/gpt-oss-20b",
+   1,
+   0.004,
+   0.0,
+   0.003,
+   0,
+   0
+  ],
+  [
+   "spec",
+   "openai/gpt-oss-20b",
+   2,
+   0.007,
+   0.003,
+   0.005,
+   0,
+   1
   ],
   [
    "mine",
@@ -995,29 +1019,29 @@
   {
    "seed": "seed-473",
    "task": "",
-   "status": "waiting",
-   "reason": "build: gpt-oss-120b reached its rate limit (litellm.RateLimitError: RateLimitError: GroqException - Request too large for model `openai/gpt-oss-120b` in organization `org_<hidden>` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 8419, please reduce your message size and try again. Need more tokens? Upgrade to Dev Ti). Rerun the same run to resume.",
+   "status": "review",
+   "reason": "waiting for your review: tugboat review run.seeds",
    "run": "groq-run-3"
   },
   {
    "seed": "seed-944",
    "task": "",
-   "status": "rejected",
-   "reason": "Groq answered 400: Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more details.",
+   "status": "review",
+   "reason": "waiting for your review: tugboat review run.seeds",
    "run": "groq-run-3"
   },
   {
    "seed": "seed-3010",
    "task": "",
-   "status": "waiting",
-   "reason": "build: gpt-oss-120b reached its rate limit (litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-120b` in organization `org_<hidden>` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 196128, Requested 4526. Please try again in 4m42.528s. Need more tokens? Upgrade to Dev Tier ). Rerun the same run to resume.",
+   "status": "review",
+   "reason": "waiting for your review: tugboat review run.seeds",
    "run": "groq-run-3"
   },
   {
    "seed": "seed-742",
    "task": "",
-   "status": "waiting",
-   "reason": "Groq's limit is reached for openai/gpt-oss-120b (Rate limit reached for model `openai/gpt-oss-120b` in organization `org_<hidden>` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199998, Requested 4189. Please try again in 30m8.784s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing); it frees up in about 1809 s. Rerun the same run to resume.",
+   "status": "review",
+   "reason": "waiting for your review: tugboat review run.seeds",
    "run": "groq-run-3"
   }
  ],
@@ -1031,7 +1055,7 @@
    "Reasoning effort medium, low inside terminus-2"
   ],
   [
-   "openai/gpt-oss-120b",
+   "openai/gpt-oss-20b",
    "Independent solve for the fairness check, through terminus-2",
    "Reasoning effort low"
   ]
@@ -1046,5 +1070,71 @@
    "option-separator"
   ],
   "pipeline_made": 0
- }
+ },
+ "reviews": [
+  {
+   "id": "run.seeds",
+   "run": "groq-run-3",
+   "seed": null,
+   "task": "",
+   "stop": "seeds",
+   "created": "2026-12-06 01:30:00",
+   "title": "Check the requests Tugboat wants to turn into tasks",
+   "summary": "This run starts from 4 real feature requests from the library's GitHub page, picked so that no part of the library takes too many. Nothing is made until you approve. After you decide, the run writes a task statement for each request you keep.",
+   "what_to_check": [
+    "Are these requests worth turning into tasks?",
+    "Is any of them a bug report or something that cannot be tested without a network or a screen?",
+    "Drop the ones you do not want and keep the rest."
+   ],
+   "choices": [
+    "approve",
+    "reject"
+   ],
+   "content": {
+    "seeds": [
+     {
+      "number": 473,
+      "title": "The leftover arguments are empty in Click 6.0 Context",
+      "url": "https://github.com/pallets/click/issues/473",
+      "part": "context",
+      "kind": "opt-in-change",
+      "reason": "ctx.args API removed in Click 6, user needs it",
+      "difficulty_guess": "easy",
+      "interest": 28
+     },
+     {
+      "number": 944,
+      "title": "[Feature] Color support for Exceptions",
+      "url": "https://github.com/pallets/click/issues/944",
+      "part": "errors",
+      "kind": "new-capability",
+      "reason": "Add color support to exception messages via secho.",
+      "difficulty_guess": "easy",
+      "interest": 9
+     },
+     {
+      "number": 3010,
+      "title": "Impossible to get single newlines in help text",
+      "url": "https://github.com/pallets/click/issues/3010",
+      "part": "help",
+      "kind": "new-rule",
+      "reason": "Fix the handling of newlines in help text when using `\\b` and blank lines.",
+      "difficulty_guess": "medium",
+      "interest": 9
+     },
+     {
+      "number": 742,
+      "title": "Allow for prohibiting the no-blank way of specifying short option with option argument",
+      "url": "https://github.com/pallets/click/issues/742",
+      "part": "parser",
+      "kind": "new-capability",
+      "reason": "Allow configuring short option to require whitespace between option and argument.",
+      "difficulty_guess": "medium",
+      "interest": 9
+     }
+    ]
+   },
+   "decision": null
+  }
+ ]
 }

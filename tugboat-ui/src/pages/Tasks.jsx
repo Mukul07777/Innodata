@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { useRun } from "../run.jsx";
 import { counts, difficulty, plural, taskPath } from "../lib.js";
-import { DataNote, Dots, NextLink, Pill, useTitle } from "../ui.jsx";
+import { DataNote, Explain, Dots, NextLink, Pill, useTitle } from "../ui.jsx";
 
 const SEG = [
   ["all", "All"],
@@ -44,7 +44,7 @@ export default function Tasks() {
             {plural(D.tasks.length, "task")} so far, {c.ready} ready
           </h1>
           <p className="sub">
-            Every task comes from a real click feature request or a gap at one of click's extension points. Open a card
+            Every task comes from a real click feature request (a <Explain term="seed">seed</Explain>) or a gap at one of click's extension points. Open a card
             to see its proof.
           </p>
         </div>

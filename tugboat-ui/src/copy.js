@@ -9,7 +9,38 @@ const n = x => (x == null || x === "" ? "…" : String(x));
 export default function copy(s = {}) {
   const lib = n(s.repo_name);
   const runs = n(s.reference_runs);
+  const explain = {
+    seed: "A real feature request from the project's issue list, picked as the starting point for one task.",
+    statement: "The written instructions for a task: what to build, as numbered rules, and what is out of scope.",
+    spec: "The written instructions for a task: what to build, as numbered rules, and what is out of scope.",
+    requirement: "One numbered rule in the instruction, such as R1. Every test names the rule it checks.",
+    "reference patch": "A finished solution to the task, written by Tugboat. It proves the task can be solved. Agents never see it.",
+    "hidden tests": "Tests the agent cannot see. They decide whether its work counts.",
+    "feature test": "A test that fails before the change and passes after it. The guide calls it fail_to_pass.",
+    "guard test": "A test that passes before and after the change, so old behaviour cannot break. The guide calls it pass_to_pass.",
+    oracle: "Harbor's agent that applies the reference patch. It should score 1.0 every time.",
+    "empty agent": "Harbor's nop agent, which changes nothing. Its score must be 0.0, or the tests prove nothing.",
+    mutant: "A copy of the solution with one small deliberate bug. Good tests fail on it.",
+    sabotage: "A deliberate break of nearby old behaviour. Good guard tests notice it.",
+    reward: "A run's score: 0.0 if any guard test fails, otherwise the share of feature tests that pass.",
+    "base commit": "The exact version of the project that every task starts from.",
+    Harbor: "The open-source framework that packages these tasks and runs them in Docker.",
+    docked: "Passed all eight checks and saved as a finished task.",
+    "rate limit": "The model provider caps how much we can use per minute and per day. When it is reached, work waits and resumes later.",
+    agentless: "A fixed recipe: the model is asked for the patch step by step, with no free-roaming agent.",
+    "run log": "The record of every step, model call and cost. It can rebuild every task without API keys.",
+    replay: "Plays the run log back line by line, oldest first, as it was written.",
+    G0: "Check 0, the package check: is the task folder complete and valid?",
+    G1: "Check 1, the empty-agent check: do the tests fail when nobody does the work?",
+    G2: "Check 2, the reference check: does the reference patch pass every time?",
+    G3: "Check 3, test sorting: is each test in the right list?",
+    G4: "Check 4, the almost-right check: do the tests catch planted bugs?",
+    G5: "Check 5, the old-features check: do the tests notice a broken old feature?",
+    G6: "Check 6, the fairness check: is every tested rule written in the instruction?",
+    G7: "Check 7, the newness check: is the feature new and different from other tasks?"
+  };
   return {
+    explain,
     checks: [
       {
         name: "Package check",

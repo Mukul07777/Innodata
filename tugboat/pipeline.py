@@ -29,7 +29,7 @@ from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from dataclasses import asdict, replace
 from pathlib import Path
 
-from tugboat import __version__, dock
+from tugboat import __version__, dock, review
 from tugboat.agents import agentless, builder, judge, spec as spec_writer, testwriter, triage
 from tugboat.agents.builder import AgentRecorder, task_digest
 from tugboat.config import ROOT, path, prompt_limit, settings
@@ -37,7 +37,7 @@ from tugboat.gates import checks
 from tugboat.ledger import Ledger, ReplayMiss
 from tugboat.model import Model, ModelError, NeedsKey, OverBudget, model_id, provider
 
-RESULTS = ("docked", "rebuilt", "rejected", "waiting", "error")
+RESULTS = ("docked", "rebuilt", "rejected", "waiting", "review", "error")
 
 
 def upstream_cache() -> Path:
@@ -77,7 +77,8 @@ def failure_sections(log: str, tests: list[str]) -> dict[str, str]:
 
 class Pipeline:
     def __init__(self, ledger: Ledger, model: Model, work: Path, tasks_dir: Path, evidence_dir: Path, jobs: Path,
-                 cache: Path, docking: bool = True, shards: int = 0, say=print):
+                 cache: Path, docking: bool = True, shards: int = 0, say=print, review_settings: dict | None = None):
+        self.review = review_settings or {"mode": "auto", "stops": []}  # no stops unless a caller opts in
         self.ledger, self.model, self.work = ledger, model, work
         self.tasks_dir, self.evidence_dir, self.jobs, self.cache = tasks_dir, evidence_dir, jobs, cache
         self.docking, self.say = docking, say
@@ -108,7 +109,8 @@ class Pipeline:
         return builder.build(self.recorder("build"), ts, drafts, self.jobs, self.cache, repairs=repairs, say=say)
 
     def outcome(self, key: str, name: str, status: str, reason: str = "", **extra) -> dict:
-        kind = {"docked": "dock", "rebuilt": "dock", "rejected": "reject", "waiting": "wait"}.get(status, "error")
+        kind = {"docked": "dock", "rebuilt": "dock", "rejected": "reject", "waiting": "wait",
+                                                             "review": "review"}.get(status, "error")
         self.ledger.event(name or key, "dock", kind, f"{name or key}: {status}" + (f": {reason}" if reason else ""),
                           seed=key, **extra)
         row = {"seed": key, "task": name, "status": status, "reason": reason, **extra}
@@ -116,6 +118,34 @@ class Pipeline:
         out.mkdir(parents=True, exist_ok=True)
         (out / f"{key}.json").write_text(json.dumps(row, indent=1) + "\n", encoding="utf-8", newline="\n")
         return row
+
+    def ask(self, key: str, name: str, stop: str, item_id: str, make) -> dict | None:
+        """A person's decision at a review stop: {"action", "reason", "edits", "keep"}, or None while it
+        is still to be made (the item is written the first time). Without stops it approves by itself,
+        except where the run log already holds a person's decision: replay follows what they chose."""
+        stage = f"review {item_id}"
+        done = self.ledger.step_result(key, stage)
+        if done is not None:
+            return done
+        if self.review["mode"] != "ask" or stop not in self.review["stops"]:
+            return {"action": "approve", "reason": "", "edits": None, "keep": None}
+        item = review.read(self.ledger.folder, item_id)
+        if item is None:
+            if review.write_item(self.ledger.folder, make()):
+                self.ledger.event(key, "review", "review", f"{name or key}: waiting for your review: {item_id}")
+            item = review.load(item_id, self.ledger.folder)
+        decision = item.get("decision")
+        if not decision:
+            return None
+        with self.ledger.step(key, stage) as box:
+            box["result"] = decision
+            box["kind"] = "review"
+            box["message"] = (f"{name or key}: you chose {decision['action']} at {stop}"
+                              + (f": {decision['reason']}" if decision.get("reason") else ""))
+        return decision
+
+    def waiting_for(self, key: str, name: str, item_id: str) -> dict:
+        return self.outcome(key, name, "review", f"waiting for your review: tugboat review {item_id}")
 
     def task_name(self, spec: dict, seed: dict) -> str:
         name = spec["name"]
@@ -154,6 +184,15 @@ class Pipeline:
             return self.outcome(key, "", "rejected", f"spec: {spec['infeasible_reason']}")
         name = self.task_name(spec, seed)
         instruction = spec_writer.render_instruction(spec)
+        asked = self.ask(key, name, "spec", f"{key}.spec",
+                         lambda: review.spec_item(self.ledger.run, key, name, seed, spec, instruction))
+        if asked is None:
+            return self.waiting_for(key, name, f"{key}.spec")
+        if asked["action"] == "reject":
+            return self.outcome(key, name, "rejected", f"the person rejected the statement: {asked['reason']}")
+        if asked["action"] == "edit":
+            spec = review.apply_spec_edits(spec, asked["edits"])
+            instruction = spec_writer.render_instruction(spec)
         gen, solver = model_id("generator"), model_id("solver")
         ts = dock.TaskSpec(name=name, description=spec["description"], keywords=spec["keywords"],
                            upstream_request=seed.get("url") or "", surface=spec["surface"],
@@ -169,6 +208,23 @@ class Pipeline:
                        lambda r: f"{name}: reference patch " + ("built" if r["ok"] else "not built"))
         if not b["ok"]:
             return self.outcome(key, name, "rejected", f"build: {b['reason']}")
+        n = 1
+        while True:  # a person may ask for the patch again, with advice; each try is a new item
+            item_id = f"{key}.patch" if n == 1 else f"{key}.patch-{n}"
+            asked = self.ask(key, name, "patch", item_id, lambda: review.patch_item(self.ledger.run, key, name, b, n))
+            if asked is None:
+                return self.waiting_for(key, name, item_id)
+            if asked["action"] == "reject":
+                return self.outcome(key, name, "rejected", f"the person rejected the patch: {asked['reason']}")
+            if asked["action"] != "redo":
+                break
+            b = self.stage(name, f"redo {n}", lambda: self.build(
+                replace(ts, instruction=self.with_advice(ts.instruction, asked["reason"])),
+                ws / f"redo-{n}", repairs=1, say=lambda m: say(f"[{name}]{m}")),
+                lambda r: f"{name}: reference patch rebuilt after your advice: " + ("built" if r["ok"] else "not built"))
+            if not b["ok"]:
+                return self.outcome(key, name, "rejected", f"build: {b['reason']}")
+            n += 1
         ts = replace(ts, solution_patch=b["patch"])
         say(f"[{name}] reference patch: {b['patch'].count(chr(10))} lines")
 
@@ -315,9 +371,13 @@ class Pipeline:
                     return log.read_text(encoding="utf-8", errors="replace")
         return ""
 
+    @staticmethod
+    def with_advice(instruction: str, advice: str) -> str:
+        """The statement with a "Review notes" section: advice for a rebuild, from the judge or a person."""
+        return instruction.rstrip() + ("\n\n## Review notes\n\n" + advice.strip() + "\n" if advice.strip() else "\n")
+
     def rebuild(self, name: str, ts: dock.TaskSpec, advice: str, broken: list[str]) -> str:
-        note = ts.instruction.rstrip() + ("\n\n## Review notes\n\n" + advice.strip() + "\n" if advice.strip() else "\n")
-        b = self.build(replace(ts, instruction=note), self.work / "tasks-work" / name / "rebuild", repairs=1,
+        b = self.build(replace(ts, instruction=self.with_advice(ts.instruction, advice)), self.work / "tasks-work" / name / "rebuild", repairs=1,
                        say=lambda m: self.say(f"[{name}]{m}"))
         return b["patch"] if b["ok"] else ""
 
@@ -325,6 +385,11 @@ class Pipeline:
 
     def finish(self, key: str, name: str, task: Path, ev: Path, spec: dict, b: dict, repairs: list, res: dict,
                accepted: str = "") -> dict:
+        asked = self.ask(key, name, "dock", f"{key}.dock", lambda: review.dock_item(self.ledger.run, key, name, res, task))
+        if asked is None:
+            return self.waiting_for(key, name, f"{key}.dock")
+        if asked["action"] == "reject":
+            return self.outcome(key, name, "rejected", f"the person rejected the task at the dock: {asked['reason']}")
         (ev / "spec.json").write_text(json.dumps(spec, indent=1) + "\n", encoding="utf-8", newline="\n")
         if accepted:
             (ev / "triage.json").write_text(json.dumps({"G6": accepted}, indent=1) + "\n", encoding="utf-8",
@@ -345,9 +410,23 @@ class Pipeline:
 
     # ------------------------------------------------------------------ many seeds
 
+    def approved_seeds(self, seeds: list[dict], results: list[dict]) -> list[dict]:
+        """The seeds a person lets the run work on. While the list waits for a decision, or when it is
+        rejected, no seed is worked: each gets an outcome in `results` and the queue is empty."""
+        asked = self.ask("run", "", "seeds", "run.seeds", lambda: review.seeds_item(self.ledger.run, seeds))             if seeds else {"action": "approve", "keep": None}
+        if asked is None:
+            results += [self.waiting_for(f"seed-{s['number']}", "", "run.seeds") for s in seeds]
+            return []
+        if asked["action"] == "reject":
+            results += [self.outcome(f"seed-{s['number']}", "", "rejected", "the person did not approve these seeds")
+                        for s in seeds]
+            return []
+        keep = asked.get("keep")
+        return [s for s in seeds if keep is None or int(s["number"]) in keep]
+
     def run(self, seeds: list[dict], target: int, parallel: int) -> list[dict]:
         results: list[dict] = []
-        queue = list(seeds)
+        queue = self.approved_seeds(seeds, results)
         with ThreadPoolExecutor(max_workers=max(1, parallel)) as pool:
             running = set()
             while queue or running:
@@ -380,11 +459,13 @@ def seeds_for(target: int, oversample: float = 0.0, count: int = 0) -> list[dict
     return triage.pick(fresh, count or max(target, int(target * oversample + 0.5)))
 
 
-def make(ledger: Ledger, work: Path, tasks_dir: Path, docking: bool, parallel: int, shards: int, say) -> Pipeline:
+def make(ledger: Ledger, work: Path, tasks_dir: Path, docking: bool, parallel: int, shards: int, say,
+         auto: bool = False) -> Pipeline:
     parallel = parallel or int(settings()["pipeline"]["parallel"])
     concurrency = max(2, parallel * 2)
     return Pipeline(ledger, Model(ledger, concurrency=concurrency), work, tasks_dir, path("evidence"), path("jobs"),
-                    upstream_cache(), docking=docking, shards=shards, say=say)
+                    upstream_cache(), docking=docking, shards=shards, say=say,
+                    review_settings=review.review_settings(auto))
 
 
 def report(results: list[dict], ledger: Ledger, folder: Path) -> dict:
@@ -396,15 +477,19 @@ def report(results: list[dict], ledger: Ledger, folder: Path) -> dict:
 
 
 def run(target: int, run_name: str | None = None, parallel: int = 0, shards: int = 0, say=print,
-        seed_count: int = 0) -> dict:
+        seed_count: int = 0, auto: bool = False) -> dict:
     """Make up to `target` new docked tasks from `seed_count` seeds (default: target x [pipeline]
-    oversample). Rerunning the same run name resumes it, with the seeds it started with."""
+    oversample). Rerunning the same run name resumes it, with the seeds it started with. A target of 0 is
+    the one the run started with, else the low end of [targets] ready_tasks. `auto` skips every review
+    stop ([review] in tugboat.toml); otherwise the run waits at each stop that has no decision yet."""
     s = settings()
-    seeds, used = None, None
+    seeds, used, started_with = None, None, 0
     if run_name and (path("runs") / run_name / "ledger.sqlite").exists():
         with Ledger(path("runs") / run_name, run_name) as old:
             seeds = old.settings().get("pipeline", {}).get("seeds")
             used = old.settings().get("pipeline", {}).get("provider")
+            started_with = old.settings().get("pipeline", {}).get("target", 0)
+    target = target or started_with or s["targets"]["ready_tasks"][0]
     seeds = seeds or seeds_for(target, count=seed_count)
     restore = use_provider(used)  # a resumed run keeps the provider it started with
     ledger = Ledger.create(path("runs"), run_name, prices=s["prices"],
@@ -412,12 +497,13 @@ def run(target: int, run_name: str | None = None, parallel: int = 0, shards: int
                                                                 "provider": provider()}})
     try:
         ledger.event(None, "run", "start", f"run {ledger.run}: {len(seeds)} seeds for {target} tasks")
-        p = make(ledger, ledger.folder / "work", path("tasks"), True, parallel, shards, say)
+        p = make(ledger, ledger.folder / "work", path("tasks"), True, parallel, shards, say, auto=auto)
         results = p.run(seeds, target, parallel)
         body = report(results, ledger, ledger.folder)
         c = body["counts"]
         ledger.event(None, "run", "done", f"run {ledger.run}: {c['docked']} docked, {c['rejected']} rejected, "
-                     f"{c['waiting']} waiting, {c['error']} errors, ${body['spent_usd']:.2f}")
+                     f"{c['waiting']} waiting, {c['review']} waiting for you, {c['error']} errors, "
+                     f"${body['spent_usd']:.2f}")
         return body
     finally:
         ledger.close()
@@ -456,7 +542,7 @@ def replay(source_run: str | None = None, parallel: int = 0, shards: int = 0, sa
                            settings={"tugboat": s, "pipeline": {**pipe, "replay_of": src_folder.name}})
     try:
         ledger.event(None, "run", "start", f"replay of {src_folder.name}: no API calls, every check re-run")
-        p = make(ledger, ledger.folder / "work", path("tasks"), False, parallel, shards, say)
+        p = make(ledger, ledger.folder / "work", path("tasks"), False, parallel, shards, say, auto=True)
         results = p.run(pipe["seeds"], pipe["target"], parallel)
         docked = {r["task"]: r.get("digest") for r in src_report["results"] if r["status"] == "docked"}
         for r in results:

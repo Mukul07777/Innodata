@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useRun } from "./run.jsx";
 import { STATUS, states } from "./lib.js";
@@ -179,5 +179,33 @@ export function DataNote({ children }) {
       {children ? " " : ""}
       {children}
     </p>
+  );
+}
+
+/* A word with a dotted underline and a small plain-words popover (click, tap, Enter or Space; Escape closes). */
+export function Explain({ term, children }) {
+  const { data } = useRun();
+  const [open, setOpen] = useState(false);
+  const box = useRef(null);
+  const id = useId();
+  const text = data.explain && (data.explain[term] || data.explain[String(term).toLowerCase()]);
+  useEffect(() => {
+    if (!open) return;
+    const away = e => box.current && !box.current.contains(e.target) && setOpen(false);
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
+  if (!text) return children;
+  return (
+    <span className="expl" ref={box} onKeyDown={e => e.key === "Escape" && setOpen(false)}>
+      <button type="button" className="expl-b" aria-expanded={open} aria-controls={id} onClick={() => setOpen(o => !o)}>
+        {children}
+      </button>
+      {open && (
+        <span className="expl-p" id={id} role="note">
+          {text}
+        </span>
+      )}
+    </span>
   );
 }

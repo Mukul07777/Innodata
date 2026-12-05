@@ -1,6 +1,6 @@
 import { useRun } from "../run.jsx";
 import { counts, made, madeNote, money, total } from "../lib.js";
-import { Bar, DataNote, Fig, NextLink, useTitle } from "../ui.jsx";
+import { Bar, Explain, DataNote, Fig, NextLink, useTitle } from "../ui.jsx";
 
 const tokens = v => (Number(v) ? (Number(v) >= 10 ? Number(v).toFixed(1) : Number(v).toFixed(2)) + "M" : "–");
 
@@ -40,7 +40,7 @@ export default function Costs() {
           <p className="kicker">Costs</p>
           <h1>{c.ready ? `${money(per)} per ready task, before agent tests` : `No ready tasks yet, ${money(spend)} spent`}</h1>
           <p className="sub">
-            All spending divided by the number of ready tasks, so rejected and unfinished work is included.{" "}
+            All spending divided by the number of <Explain term="docked">ready</Explain> tasks, so rejected and unfinished work is included.{" "}
             {priceText(D.settings)}
           </p>
         </div>
@@ -75,7 +75,7 @@ export default function Costs() {
       </div>
 
       <section className="sec">
-        <h2>Every stage in the run log</h2>
+        <h2>Every stage in the <Explain term="run log">run log</Explain></h2>
         <div className="scroll" style={{ marginTop: 12 }}>
           <table className="tbl stack">
             <thead>

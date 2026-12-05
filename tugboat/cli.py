@@ -8,6 +8,8 @@
     tugboat triage                                   the model sorts the candidates; mined ideas join them
     tugboat run --target 20                          seeds -> spec -> patch + blind tests -> checks -> dock
     tugboat replay [run]                             rebuild a run's tasks from its log, no API key
+    tugboat review [id]                              decide what a run is waiting on you for
+    tugboat status                                   what the latest run did, in plain words, and what to do next
     tugboat trials <task> -k 3                       real agents attempt a task: measured difficulty
     tugboat log                                      what the latest run did, step by step
     tugboat costs                                    tokens, dollars and minutes per stage
@@ -25,7 +27,7 @@ from pathlib import Path
 
 import typer
 
-from tugboat import __version__, harbor as harbor_runner
+from tugboat import __version__, explain, harbor as harbor_runner, review as reviews
 from tugboat.config import ROOT, load_env, path, settings
 from tugboat.ledger import Ledger
 
@@ -358,24 +360,32 @@ def run(
     shards: int = typer.Option(0, help="Containers per task for G4 and G5 (default: tugboat.toml)"),
     seeds: int = typer.Option(0, help="Seeds to start from, most-wanted first across parts (default: the target "
                               "times tugboat.toml [pipeline] oversample)"),
+    auto: bool = typer.Option(False, "--auto", help="Do not stop for your review: decide every stop alone "
+                              "(default: tugboat.toml [review])"),
 ) -> None:
-    """Make tasks end to end: spec, blind patch and tests, checks with repairs, dock. Resumable."""
+    """Make tasks end to end: spec, blind patch and tests, checks with repairs, dock. Resumable.
+
+    With review stops on (tugboat.toml [review]) the run waits for your decisions: see `tugboat review`."""
     from tugboat.model import NeedsKey
     from tugboat.pipeline import run as run_pipeline
 
     parallel = parallel or int(settings()["pipeline"]["parallel"])
     shards = shards or int(settings()["gates"]["shards"])
 
-    target = target or settings()["targets"]["ready_tasks"][0]
     try:
-        body = run_pipeline(target, name, parallel=parallel, shards=shards, say=typer.echo, seed_count=seeds)
+        body = run_pipeline(target, name, parallel=parallel, shards=shards, say=typer.echo, seed_count=seeds,
+                            auto=auto)
     except NeedsKey as e:
         typer.echo(f"Waiting: {e}")
         raise typer.Exit(2)
     c = body["counts"]
     typer.echo(f"Run {body['run']}: {c['docked']} docked, {c['rejected']} rejected, {c['waiting']} waiting, "
-               f"{c['error']} errors; ${body['spent_usd']:.2f} spent. Report: runs/{body['run']}/pipeline.json")
-    raise typer.Exit(0 if c["docked"] else 2 if c["waiting"] else 1)
+               f"{c['review']} waiting for you, {c['error']} errors; ${body['spent_usd']:.2f} spent. "
+               f"Report: runs/{body['run']}/pipeline.json")
+    if c["review"]:
+        typer.echo(f"\n{c['review']} decision{'s' if c['review'] != 1 else ''} need{'' if c['review'] != 1 else 's'} "
+                   f"you: {explain.COMMAND} review\nThen run `{explain.COMMAND} run --run {body['run']}` to continue.")
+    raise typer.Exit(0 if c["docked"] else 2 if c["waiting"] or c["review"] else 1)
 
 
 @app.command()
@@ -395,6 +405,146 @@ def replay(
     typer.echo(f"Replay {body['run']}: {c['rebuilt']} rebuilt and re-checked, {body['identical']} identical to "
                f"what was docked, {c['error']} diverged; $0.00 spent.")
     raise typer.Exit(0 if not c["error"] else 1)
+
+
+def run_folder(run: str | None) -> Path:
+    """The folder of the named run, or of the latest run that made tasks or waits for review."""
+    folder = path("runs") / run if run else reviews.default_run(path("runs"))
+    if not folder or not (folder / "ledger.sqlite").exists():
+        typer.echo(f"There is no run {run!r} yet." if run else f"No run yet. Start one with: {explain.COMMAND} run")
+        raise typer.Exit(2)
+    return folder
+
+
+def decide_and_tell(folder: Path, item_id: str, action: str, reason: str = "", edits=None, keep=None) -> None:
+    try:
+        item = reviews.decide(item_id, folder, action, reason, edits, keep)
+    except reviews.ReviewError as e:
+        typer.echo(str(e))
+        raise typer.Exit(2)
+    typer.echo(f"Recorded: {item_id} {action}" + (f" ({reason})" if reason else "") + ".")
+
+
+def ask_person(folder: Path, item: dict) -> bool:
+    """Show an item and ask for a decision at the keyboard. False when the person skips it."""
+    typer.echo("\n" + "=" * 78 + "\n" + reviews.describe(item, colour=sys.stdout.isatty()) + "\n")
+    labels = {"approve": "[a]pprove", "reject": "[r]eject", "edit": "[e]dit the requirements", "redo": "[d]o again",
+              "skip": "[s]kip"}
+    names = [*item["choices"], "skip"]
+    letters = {labels[n][1]: n for n in names}  # the letter inside the brackets
+    options = [labels[n] for n in names]
+    while True:
+        answer = typer.prompt(", ".join(options)).strip().lower()[:1]
+        action = letters.get(answer)
+        if action:
+            break
+        typer.echo("Type one of the letters in brackets.")
+    if action == "skip":
+        return False
+    reason, edits, keep = "", None, None
+    if action in ("reject", "redo"):
+        reason = typer.prompt("Why? (a few words; for 'do again', say what to do differently)")
+    if action == "edit":
+        current = "\n".join(r["text"] for r in item["content"]["requirements"])
+        text = typer.edit("# One requirement per line. Lines starting with # are ignored; delete a line to drop "
+                          "the requirement.\n" + current + "\n")
+        lines = [ln.strip() for ln in (text or "").splitlines() if ln.strip() and not ln.startswith("#")]
+        if not lines:
+            typer.echo("Nothing changed: left for later.")
+            return False
+        edits = {"requirements": lines}
+    if action == "approve" and item["stop"] == "seeds":
+        said = typer.prompt("Issue numbers to keep, separated by commas (Enter for all)", default="").strip()
+        keep = [int(x) for x in said.replace(" ", "").split(",") if x] if said else None
+    decide_and_tell(folder, item["id"], action, reason, edits, keep)
+    return True
+
+
+@app.command()
+def review(
+    item_id: str = typer.Argument(None, metavar="ID", help="One item, such as seed-473.spec (default: every one "
+                                  "waiting)"),
+    run_name: str = typer.Option(None, "--run", help="Run name (default: the latest run)"),
+    all_runs: bool = typer.Option(False, "--all", help="Every run, not only the latest"),
+    approve: bool = typer.Option(False, "--approve", help="Approve this item"),
+    reject: str = typer.Option(None, "--reject", help="Reject this item, and say why"),
+    redo: str = typer.Option(None, "--redo", help="Build the patch again, with this advice"),
+    keep: str = typer.Option(None, "--keep", help="With --approve on the seeds list: only these issue numbers, "
+                             "such as 473,742"),
+    edit_file: Path = typer.Option(None, "--edit-file", help="Edit a task statement: a JSON file with title, "
+                                   "summary, requirements (a list of texts) and out_of_scope"),
+    go: bool = typer.Option(False, "--continue", help="Then continue the run right away"),
+) -> None:
+    """Look at what a run is waiting on you for, and decide: approve, reject, edit, or build again."""
+    import json
+
+    runs = path("runs")
+    flags = [bool(approve), reject is not None, redo is not None, edit_file is not None]
+    if sum(flags) > 1:
+        raise typer.BadParameter("Choose one of --approve, --reject, --redo, --edit-file.")
+    if any(flags) and not item_id:
+        raise typer.BadParameter("Say which item: tugboat review ID --approve (IDs are listed by `tugboat review`).")
+    touched: set[Path] = set()
+    if item_id:
+        try:
+            folder, item = reviews.find(runs, item_id, run_name)
+        except reviews.ReviewError as e:
+            typer.echo(str(e))
+            raise typer.Exit(2)
+        if any(flags):
+            action = ("approve" if approve else "reject" if reject is not None else "redo" if redo is not None
+                      else "edit")
+            edits = None
+            if edit_file:
+                try:
+                    edits = json.loads(edit_file.read_text(encoding="utf-8"))
+                except (OSError, ValueError) as e:
+                    typer.echo(f"Cannot read {edit_file}: {e}")
+                    raise typer.Exit(2)
+            numbers = [int(x) for x in keep.replace(" ", "").split(",") if x] if keep else None
+            decide_and_tell(folder, item_id, action, reject if reject is not None else redo or "", edits, numbers)
+            touched.add(folder)
+        elif sys.stdin.isatty() and not item.get("decision"):
+            if ask_person(folder, item):
+                touched.add(folder)
+        else:
+            typer.echo(reviews.describe(item, colour=sys.stdout.isatty()))
+            if not item.get("decision"):
+                typer.echo(f"\nDecide with: {explain.COMMAND} review {item_id} --approve  (or --reject \"why\")")
+    else:
+        folders = reviews.run_folders(runs) if all_runs else [run_folder(run_name)]
+        waiting = sorted(((i, f) for f in folders for i in reviews.pending(f)), key=lambda x: (x[0]["created"], x[0]["id"]))
+        if not waiting:
+            typer.echo("Nothing is waiting for your decision." + ("" if all_runs else " (--all looks in every run.)"))
+            raise typer.Exit(0)
+        typer.echo(f"{len(waiting)} item{'s' if len(waiting) != 1 else ''} waiting for your decision, oldest first.")
+        interactive = sys.stdin.isatty()
+        for item, folder in waiting:
+            if interactive:
+                try:
+                    if ask_person(folder, item):
+                        touched.add(folder)
+                except typer.Abort:  # no keyboard after all (input ended, or Ctrl+C): say how to decide later
+                    typer.echo(f"\nNo decision taken. Decide later with: {explain.COMMAND} review {item['id']} "
+                               "--approve  (or --reject \"why\")")
+                    break
+            else:
+                typer.echo("\n" + "=" * 78 + "\n" + reviews.describe(item))
+                typer.echo(f"\nDecide with: {explain.COMMAND} review {item['id']} --approve  (or --reject \"why\")")
+    for folder in sorted(touched):
+        typer.echo(f"\nRun `{explain.COMMAND} run --run {folder.name}` to continue.")
+    if go and touched:
+        if len(touched) > 1:
+            typer.echo("Decisions in more than one run: continue each with the command above.")
+            return
+        run(target=0, name=next(iter(touched)).name, parallel=0, shards=0, seeds=0, auto=False)
+
+
+@app.command()
+def status(run: str = typer.Option(None, help="Run name (default: the latest run)")) -> None:
+    """What a run did, in plain words: each seed, what waits for you, what waits for the model, what is next."""
+    for line in reviews.status_lines(run_folder(run)):
+        typer.echo(line)
 
 
 @app.command()

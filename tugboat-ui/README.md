@@ -25,6 +25,7 @@ The browser opens the app at http://localhost:5173. `npm run build` writes a sta
 | --- | --- |
 | `/` | Home: what Tugboat is, the harbor picture, the problem, four steps, the eight checks, the five hero tasks |
 | `/dashboard` | The run now: headline numbers, the channel board, activity, budget and rejections. **Play the next 10 minutes** replays recorded events; **Use your own run data** loads a JSON export |
+| `/review` | Your review: the stops where a person approves, rejects, edits or redoes (needs `tugboat ui`; read-only from a static export) |
 | `/tasks` | Every task as a card, with filters, search and the variety map |
 | `/tasks/:id` | One task and all of its proof, for example `/tasks/no-color-env` |
 | `/checks` | The eight checks as plain questions, and every task by every check |

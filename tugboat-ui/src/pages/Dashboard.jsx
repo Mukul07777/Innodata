@@ -2,7 +2,58 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useRun } from "../run.jsx";
 import { byTime, checkData, counts, latest, made, madeNote, mins, money, plural, sentence, short, states, taskPath, total, WORD } from "../lib.js";
-import { DataNote, Fig, NextLink, Pill, sourceText, useTitle } from "../ui.jsx";
+import { DataNote, Explain, Fig, NextLink, Pill, sourceText, useTitle } from "../ui.jsx";
+
+/* Plain answers from the latest run's results: what Tugboat is doing, what needs a person, what comes next. */
+function Needs() {
+  const { data: D, reviews } = useRun();
+  const rows = Array.isArray(D.pipeline) ? D.pipeline : [];
+  const run = rows.length ? rows[rows.length - 1].run : (reviews.items[0] || {}).run;
+  const mine = rows.filter(r => r.run === run);
+  const n = st => mine.filter(r => r.status === st).length;
+  const waits = mine.filter(r => r.status === "waiting");
+  const secs = waits.map(r => {
+    const m = /try again in (?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?/i.exec(r.reason || "");
+    return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : null;
+  }).filter(x => x != null);
+  const minutes = secs.length ? Math.max(1, Math.ceil(Math.max(...secs) / 60)) : null;
+  const pend = reviews.items.filter(i => !i.decision);
+  const said = [];
+  if (!run) said.push("Nothing has run yet.");
+  else {
+    if (n("docked")) said.push(`${plural(n("docked"), "task")} finished and saved.`);
+    if (waits.length) said.push(`${plural(waits.length, "task")} ${waits.length === 1 ? "is" : "are"} waiting for the model's daily limit${minutes ? `, which frees up in about ${minutes} ${minutes === 1 ? "minute" : "minutes"}` : ""}.`);
+    if (n("review")) said.push(`${plural(n("review"), "task")} stopped for your review.`);
+    if (n("rejected")) said.push(`${plural(n("rejected"), "request")} turned down by the pipeline.`);
+    if (n("error")) said.push(`${plural(n("error"), "request")} hit an error.`);
+    if (!said.length) said.push("The run has no results yet.");
+  }
+  const next = pend.length ? "Decide on the waiting items, then continue the run." : waits.length ? "Run the same run again once the limit frees up; it picks up where it stopped." : "Start a run, or open a task to see its proof.";
+  const cmd = run ? `uv run python -m tugboat run --run ${run}` : "uv run python -m tugboat run";
+  return (
+    <div className="need">
+      <div>
+        <h2>What is Tugboat doing?</h2>
+        {run && <p className="note" style={{ marginTop: 0 }}>Latest run: {run}</p>}
+        <ul>{said.map(x => <li key={x}>{x}</li>)}</ul>
+        {waits.length > 0 && <p className="note"><Explain term="rate limit">What is a daily limit?</Explain></p>}
+      </div>
+      <div>
+        <h2>What needs you?</h2>
+        {pend.length ? (
+          <p>{plural(pend.length, "item")} waiting for your review. <Link to="/review">Open your review</Link></p>
+        ) : (
+          <p>Nothing right now.</p>
+        )}
+      </div>
+      <div>
+        <h2>What happens next?</h2>
+        <p>{next}</p>
+        <div className="cmd"><code>{cmd}</code></div>
+      </div>
+    </div>
+  );
+}
 
 function OwnData() {
   const { data, loadOwn } = useRun();
@@ -84,6 +135,8 @@ export default function Dashboard() {
         </div>
       </div>
 
+      <Needs />
+
       <div className="figs">
         <Fig hot big={c.ready} label="Ready" note={(hour ? `+${hour} in the last hour, ` : "") + `target ${D.run.target}`} />
         <Fig big={c.checking + c.building} label="In progress" note={`${c.checking} being checked, ${c.building} being built`} />
@@ -96,7 +149,7 @@ export default function Dashboard() {
         <div className="panel">
           <h2>Channel board</h2>
           <p className="sub" style={{ marginTop: 4 }}>
-            Each row is a task and each buoy is a check: green passed, blue is running, red failed, white is waiting.
+            Each row is a task and each buoy is one of the eight checks: green passed, blue is running, red failed, white is waiting.
           </p>
           <div className="legend">
             {D.checks.map((ch, i) => (

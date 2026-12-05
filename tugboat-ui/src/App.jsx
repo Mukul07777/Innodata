@@ -10,10 +10,12 @@ import TaskDetail from "./pages/TaskDetail.jsx";
 import Checks from "./pages/Checks.jsx";
 import AgentTests from "./pages/AgentTests.jsx";
 import Costs from "./pages/Costs.jsx";
+import Review from "./pages/Review.jsx";
 import HowItWorks from "./pages/HowItWorks.jsx";
 
 const PAGES = [
   ["/dashboard", "Dashboard"],
+  ["/review", "Your review"],
   ["/tasks", "Tasks"],
   ["/checks", "Checks"],
   ["/agent-tests", "Agent tests"],
@@ -103,6 +105,7 @@ export default function App() {
             {PAGES.map(([to, label]) => (
               <NavLink key={to} to={to}>
                 {label}
+                {to === "/review" && <Badge />}
               </NavLink>
             ))}
           </nav>
@@ -119,6 +122,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/review" element={<Review />} />
             <Route path="/tasks" element={<Tasks />} />
             <Route path="/tasks/:id" element={<TaskDetail />} />
             <Route path="/checks" element={<Checks />} />
@@ -155,6 +159,12 @@ export default function App() {
       </footer>
     </RunProvider>
   );
+}
+
+function Badge() {
+  const { reviews } = useRun();
+  const n = reviews.items.filter(i => !i.decision).length;
+  return n ? <span className="badge" aria-label={`${n} waiting`}>{n}</span> : null;
 }
 
 function FootData() {

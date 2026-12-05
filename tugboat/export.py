@@ -14,6 +14,7 @@ import time
 import tomllib
 from pathlib import Path
 
+from tugboat import review
 from tugboat.config import ROOT, settings
 from tugboat.gates.g6_fairness import requirements, test_tags
 
@@ -306,6 +307,7 @@ def build(tasks_dir: Path, evidence: Path, runs_dir: Path, seeds_dir: Path) -> d
         "configs": [config_labels().get(c, c) for c in cols],
         "models": model_rows(s),
         "provenance": provenance(folders, runs_dir),
+        "reviews": review.all_items(runs_dir) if runs_dir.exists() else [],  # read-only in the static app
     }
     return hidden(data)
 

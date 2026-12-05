@@ -24,6 +24,7 @@ const EMPTY = {
   models: [],
   parts: [],
   settings: {},
+  reviews: [],
   source: null
 };
 
@@ -120,11 +121,36 @@ export function RunProvider({ children }) {
     timer.current = setTimeout(step, 400);
   }, [mode, data.feed]);
 
+  // Reviews waiting for a person. With a server they are polled; without one they come from the run data (read-only).
+  const [rv, setRv] = useState({ items: null, running: false });
+  const refreshReviews = useCallback(async () => {
+    try {
+      const r = await fetch("/api/reviews", { cache: "no-store" });
+      if (!r.ok) return;
+      const o = await r.json();
+      if (Array.isArray(o.items)) setRv({ items: o.items, running: !!o.running });
+    } catch {
+      /* no server: keep what we have */
+    }
+  }, []);
+  useEffect(() => {
+    if (!live) return;
+    refreshReviews();
+    const t = setInterval(refreshReviews, 5000);
+    return () => clearInterval(t);
+  }, [live, refreshReviews]);
+  const reviews = {
+    server: live,
+    items: live && rv.items ? rv.items : Array.isArray(data.reviews) ? data.reviews : [],
+    running: live && rv.running,
+    refresh: refreshReviews
+  };
+
   const loadOwn = useCallback(o => {
     clearTimeout(timer.current);
     setData(shape(o));
     setMode("own");
   }, []);
 
-  return <RunContext.Provider value={{ data, mode, live, play, loadOwn, showLive }}>{children}</RunContext.Provider>;
+  return <RunContext.Provider value={{ data, mode, live, play, loadOwn, showLive, reviews }}>{children}</RunContext.Provider>;
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useRun } from "../run.jsx";
 import { cellText, difficulty, states, STATUS, taskPath } from "../lib.js";
-import { ArrowLeft, Bar, DataNote, Icon, IssueLink, NextLink, Pill, useTitle } from "../ui.jsx";
+import { ArrowLeft, Bar, Explain, DataNote, Icon, IssueLink, NextLink, Pill, useTitle } from "../ui.jsx";
 
 const lineClass = l => (l.startsWith("+++") || l.startsWith("---") ? "h" : l[0] === "+" ? "a" : l[0] === "-" ? "d" : "c");
 
@@ -106,7 +106,7 @@ export default function TaskDetail() {
         <div className="panel">
           <h2>What the AI must build</h2>
           <p className="sub" style={{ marginTop: 4 }}>
-            Every rule in the instruction has a test that proves it.
+            Every <Explain term="requirement">requirement</Explain> in the instruction has a test that proves it. Hidden <Explain term="feature test">feature tests</Explain> and <Explain term="guard test">guard tests</Explain> decide the <Explain term="reward">reward</Explain>.
           </p>
           <div className="scroll">
             <table className="tbl stack" style={{ marginTop: 12 }}>
@@ -181,6 +181,7 @@ export default function TaskDetail() {
           </div>
           <div className="panel">
             <h2>Reference change</h2>
+            <p className="note" style={{ marginTop: 4 }}>The <Explain term="reference patch">reference patch</Explain> starts from the <Explain term="base commit">base commit</Explain>.</p>
             {t.files ? (
               <ul className="files">
                 {t.files.map(f => (

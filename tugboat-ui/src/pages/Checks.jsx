@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useRun } from "../run.jsx";
 import { counts, mark, plural, short, states, taskPath } from "../lib.js";
-import { DataNote, Icon, NextLink, Pill, useTitle } from "../ui.jsx";
+import { DataNote, Explain, Icon, NextLink, Pill, useTitle } from "../ui.jsx";
 
 export default function Checks() {
   useTitle("Checks | Tugboat");
@@ -17,8 +17,8 @@ export default function Checks() {
             Eight checks kept {plural(c.ready, "task")} and stopped {c.rejected}
           </h1>
           <p className="sub">
-            A check is an automatic test of the task itself. Each one answers a plain question, and a task is kept only
-            when all eight say yes.
+            A check is an automatic test of the task itself (<Explain term="G0">G0</Explain> to <Explain term="G7">G7</Explain>). Each one answers a plain question, and a task is kept only
+            when all eight say yes. They use <Explain term="Harbor">Harbor</Explain>, the <Explain term="empty agent">empty agent</Explain>, the <Explain term="oracle">oracle</Explain>, <Explain term="mutant">mutants</Explain> and <Explain term="sabotage">sabotage</Explain>.
           </p>
         </div>
       </div>

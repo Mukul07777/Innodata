@@ -100,6 +100,12 @@ build_repairs = 2     # Builder retries after a patch that breaks old tests
 agentless_extra_attempts = 1  # agentless only: one more answer, for edits that do not apply
 check_repairs = 2     # repairs after a failed check before the seed is rejected
 
+[review]
+# Where a run stops for a person's decision. mode "ask": the run waits at each stop below until a person
+# decides (tugboat review, or the web app's Review page); "auto": no stops, the run decides alone.
+mode = "ask"
+stops = ["seeds", "spec", "patch", "dock"]
+
 [trials]
 # Sea trials (tugboat trials): real agents attempt every task. Each configuration is a Harbor agent and
 # a model of one provider; the ones whose provider is in use run by default. An agent that is the
