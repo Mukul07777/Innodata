@@ -111,7 +111,8 @@ def render_instruction(spec: dict) -> str:
         out += ["## Public interface", "", spec["interface"].strip(), ""]
     out += ["## Required behaviour", ""]
     for i, r in enumerate(spec["requirements"], 1):
-        out.append(wrap_requirement(f"R{i}", r["text"]))
+        # the model sometimes numbers the text itself ("R1. ..."); the number is added here once
+        out.append(wrap_requirement(f"R{i}", re.sub(r"^\s*R\d+\s*[.:)]\s*", "", r["text"])))
     out.append("")
     if spec.get("examples"):
         out += ["## Examples", ""]

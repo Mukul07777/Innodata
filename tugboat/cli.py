@@ -33,6 +33,10 @@ from tugboat import __version__, explain, harbor as harbor_runner, review as rev
 from tugboat.config import ROOT, load_env, path, settings
 from tugboat.ledger import Ledger
 
+for _stream in (sys.stdout, sys.stderr):  # a model's text (dashes, quotes) must print on Windows' cp1252 too
+    if hasattr(_stream, "reconfigure") and (_stream.encoding or "").lower() not in ("utf-8", "utf8"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
 app = typer.Typer(
     help="Tugboat turns real feature requests into proven coding tasks for AI agents.",
     no_args_is_help=True,
