@@ -289,7 +289,7 @@ def build(tasks_dir: Path, evidence: Path, runs_dir: Path, seeds_dir: Path) -> d
         "builder_agent": harbor_agent("generator")[0], "prices": prices,
     }
 
-    return {
+    data = {
         "settings": shown,
         "parts": [part_title(name) for name in s["parts"]],
         "source": {"made_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "runs": names, "latest_run": names[-1] if names else None},
@@ -304,7 +304,30 @@ def build(tasks_dir: Path, evidence: Path, runs_dir: Path, seeds_dir: Path) -> d
         "broke": broke if broke is not None else 0,
         "pipeline": pipeline_results(runs_dir) if runs_dir.exists() else [],
         "configs": [config_labels().get(c, c) for c in cols],
-        "models": [[model_id("generator"), "Specs, tests, reference patches, judges, almost-right versions"
-                    + (" (on Groq)" if provider() == "groq" else ""), "Effort high for writing, medium for judges"],
-                   [model_id("solver"), "Independent solve for the fairness check", "Default effort"]],
+        "models": model_rows(s),
     }
+    return hidden(data)
+
+
+def model_rows(s: dict) -> list[list[str]]:
+    """The web app's model table, from tugboat.toml: who does what, and at which reasoning effort."""
+    from tugboat.model import harbor_agent, model_id, provider
+
+    effort, agent_effort = s["models"]["effort"], ""
+    if provider() == "groq":
+        effort = s["groq"]["effort"].get(effort, effort)  # [groq.effort]
+        agent_effort = s["groq"]["agent_kwargs"].get("reasoning_effort", "")
+    builder, solver = harbor_agent("generator")[0], harbor_agent("solver")[0]
+    inside = f", {agent_effort} inside {builder}" if agent_effort else ""
+    return [[model_id("generator"), "Specs, tests, reference patches (through " + builder + "), judges, almost-right "
+             "versions" + (" (on Groq)" if provider() == "groq" else ""), f"Reasoning effort {effort}{inside}"],
+            [model_id("solver"), f"Independent solve for the fairness check, through {solver}",
+             f"Reasoning effort {agent_effort}" if agent_effort else "The agent's default effort"]]
+
+
+def hidden(data: dict) -> dict:
+    """The run data with every Groq organization id hidden: error messages quote it, and run.json is
+    published with the web app."""
+    from tugboat.groq import hide
+
+    return json.loads(hide(json.dumps(data, ensure_ascii=False)))

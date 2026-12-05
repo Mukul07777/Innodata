@@ -8,7 +8,7 @@ from tugboat import trials
 from tugboat.agents import builder, judge, spec as spec_writer, testwriter, triage
 from tugboat.gates import g6_fairness
 from tugboat.ledger import Ledger, ReplayMiss, Usage
-from tugboat.model import Model, ModelError, NeedsKey, OverBudget, has_key
+from tugboat.model import Model, ModelError, NeedsKey, OverBudget, RateLimited, has_key
 from tugboat.pipeline import clean_log, failure_sections
 
 PRICES = {"m": {"input": 4.0, "output": 20.0}}
@@ -236,6 +236,53 @@ def test_agent_jobs_are_recorded_and_replayed(tmp_path, monkeypatch):
             rec.job(task, "claude-code", 1, jobs, "j4", ["-m", "anthropic/m"])
     assert calls == ["j1"]
 
+
+def test_a_job_stopped_by_the_rate_limit_waits_and_is_not_recorded(tmp_path, monkeypatch):
+    task = tmp_path / "task"
+    (task / "tests").mkdir(parents=True)
+    (task / "instruction.md").write_text("# t\n")
+    jobs = tmp_path / "jobs"
+    calls = []
+
+    def run_agent(task_, agent, attempts, jobs_, job, extra=None):
+        calls.append(job)
+        fake_job(jobs_ / job, 0.0, {})
+        if len(calls) == 1:  # the first try ends on Groq's daily cap, as LiteLLM reports it
+            r = jobs_ / job / "trial__abc" / "result.json"
+            body = json.loads(r.read_text())
+            body["exception_info"] = {"exception_type": "RateLimitError", "exception_message": (
+                "litellm.RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-120b` in "
+                "organization `org_01abcDEF` service tier `on_demand` on tokens per day (TPD): Limit 200000")}
+            r.write_text(json.dumps(body))
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
+    with Ledger(tmp_path / "a", "a", prices=PRICES) as a:
+        rec = builder.AgentRecorder(a, "build", run_agent)
+        with pytest.raises(RateLimited) as e:
+            rec.job(task, "claude-code", 1, jobs, "j1", ["-m", "anthropic/m"])
+        assert "tokens per day" in str(e.value) and "org_<hidden>" in str(e.value) and "org_01abc" not in str(e.value)
+        assert issubclass(RateLimited, NeedsKey)  # the seed waits for the limit; it is not rejected
+        assert rec.job(task, "claude-code", 1, jobs, "j2", ["-m", "anthropic/m"])[0]["reward"] == 0.0
+    assert calls == ["j1", "j2"]  # the stopped job was not recorded, so resuming ran it again
+
+
+def test_the_builder_gets_working_notes_and_the_task_keeps_its_statement(tmp_path, monkeypatch):
+    from tugboat.config import path, settings
+
+    seen = []
+
+    def package(spec, folder, cache, keep_lists=False):
+        seen.append(spec.instruction)
+        (folder / "tests").mkdir(parents=True, exist_ok=True)
+        return folder
+
+    monkeypatch.setattr(builder.dock, "package", package)
+    spec = builder.dock.TaskSpec.from_task(path("tasks") / "no-color-env")
+    builder.draft(spec, tmp_path / "d1", tmp_path)
+    builder.draft(spec, tmp_path / "d2", tmp_path, broken=["tests/test_basic.py::test_echo"])
+    assert all(s.startswith(spec.instruction.rstrip()) for s in seen)
+    assert all(f"{settings()['repo']['package']}/" in s and "apply_patch" in s for s in seen)
+    assert "tests/test_basic.py::test_echo" in seen[1] and "Working notes" not in spec.instruction
 
 def test_seeds_are_picked_across_parts():
     seeds = [{"number": i, "title": str(i), "keep": True, "source": "issue", "interest": 100 - i,

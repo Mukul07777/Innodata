@@ -39,7 +39,7 @@
   "Context"
  ],
  "source": {
-  "made_at": "2026-12-05T20:47:30",
+  "made_at": "2026-12-05T22:43:49",
   "runs": [
    "20261205-113736",
    "20261205-195800",
@@ -699,13 +699,13 @@
    "20:41",
    "seed-3010",
    "rejected",
-   "seed-3010: rejected: Groq: this request is larger than your plan allows (Request too large for model `openai/gpt-oss-120b` in organization `org_01kt4tz72nej49fxjcsxf5rmc5` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 10303, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing). Lower [groq] tokens_per_minute in tugboat.toml to your plan's limit (`tugboat groq` shows it)."
+   "seed-3010: rejected: Groq: this request is larger than your plan allows (Request too large for model `openai/gpt-oss-120b` in organization `org_<hidden>` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 10303, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing). Lower [groq] tokens_per_minute in tugboat.toml to your plan's limit (`tugboat groq` shows it)."
   ],
   [
    "20:41",
    "seed-742",
    "rejected",
-   "seed-742: rejected: Groq: this request is larger than your plan allows (Request too large for model `openai/gpt-oss-120b` in organization `org_01kt4tz72nej49fxjcsxf5rmc5` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 10454, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing). Lower [groq] tokens_per_minute in tugboat.toml to your plan's limit (`tugboat groq` shows it)."
+   "seed-742: rejected: Groq: this request is larger than your plan allows (Request too large for model `openai/gpt-oss-120b` in organization `org_<hidden>` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 10454, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing). Lower [groq] tokens_per_minute in tugboat.toml to your plan's limit (`tugboat groq` shows it)."
   ],
   [
    "20:41",
@@ -717,7 +717,7 @@
    "20:38",
    "seed-473",
    "rejected",
-   "seed-473: rejected: Groq: this request is larger than your plan allows (Request too large for model `openai/gpt-oss-120b` in organization `org_01kt4tz72nej49fxjcsxf5rmc5` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 10453, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing). Lower [groq] tokens_per_minute in tugboat.toml to your plan's limit (`tugboat groq` shows it)."
+   "seed-473: rejected: Groq: this request is larger than your plan allows (Request too large for model `openai/gpt-oss-120b` in organization `org_<hidden>` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 10453, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing). Lower [groq] tokens_per_minute in tugboat.toml to your plan's limit (`tugboat groq` shows it)."
   ],
   [
    "20:35",
@@ -997,13 +997,13 @@
  "models": [
   [
    "openai/gpt-oss-120b",
-   "Specs, tests, reference patches, judges, almost-right versions (on Groq)",
-   "Effort high for writing, medium for judges"
+   "Specs, tests, reference patches (through terminus-2), judges, almost-right versions (on Groq)",
+   "Reasoning effort medium, low inside terminus-2"
   ],
   [
    "openai/gpt-oss-120b",
-   "Independent solve for the fairness check",
-   "Default effort"
+   "Independent solve for the fairness check, through terminus-2",
+   "Reasoning effort low"
   ]
  ]
 }

@@ -89,14 +89,17 @@ def leak(task: Path) -> dict:
 
 def solve(task: Path, jobs: Path, run_agent, model: str) -> dict:
     """The independent solve, or why it is waiting."""
-    from tugboat.model import KEY_HINT, harbor_agent, has_key
+    from tugboat.model import KEY_HINT, RateLimited, harbor_agent, has_key
 
     agent, extra = harbor_agent("solver")
     able = getattr(run_agent, "available", None)  # a recorder can answer from a recorded run
     if not (able(task, agent, 1, extra) if able else has_key()):
         return {"status": "waiting", "reason": f"needs a model key: {KEY_HINT}"}
     job = f"{task.name}-{time.strftime('%Y%m%d-%H%M%S')}-g6-solve"
-    trials = run_agent(task, agent, 1, jobs, job, extra=extra)
+    try:
+        trials = run_agent(task, agent, 1, jobs, job, extra=extra)
+    except RateLimited as e:  # the model's daily limit: G6 waits, and `tugboat gates --only G6` runs it later
+        return {"status": "waiting", "reason": str(e), "job": job, "limit": True}
     if not trials:
         return {"status": "error", "reason": "the solve did not finish", "job": job}
     t = trials[0]
@@ -120,5 +123,6 @@ def check(task: Path, jobs: Path, evidence: Path, run_agent, model: str) -> tupl
               "untraced_tests": tr["tests_without_requirement"], "leaked_lines": len(lk["patch_lines_in_instruction"]),
               "hints": lk["private_names_in_instruction"], "solve": sv.get("reward", sv["status"])}
     if waiting:
-        detail["pending"] = "independent solve needs ANTHROPIC_API_KEY or GROQ_API_KEY in .env"
+        detail["pending"] = ("independent solve waits for the model's rate limit to free up" if sv.get("limit") else
+                             "independent solve needs ANTHROPIC_API_KEY or GROQ_API_KEY in .env")
     return tr["passed"] and lk["passed"] and solved, waiting and tr["passed"] and lk["passed"], detail

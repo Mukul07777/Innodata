@@ -253,3 +253,15 @@ def test_an_answer_cut_off_before_its_json_is_whole_is_asked_again():
     assert groq.schema_miss("max completion tokens reached before generating a valid document: the output was "
                             "truncated to fit max_completion_tokens")
     assert not groq.schema_miss("Rate limit reached for model")
+
+
+def test_groq_errors_never_show_the_organization_id(monkeypatch):
+    def post(body, timeout):
+        raise http_error(413, '{"error": {"message": "Request too large for model `openai/gpt-oss-120b` in '
+                              'organization `org_01abcDEF23` on tokens per minute (TPM): Limit 8000"}}', {})
+
+    monkeypatch.setattr(groq, "post", post)
+    with pytest.raises(model.ModelError) as e:
+        groq.send(request())
+    assert "org_<hidden>" in str(e.value) and "org_01abcDEF23" not in str(e.value)
+    assert groq.hide("organization `org_x1` and org_Y2.") == "organization `org_<hidden>` and org_<hidden>."

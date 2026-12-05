@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import time
 from dataclasses import replace
 from pathlib import Path
@@ -24,7 +25,7 @@ from tugboat.config import prompt_limit, settings, source_dirs, workdir
 from tugboat.gates import checks
 from tugboat.gates.checks import Trial
 from tugboat.ledger import Ledger, ReplayMiss, Usage
-from tugboat.model import KEY_HINT, NeedsKey, harbor_agent, has_key
+from tugboat.model import KEY_HINT, NeedsKey, RateLimited, harbor_agent, has_key
 
 
 def task_digest(task: Path) -> str:
@@ -76,6 +77,28 @@ def read_job(job_dir: Path) -> list[dict]:
     return out
 
 
+LIMIT_WORDS = re.compile(r"rate.?limit|tokens per day|requests per day|\bTPD\b|\bRPD\b", re.I)
+
+
+def rate_limit(job_dir: Path) -> str:
+    """Why a job's agent stopped on its provider's rate limit (such as Groq's tokens per day), or "".
+    LiteLLM inside the agent waits out short limits; one that outlasts its retries ends the trial."""
+    from tugboat.groq import hide
+
+    for trial in sorted(p for p in job_dir.iterdir() if p.is_dir()) if job_dir.exists() else []:
+        info, text = {}, ""
+        if (trial / "result.json").exists():
+            info = json.loads((trial / "result.json").read_text(encoding="utf-8")).get("exception_info") or {}
+        if (trial / "exception.txt").exists():
+            text = (trial / "exception.txt").read_text(encoding="utf-8", errors="replace")[-4000:]
+        kind = str(info.get("exception_type") or "")
+        said = f"{info.get('exception_message') or ''}\n{text}"
+        if "RateLimit" in kind or LIMIT_WORDS.search(said):
+            line = next((x.strip() for x in said.splitlines() if LIMIT_WORDS.search(x)), kind)
+            return hide(line)[:300]
+    return ""
+
+
 class AgentRecorder:
     """A drop-in for checks.run_agent that records each job in the run log and replays it."""
 
@@ -105,6 +128,12 @@ class AgentRecorder:
             raise NeedsKey(f"{self.stage}: the {agent} agent needs a model: {KEY_HINT}")
         t0 = time.monotonic()
         self.run_agent(task, agent, attempts, jobs, job, extra)
+        limited = rate_limit(jobs / job)
+        if limited:  # not recorded: rerunning the same run runs this job again
+            self.ledger.event(task.name, self.stage, "wait", f"{agent} ({req['model']}) stopped on the model's rate "
+                              f"limit; the run resumes when it frees up", job=job)
+            raise RateLimited(f"{self.stage}: {req['model']} reached its rate limit ({limited}). Rerun the same "
+                              "run to resume.")
         trials = read_job(jobs / job)
         total = Usage()
         cost = 0.0
@@ -139,12 +168,22 @@ def keep_source(patch: str, prefixes: list[str] | None = None) -> str:
     return "".join(out)
 
 
+NOTES = """## Working notes for the Builder
+
+- The library's code is in {package}/ under {workdir}. Make the change there.
+- Edit files with shell commands, such as a short Python script or sed. There is no apply_patch command.
+- Run the repository's own tests with `python -m pytest -q -x` from {workdir} before you finish."""
+
+
 def draft(spec: dock.TaskSpec, folder: Path, cache: Path, broken: list[str] | None = None) -> Path:
-    """A task folder the Builder can run: the real statement and image, the draft verifier."""
-    d = replace(spec, solution_patch="", feature_tests={}, guard_tests={})
+    """A task folder the Builder can run: the real statement plus working notes (where the code is,
+    how to edit it), the real image, and the draft verifier. The docked task keeps the statement alone."""
+    d = replace(spec, solution_patch="", feature_tests={}, guard_tests={},
+                instruction=spec.instruction.rstrip() + "\n\n" + NOTES.format(
+                    package=settings()["repo"]["package"], workdir=workdir()) + "\n")
     if broken:
         listing = "\n".join(f"- {t}" for t in broken[:prompt_limit("broken_tests")])
-        d = replace(d, instruction=spec.instruction.rstrip() + "\n\n## Keep these existing tests passing\n\n"
+        d = replace(d, instruction=d.instruction.rstrip() + "\n\n## Keep these existing tests passing\n\n"
                     "An earlier attempt broke these tests of the repository. The finished change must "
                     f"keep every one of them passing:\n\n{listing}\n")
     task = dock.package(d, folder, cache, keep_lists=False)

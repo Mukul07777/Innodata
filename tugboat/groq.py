@@ -113,11 +113,19 @@ def keep_limits(model: str, headers) -> None:
         LIMITS[model] = seen
 
 
+ORG_ID = re.compile(r"\borg_[A-Za-z0-9]+")
+
+
+def hide(text: str) -> str:
+    """Groq's error messages name the account's organization id; it never reaches a log or a file."""
+    return ORG_ID.sub("org_<hidden>", text)
+
+
 def reason(body: str) -> str:
     try:
-        return json.loads(body)["error"]["message"]
+        return hide(str(json.loads(body)["error"]["message"]))
     except (ValueError, KeyError, TypeError):
-        return body.strip()[:300]
+        return hide(body.strip()[:300])
 
 
 def schema_miss(why: str) -> bool:
@@ -173,7 +181,7 @@ def send(request: dict) -> tuple[dict, Usage]:
         except (urllib.error.URLError, http.client.HTTPException, ConnectionError, TimeoutError) as e:
             drops += 1  # a dropped or refused connection: wait and send again ([groq] network_retries)
             if drops > int(g["network_retries"]):
-                raise ModelError(f"Groq could not be reached: {getattr(e, 'reason', e)}") from e
+                raise ModelError(f"Groq could not be reached: {hide(str(getattr(e, 'reason', e)))}") from e
             wait = min(float(g["max_wait_seconds"]) / 4, 2.0 ** drops)
             time.sleep(wait)
             waited += wait

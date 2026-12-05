@@ -49,3 +49,23 @@ def test_build_works_without_any_run_logs(tmp_path):
     assert d["feed"] == [] and d["run"]["started"] == "--:--"
     ids = [t["id"] for t in d["tasks"]]
     assert "no-color-env" in ids and ids == sorted(ids)
+
+
+def test_run_data_never_shows_a_groq_organization_id():
+    from tugboat.export import hidden
+
+    said = "seed-742: rejected: Request too large in organization `org_01abcDEF` service tier"
+    assert hidden({"feed": [["20:41", said]], "n": 3}) == {
+        "feed": [["20:41", said.replace("org_01abcDEF", "org_<hidden>")]], "n": 3}
+
+
+def test_the_model_table_comes_from_the_settings(monkeypatch):
+    from tugboat.config import settings
+    from tugboat.export import model_rows
+
+    monkeypatch.setenv("TUGBOAT_PROVIDER", "groq")
+    s = settings()
+    rows = model_rows(s)
+    assert rows[0][0] == s["groq"]["generator"] and rows[1][0] == s["groq"]["solver"]
+    assert f"effort {s['groq']['effort'].get(s['models']['effort'], s['models']['effort'])}" in rows[0][2]
+    assert s["groq"]["agent_kwargs"]["reasoning_effort"] in rows[1][2]

@@ -115,8 +115,9 @@ def details(code: str, g: dict, evidence: Path) -> str:
                  f"untraced tests: {', '.join(d['untraced_tests'])}",
                  f"{d.get('leaked_lines', 0)} patch lines leaked into the statement"]
         solve = d.get("solve")
-        parts.append("independent solve waiting for the API key" if solve == "waiting" else
-                     f"independent solve: {solve}" if solve else "")
+        limit = "rate limit" in (d.get("pending") or "")
+        parts.append(f"independent solve waiting for {'the model rate limit' if limit else 'the API key'}"
+                     if solve == "waiting" else f"independent solve: {solve}" if solve else "")
         return "; ".join(p for p in parts if p)
     if code == "G7":
         names = ", ".join(f"`{n}`" for n in d.get("new_names", []))

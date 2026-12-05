@@ -76,3 +76,15 @@ def test_leak_catches_patch_code_and_hints_at_private_names(tmp_path):
 def test_solve_waits_without_a_key(tmp_path, monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     assert g6.solve(tmp_path, tmp_path, None, "claude-sonnet-5-5")["status"] == "waiting"
+
+
+def test_solve_waits_when_the_rate_limit_stops_the_agent(tmp_path, monkeypatch):
+    from tugboat.model import RateLimited
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
+
+    def run_agent(*args, **kwargs):
+        raise RateLimited("G6 solve: m reached its rate limit (tokens per day). Rerun the same run to resume.")
+
+    sv = g6.solve(tmp_path, tmp_path, run_agent, "m")
+    assert sv["status"] == "waiting" and sv["limit"] and "tokens per day" in sv["reason"]
