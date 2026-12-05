@@ -215,7 +215,7 @@ max = "medium"
 max_turns = 80
 proactive_summarization_threshold = 2000
 reasoning_effort = "low"
-model_info = { max_input_tokens = 4500, max_output_tokens = 2000, input_cost_per_token = 0.0, output_cost_per_token = 0.0, litellm_provider = "groq", mode = "chat" }
+model_info = { max_input_tokens = 4000, max_output_tokens = 2000, input_cost_per_token = 0.0, output_cost_per_token = 0.0, litellm_provider = "groq", mode = "chat" }
 llm_kwargs = { max_tokens = 2000, num_retries = 12 }
 
 [prices]
@@ -229,3 +229,15 @@ llm_kwargs = { max_tokens = 2000, num_retries = 12 }
 "qwen/qwen3.8-27b" = { input = 0.0, output = 0.0 }
 cache_read = 0.1          # share of the input price for cache reads
 cache_write = 1.25        # share of the input price for cache writes
+
+[submission]
+# The hackathon's deck template (its Google Slides file, exported as .pptx) and what
+# `python submission/build_deck.py` writes from it. The words on the slides are the team's; every
+# number on them comes from the evidence files, the run logs and this file.
+deck_template = "https://docs.google.com/presentation/d/1fXZJ86GvJ-UnR4C7CkeWoTnzNqC7-gznV7efty8Su50/export/pptx"
+deck = "submission/Tugboat-deck.pptx"
+screenshots = "submission/shots"      # the web app's pages, as PNG files (submission/README.md says how)
+team_name = ""                        # the title slide's blanks: fill these in, or type them on the slide
+team_leader = ""
+demo_video = ""                        # the demo video's link, once uploaded (submission/demo/script.md is its script)
+track = "Track 1, Coding Task Factory"
