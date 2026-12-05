@@ -1,6 +1,6 @@
 # Manual fixes
 
-Made by `tugboat report` on 2026-12-05 20:36. A manual fix is any change to a docked task's files after the pipeline docked it. Each docked task's digest (SHA-256 over its files) is recorded in the run log when it docks; this list compares it with the files now.
+Made by `tugboat report` on 2026-12-06 00:55. A manual fix is any change to a docked task's files after the pipeline docked it. Each docked task's digest (SHA-256 over its files) is recorded in the run log when it docks; this list compares it with the files now.
 
 **0 manual fixes** across 0 pipeline-made tasks.
 

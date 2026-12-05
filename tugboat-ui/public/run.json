@@ -39,7 +39,7 @@
   "Context"
  ],
  "source": {
-  "made_at": "2026-12-05T22:48:09",
+  "made_at": "2026-12-06T00:55:12",
   "runs": [
    "20261205-113736",
    "20261205-195800",
@@ -71,7 +71,7 @@
   "release": "8.5.1",
   "commit": "cf19179",
   "started": "18:25",
-  "now": "22:46",
+  "now": "00:40",
   "elapsed": "22 run logs",
   "budget": 250,
   "target": 20,
@@ -697,6 +697,12 @@
  ],
  "feed": [
   [
+   "23:14",
+   "seed-944",
+   "rejected",
+   "seed-944: rejected: Groq answered 400: Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more details."
+  ],
+  [
    "20:41",
    "seed-3010",
    "rejected",
@@ -929,34 +935,28 @@
    "help-sections",
    "run",
    "help-sections: G6 fairness is waiting"
-  ],
-  [
-   "19:56",
-   "help-sections",
-   "run",
-   "help-sections: G5 sabotage passed"
   ]
  ],
  "stages": [
   [
    "spec",
    "openai/gpt-oss-120b",
-   7,
-   0.029,
-   0.0,
-   0.018,
+   11,
+   0.043,
+   0.001,
+   0.027,
    0,
-   5
+   8
   ],
   [
    "critic",
    "openai/gpt-oss-120b",
-   4,
-   0.016,
-   0.0,
-   0.006,
+   6,
+   0.024,
+   0.001,
+   0.01,
    0,
-   2
+   3
   ],
   [
    "mine",
@@ -986,12 +986,41 @@
    0,
    0,
    0,
-   153
+   157
   ]
  ],
  "misses": [],
  "broke": 0,
- "pipeline": [],
+ "pipeline": [
+  {
+   "seed": "seed-473",
+   "task": "",
+   "status": "waiting",
+   "reason": "build: gpt-oss-120b reached its rate limit (litellm.RateLimitError: RateLimitError: GroqException - Request too large for model `openai/gpt-oss-120b` in organization `org_<hidden>` service tier `on_demand` on tokens per minute (TPM): Limit 8000, Requested 8419, please reduce your message size and try again. Need more tokens? Upgrade to Dev Ti). Rerun the same run to resume.",
+   "run": "groq-run-3"
+  },
+  {
+   "seed": "seed-944",
+   "task": "",
+   "status": "rejected",
+   "reason": "Groq answered 400: Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more details.",
+   "run": "groq-run-3"
+  },
+  {
+   "seed": "seed-3010",
+   "task": "",
+   "status": "waiting",
+   "reason": "build: gpt-oss-120b reached its rate limit (litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-120b` in organization `org_<hidden>` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 196128, Requested 4526. Please try again in 4m42.528s. Need more tokens? Upgrade to Dev Tier ). Rerun the same run to resume.",
+   "run": "groq-run-3"
+  },
+  {
+   "seed": "seed-742",
+   "task": "",
+   "status": "waiting",
+   "reason": "Groq's limit is reached for openai/gpt-oss-120b (Rate limit reached for model `openai/gpt-oss-120b` in organization `org_<hidden>` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199998, Requested 4189. Please try again in 30m8.784s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing); it frees up in about 1809 s. Rerun the same run to resume.",
+   "run": "groq-run-3"
+  }
+ ],
  "configs": [
   "terminus-2 + gpt-oss-120b (Groq)"
  ],

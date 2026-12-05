@@ -1,6 +1,6 @@
 # Validation report
 
-Made by `tugboat report` on 2026-12-05 20:36 from the evidence files in this folder; rerun it after any check.
+Made by `tugboat report` on 2026-12-06 00:55 from the evidence files in this folder; rerun it after any check.
 Base: [click](https://github.com/pallets/click) 8.5.1, commit `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`.
 
 **Census.** 2459 of click's own tests run at the base commit in the task image (2434 passed, 24 skipped, 1 xfailed); every test passes: **True**. Evidence: [chart/census.json](chart/census.json).
@@ -122,4 +122,6 @@ Evidence: [option-separator/](option-separator/) · the task: [../../tasks/click
 
 ## Rejected candidates
 
-None yet: no `tugboat run` has finished. Each rejection lands here with its reason.
+| Run | Seed | Task | Reason |
+| --- | --- | --- | --- |
+| groq-run-3 | seed-944 | - | Groq answered 400: Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more details. |
