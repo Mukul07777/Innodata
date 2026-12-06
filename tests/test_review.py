@@ -306,3 +306,14 @@ def test_the_status_report_ends_with_one_next_command(tmp_path):
     assert "Waiting for your decision (1):" in lines
     assert lines[-1] == "Next: uv run python -m tugboat review (decide what is waiting for you), then " \
                         "uv run python -m tugboat run --run run1"
+
+
+def test_a_person_can_run_a_finished_step_again(tmp_path):
+    from tugboat.ledger import Ledger
+
+    with Ledger(tmp_path / "r", "r", prices={}) as led:
+        with led.step("t", "build") as box:
+            box["result"] = {"ok": False}
+        assert led.step_result("t", "build") == {"ok": False}
+        assert led.retry("t", "build", "the context was fixed") and led.step_result("t", "build") is None
+        assert not led.retry("t", "nope", "x")

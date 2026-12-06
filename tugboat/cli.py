@@ -551,6 +551,26 @@ def review(
 
 
 @app.command()
+def retry(task: str = typer.Argument(..., help="The task's name, such as exception-color-support"),
+          stage: str = typer.Argument("build", help="The step to run again: build, tests, gates, ..."),
+          why: str = typer.Option(..., "--why", help="Why, in a few words: it goes into the run log"),
+          run_name: str = typer.Option(None, "--run", help="Run name (default: the latest run)")) -> None:
+    """Run one finished step of a task again on the next resume, for example a build that failed for
+    a reason since fixed. The old result stays in the run log."""
+    from tugboat.ledger import Ledger
+
+    folder = run_folder(run_name)
+    with Ledger(folder, folder.name) as led:
+        if not led.retry(task, stage, why):
+            steps = [r[0] for r in led.db.execute("SELECT stage FROM steps WHERE run = ? AND task = ? AND status = 'done'",
+                                                  (folder.name, task))]
+            typer.echo(f"{task} has no finished step '{stage}' in {folder.name}."
+                       + (f" Its finished steps: {', '.join(steps)}." if steps else " Check the task's name (tugboat status)."))
+            raise typer.Exit(2)
+    typer.echo(f"{task}: {stage} will run again. Run `{explain.COMMAND} run --run {folder.name}` to continue.")
+
+
+@app.command()
 def status(run: str = typer.Option(None, help="Run name (default: the latest run)")) -> None:
     """What a run did, in plain words: each seed, what waits for you, what waits for the model, what is next."""
     for line in reviews.status_lines(run_folder(run)):

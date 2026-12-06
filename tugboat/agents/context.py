@@ -138,15 +138,34 @@ def trim_context(block: str, focus: str, room: int) -> str:
     if tokens(head) + 80 > room:  # no room for any code
         return opening + "\n(source left out to fit the provider's token limit)\n" + close
     want = words(focus)
+    named = set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+", focus))
+    classes = set(re.findall(r"\b[A-Z][A-Za-z0-9_]+\b", focus))
+    # functions the request calls ("show()") or names in snake_case ("wrap_text", "get_help_record")
+    called = set(re.findall(r"\b([a-z_][A-Za-z0-9_]*)\(", focus)) | set(re.findall(r"\b[a-z]+_[a-z0-9_]+\b", focus))
     scored = []
     for rel, text in FILE.findall(block):
         lines = text.splitlines()
         for name, a, b, header in units(text):
             body = "\n".join(lines[a - 1:b])
             score = len(want & words(body)) + 3 * len(want & words(name))
+            # code the request names outright comes first: "ClickException.show", or the constructor
+            # of a class it names, is what the change edits, however few words it shares
+            if name in named or any(n.endswith("." + name) for n in named):
+                score += 1000
+            elif name.endswith(".__init__") and name.rsplit(".", 1)[0] in classes:
+                score += 500
+            elif "." in name and name.split(".")[0] in classes and name.rsplit(".", 1)[1] in called:
+                score += 300  # "show()" of a class the request names
+            elif "." not in name and name in called:
+                score += 300  # a module-level function the request names
             if score:
                 scored.append((-score, rel, a, b, name, header, body))
     scored.sort(key=lambda s: (s[0], s[1], s[2]))
+    # the code the request names matters more than the map of everything else: when it would not fit
+    # beside the code map, the map goes
+    must = sum(tokens(s[6]) + 40 for s in scored if -s[0] >= 300)
+    if must and tokens(head) + 40 + must > room and head != opening + "\n":
+        head = opening + "\n"
     left = room - tokens(head) - 40
     chosen: dict[str, list] = {}
     for neg, rel, a, b, name, header, body in scored:

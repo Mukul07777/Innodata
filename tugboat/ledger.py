@@ -149,6 +149,16 @@ class Ledger:
                               (self.run, task, stage)).fetchone()
         return json.loads(row[1]) if row and row[0] == "done" else None
 
+    def retry(self, task: str, stage: str, why: str) -> bool:
+        """Let a finished step run again on the next resume (a person's choice, after a fix). The old
+        result stays in the row, marked "retried", and the request is an event. False: no such step."""
+        with self.lock, self.db:
+            done = self.db.execute("UPDATE steps SET status = 'retried' WHERE run = ? AND task = ? AND stage = ? "
+                                   "AND status = 'done'", (self.run, task, stage)).rowcount
+        if done:
+            self.event(task, stage, "review", f"{task}: you asked to run {stage} again: {why}")
+        return bool(done)
+
     def _set_step(self, task, stage, status, started, finished, seconds, result) -> None:
         with self.lock, self.db:
             self.db.execute("INSERT OR REPLACE INTO steps VALUES (?,?,?,?,?,?,?,?)",

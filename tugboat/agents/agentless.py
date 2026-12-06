@@ -188,12 +188,14 @@ class Agentless:
     def __init__(self, model: Model, stage: str, role: str, system_text: str):
         self.model, self.stage, self.role, self.system_text = model, stage, role, system_text
 
-    def attempt(self, key: str, part: str, statement: str, feedback: str, effort: str) -> dict:
+    def attempt(self, key: str, part: str, statement: str, feedback: str, effort: str, n: int = 0) -> dict:
         repo = settings()["repo"]
         system = system_blocks(repo_context(part), self.system_text.replace("{repo}", repo["name"]))
         prompt = f"<statement>\n{statement.strip()}\n</statement>\n"
         if feedback:
-            prompt += f"\n<previous_attempt>\n{feedback.strip()}\n</previous_attempt>\n"
+            # the attempt's number makes every retry a new request: the run log answers a request it
+            # has seen from its cache, so the same feedback twice would only return the same answer
+            prompt += f"\n<previous_attempt number=\"{n}\">\n{feedback.strip()}\n</previous_attempt>\n"
         prompt += "\nWrite the edits."
         return self.model.json(key, self.stage, model_id(self.role), system, prompt, EDITS_SCHEMA, effort=effort)
 
@@ -205,7 +207,7 @@ class Agentless:
         cfg = settings()["groq"] if provider() == "groq" else settings()["models"]
         effort = cfg.get("agentless_effort") or settings()["models"]["effort"]
         for n in range(attempts):
-            answer = self.attempt(key, spec.surface, statement, feedback, effort)
+            answer = self.attempt(key, spec.surface, statement, feedback, effort, n)
             row = {"attempt": n, "plan": answer.get("plan", ""), "edits": len(answer.get("edits", []))}
             try:
                 files = apply_edits(answer.get("edits", []))
@@ -218,6 +220,13 @@ class Agentless:
             except EditError as e:
                 feedback = (f"Your edits could not be applied: {e}. Copy search blocks exactly from the files "
                             "shown, and send every edit again.")
+                missed = re.match(r"edit (\d+): the search text", str(e))
+                edits = answer.get("edits") or []
+                if missed and int(missed.group(1)) <= len(edits):
+                    # shown again, its names bring the real code of what it meant into the excerpts
+                    feedback += ("\nThe search block that was not found (it is not the file's real text; "
+                                 "find the real lines in the file shown):\n"
+                                 + str(edits[int(missed.group(1)) - 1].get("search", ""))[:1200])
                 history.append({**row, "reward": None, "problem": str(e)})
                 say(f"  {self.stage} attempt {n + 1}: {e}")
                 continue
