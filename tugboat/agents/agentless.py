@@ -50,7 +50,8 @@ EDITS_SCHEMA = {
         "plan": {"type": "string"},
         "edits": {"type": "array", "items": {
             "type": "object",
-            "properties": {"file": {"type": "string"}, "search": {"type": "string"}, "replace": {"type": "string"}},
+            "properties": {"file": {"type": "string"}, "inside": {"type": "string"}, "search": {"type": "string"},
+                           "replace": {"type": "string"}},
             "required": ["file", "search", "replace"], "additionalProperties": False}},
     },
     "required": ["plan", "edits"],
@@ -65,6 +66,10 @@ RULES = """How to answer:
   ten). "replace" is the new text for that block. To add code, search for the lines next to where
   it goes and repeat them in replace with the new lines added. Use an empty search only to create a
   new file, with its whole text in replace.
+- "inside": the class, method or function the search block is in, written ClassName,
+  ClassName.method or function_name, or "" for code at module level and for a new file. The search
+  is looked for only there, so a line such as "def show(self, file=None):" that several classes
+  share is found in the one you mean.
 - Edits to one file apply in order, each to the text the earlier ones left.
 - Change only the library's code; never tests or documentation. Keep every existing behaviour the
   statement does not change: the repository's own tests must keep passing.
@@ -114,6 +119,82 @@ def unelide(search: str, new: str, text: str) -> tuple[str, str, int]:
     return search, r, at
 
 
+def scope(text: str, inside: str) -> tuple[int, int] | None:
+    """Where the class, method or function named `inside` ("Option", "Option.__init__", "wrap_text") is
+    in a source text, as character offsets from its first decorator to its last line; None if absent."""
+    import ast
+
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return None
+    want = [p for p in inside.strip().removesuffix("()").split(".") if p]
+    lines = text.splitlines(keepends=True)
+    offsets = [0]
+    for ln in lines:
+        offsets.append(offsets[-1] + len(ln))
+
+    def find(body, names):
+        for node in body:
+            if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == names[0]:
+                if len(names) == 1:
+                    first = min([node.lineno, *(d.lineno for d in node.decorator_list)])
+                    return offsets[first - 1], offsets[node.end_lineno or node.lineno]
+                return find(node.body, names[1:])
+        return None
+
+    return find(tree.body, want) if want else None
+
+
+def indent_of(line: str) -> str:
+    return line[:len(line) - len(line.lstrip(" \t"))]
+
+
+def reindent(text: str, old: str, new: str) -> str:
+    """`text` with the indentation `old` at the start of each line changed to `new`."""
+    out = []
+    for ln in text.split("\n"):
+        if ln.strip() and ln.startswith(old):
+            ln = new + ln[len(old):]
+        elif ln.strip() and not old:
+            ln = new + ln
+        out.append(ln)
+    return "\n".join(out)
+
+
+def place(text: str, search: str, new: str) -> str:
+    """`text` with the one block matching `search` replaced by `new`. Tried in turn: the exact text; the
+    text with trailing spaces and blank-line indentation ignored; the text at another indentation (a
+    model often copies a method from its "def" without the class's indentation), the replacement then
+    moved to the file's indentation. Raises EditError("missing", 0) or EditError("many", count)."""
+    found = text.count(search)
+    if found == 1:
+        return text.replace(search, new, 1)
+    if found > 1:
+        raise EditError("many", found)
+    rows = search.strip("\n").split("\n")
+    loose = re.compile(r"[ \t]*\n".join(re.escape(x.rstrip()) for x in rows))
+    hits = list(loose.finditer(text))
+    if len(hits) == 1:
+        a, b = hits[0].span()
+        return text[:a] + new.strip("\n") + text[b:]
+    if len(hits) > 1:
+        raise EditError("many", len(hits))
+    first = next((r for r in rows if r.strip()), "")
+    base = indent_of(first)
+    body = [r[len(base):] if r.startswith(base) else r.lstrip(" \t") for r in rows]
+    body = body[next(k for k, r in enumerate(body) if r.strip()):]  # from the first line with text
+    shifted = re.compile(r"(?m)^(?P<ind>[ \t]*)" + re.escape(body[0].rstrip()) + "".join(
+        r"[ \t]*\n" + ((r"(?P=ind)" + re.escape(r.rstrip())) if r.strip() else "") for r in body[1:]))
+    hits = list(shifted.finditer(text))
+    if len(hits) != 1:
+        raise EditError("many", len(hits)) if hits else EditError("missing", 0)
+    a, b = hits[0].span()
+    to = hits[0].group("ind")
+    ours = indent_of(next((r for r in new.strip("\n").split("\n") if r.strip()), ""))
+    return text[:a] + reindent(new.strip("\n"), ours, to + ours[len(base):] if ours.startswith(base) else to) + text[b:]
+
+
 def apply_edits(edits: list[dict], read=source) -> dict[str, tuple[str, str]]:
     """{file: (text at the base commit, text after the edits)}. Raises EditError naming the first edit
     that cannot be applied: a file outside the library's code, a search that is missing or not unique."""
@@ -138,28 +219,27 @@ def apply_edits(edits: list[dict], read=source) -> dict[str, tuple[str, str]]:
         if now is None:
             raise EditError(f"edit {i}: {rel} does not exist at the base commit")
         search, new, start = unelide(search, new, now)
-        if start:  # the search was anchored to a class: look only inside it
-            head, now = now[:start], now[start:]
-            try:
-                done = apply_edits([{"file": rel, "search": search, "replace": new}], read=lambda _r: now)
-            except EditError as err:
-                reason = str(err).split(": ", 1)[1]  # drop the inner "edit 1: "
-                raise EditError(f"edit {i}: {reason}") from None
-            files[rel] = (base, head + done[rel][1])
-            continue
-        found = now.count(search)
-        if found == 0:  # models often get the trailing newline or the indentation of blank lines wrong
-            loose = re.compile(r"[ \t]*\n".join(re.escape(x.rstrip()) for x in search.strip("\n").split("\n")))
-            hits = list(loose.finditer(now))
-            if len(hits) != 1:
-                raise EditError(f"edit {i}: the search text is not in {rel}" if not hits else
-                                f"edit {i}: the search text occurs {len(hits)} times in {rel}; include more lines")
-            a, b = hits[0].span()
-            files[rel] = (base, now[:a] + new.strip("\n") + now[b:])
-            continue
-        if found > 1:
-            raise EditError(f"edit {i}: the search text occurs {found} times in {rel}; include more lines")
-        files[rel] = (base, now.replace(search, new, 1))
+        a, b = (start, len(now)) if start else (0, len(now))
+        inside = (e.get("inside") or "").strip()
+        where = f" in {rel}"
+        if inside:
+            span = scope(now, inside)
+            if span:  # look only inside the named class or function
+                a, b = span
+                where = f" inside {inside} in {rel}"
+        try:
+            files[rel] = (base, now[:a] + place(now[a:b], search, new) + now[b:])
+        except EditError as err:
+            if inside and (a, b) != (0, len(now)):
+                try:  # the name was wrong but the block may still be unique in the whole file
+                    files[rel] = (base, now[:start] + place(now[start:], search, new))
+                    continue
+                except EditError:
+                    pass
+            n = err.args[1] if len(err.args) > 1 else 0
+            raise EditError(f"edit {i}: the search text is not{where}" if n == 0 else
+                            f"edit {i}: the search text occurs {n} times{where}; include more lines, or name the "
+                            "class or function it is inside") from None
     return files
 
 

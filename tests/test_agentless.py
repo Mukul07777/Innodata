@@ -127,3 +127,26 @@ def test_search_copied_from_an_excerpt_is_anchored_to_its_class():
     now = files["src/click/x.py"][1]
     assert "class A:\n    def f(self):\n        return 1" in now  # the same lines in A are untouched
     assert "    code = 2\n\n    def f(self):\n        return 3" in now  # B keeps what "..." stood for
+
+
+SHARED = ("class A:\n    def show(self):\n        return 1\n\n\n"
+          "class B:\n    def show(self):\n        return 1\n")
+
+
+def test_inside_names_which_of_several_equal_blocks_to_change():
+    edit = {"file": "src/click/x.py", "inside": "B.show", "search": "        return 1", "replace": "        return 2"}
+    now = agentless.apply_edits([edit], read=lambda _r: SHARED)["src/click/x.py"][1]
+    assert now == SHARED.replace("class B:\n    def show(self):\n        return 1",
+                                 "class B:\n    def show(self):\n        return 2")
+    with pytest.raises(EditError, match="occurs 2 times in src/click/x.py; include more lines, or name"):
+        agentless.apply_edits([{**edit, "inside": ""}], read=lambda _r: SHARED)
+
+
+def test_a_search_copied_without_the_class_indentation_still_applies_at_the_right_depth():
+    edit = {"file": "src/click/x.py", "inside": "B",
+            "search": "def show(self):\n    return 1", "replace": "def show(self, x=0):\n    return 1 + x"}
+    now = agentless.apply_edits([edit], read=lambda _r: SHARED)["src/click/x.py"][1]
+    assert "class B:\n    def show(self, x=0):\n        return 1 + x\n" in now
+    assert "class A:\n    def show(self):\n        return 1\n" in now
+    with pytest.raises(EditError, match="is not inside B in src/click/x.py"):
+        agentless.apply_edits([{**edit, "search": "def hide(self):"}], read=lambda _r: SHARED)
