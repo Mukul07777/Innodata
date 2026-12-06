@@ -17,6 +17,7 @@ run log.
 | 12:4x | run provider | Switched groq-run-3 to the local model (`--provider local`) | You chose a model on this machine. qwen2.5-coder:7b through Ollama, fully on the RTX 4050: no key, no limit |
 | 12:5x | seed-742.spec | Edit, then go on | The local model's statement had R1 backwards (an error unless require_space is True), and R6 contradicted R1. Rewritten after reading click 8.5.1's `_match_short_opt`, as 9 checkable rules: `-hlocalhost` refused with `Error: Option '-h' requires a space before its value.`, grouped `-vhlocalhost` too, long forms untouched. Edit file: `runs/groq-run-3/review-edits/seed-742.spec.json` |
 | 12:5x | exception-color-support build, preserve-single-newlines redo 1 | Run again (`tugboat retry`) | The local model wrote one-line searches that several classes share, and dropped the class indentation. Tugboat now takes an `inside` name for each edit and matches at any indentation (`f9aad5c`) |
+| 13:0x | run provider | Back to Groq (`--provider groq`); all three builds queued again | On the local qwen2.5-coder:7b, #944 failed 8 attempts even with exact feedback, #742 looped until cut off, and #3010 searched for methods click does not have. A 7B model that fits a 6 GB GPU cannot write these changes. The local provider stays for anyone with a bigger GPU. The run resumes on gpt-oss once its allowance frees (about 20:05) |
 
 ## Built overnight (none of it uses Groq tokens)
 
@@ -32,3 +33,4 @@ run log.
 | `87ca627` | Review prompt: typing "redo" no longer records reject (only the first letter was read); a decision made elsewhere while the screen is open is reported plainly; a command typed at the prompt gets a hint | You hit the second one this morning |
 | `2fac4d8`, `beef173` | The local provider: a model on this machine through Ollama (`tugboat run --provider local`), every layer on the GPU (40 tokens/s written, 1,600 read); `tugboat doctor` checks Ollama, the model and the GPU settings | No key, no daily limit |
 | `f9aad5c` | Each edit can name the class or function it is inside, and a search at another indentation still applies, re-indented | A small model's edits were ambiguous or mis-indented |
+| `361d90a`, `32c79c7` | An edit's class is found even while an earlier edit leaves the file unparsed, and a block is never applied to a class other than the one named; a cut-off answer in the run log is asked again instead of reused | Found on the local model; both apply to every model |
