@@ -75,6 +75,8 @@ def body_of(request: dict) -> dict:
                         "num_predict": int(request.get("max_tokens") or c["max_output_tokens"]),
                         "temperature": float(c.get("temperature", 0.2))},
             "keep_alive": c.get("keep_alive", "30m")}
+    if c.get("gpu_layers") is not None:  # layers on the GPU; more than the model has puts all of it there
+        body["options"]["num_gpu"] = int(c["gpu_layers"])
     fmt = request.get("output_config", {}).get("format")
     if fmt:
         body["format"] = fmt["schema"]

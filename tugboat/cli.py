@@ -815,6 +815,9 @@ def doctor() -> None:
             line(local.has(lm), f"the local model {lm} is downloaded" + ("; use it with: tugboat run --provider local"
                                                                          if provider() != "local" else ""),
                  f"ollama pull {lm}  (a one-time download)")
+        fast = all(os.environ.get(k) == v for k, v in (("OLLAMA_FLASH_ATTENTION", "1"), ("OLLAMA_KV_CACHE_TYPE", "q8_0")))
+        line(fast, "Ollama is set to fit the whole model on the GPU (flash attention, q8_0 context cache)",
+             "set OLLAMA_FLASH_ATTENTION=1 and OLLAMA_KV_CACHE_TYPE=q8_0 for your user, then restart Ollama")
     waiting = [i for f in reviews.run_folders(ROOT / "runs") for i in reviews.pending(f)]
     line(not waiting, "nothing waits for your decision" if not waiting else
          f"{len(waiting)} decision{'s' if len(waiting) != 1 else ''} wait for you", f"{explain.COMMAND} review --all")

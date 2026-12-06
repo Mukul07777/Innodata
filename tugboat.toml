@@ -264,6 +264,10 @@ max_output_tokens = 4096
 temperature = 0.2
 timeout_seconds = 900               # a long answer on a laptop GPU takes minutes
 keep_alive = "30m"                  # how long Ollama keeps the model loaded between calls
+# Every layer on the GPU (Ollama alone left a quarter of the model on the CPU, about half the speed).
+# It fits a 6 GB card with Ollama's flash attention and q8_0 context cache, which `tugboat doctor` checks
+# (OLLAMA_FLASH_ATTENTION=1, OLLAMA_KV_CACHE_TYPE=q8_0). Remove the line to let Ollama choose.
+gpu_layers = 99
 build_mode = "agentless"            # Harbor agents need tool calls a small model does not make reliably
 solve_mode = "agentless"
 harbor_agent = "terminus-2"
