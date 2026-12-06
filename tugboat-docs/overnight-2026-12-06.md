@@ -34,3 +34,13 @@ run log.
 | `2fac4d8`, `beef173` | The local provider: a model on this machine through Ollama (`tugboat run --provider local`), every layer on the GPU (40 tokens/s written, 1,600 read); `tugboat doctor` checks Ollama, the model and the GPU settings | No key, no daily limit |
 | `f9aad5c` | Each edit can name the class or function it is inside, and a search at another indentation still applies, re-indented | A small model's edits were ambiguous or mis-indented |
 | `361d90a`, `32c79c7` | An edit's class is found even while an earlier edit leaves the file unparsed, and a block is never applied to a class other than the one named; a cut-off answer in the run log is asked again instead of reused | Found on the local model; both apply to every model |
+
+## 15:30, after raising Groq's daily share to 95% (the team's decision)
+
+- seed-944.patch (exception-color-support): redo. The approach was right (an `error_fg` on ClickException,
+  passed through UsageError), but the edits repeated lines, left a `...` line and called
+  `super().__init__` twice. click's tests still passed, but this is not code a maintainer would take.
+- seed-3010.patch-2 (preserve-single-newlines): redo. It turned single newlines into paragraph breaks,
+  which puts a blank line between them: the opposite of the statement.
+- seed-742 (require-space-option): set aside by the pipeline after 4 agentless attempts whose edits
+  did not land in the class they named.
