@@ -214,7 +214,7 @@ tokens_per_minute = 8000
 # its own use from every run log and stops at daily_share of daily_tokens, so the key is never run to its
 # limit: the rest of the day stays free for anything else, and refused requests (not logged) fit in it.
 daily_tokens = 200000
-daily_share = 0.75
+daily_share = 0.95
 prompt_tokens = 4800
 framing_tokens = 300                # what a request's roles and separators add to its text, by the same estimate
 max_output_tokens = 8192
