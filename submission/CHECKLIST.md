@@ -50,7 +50,11 @@ solving blind, waits for model tokens.
   (200,000 tokens a day per model) its builds have not yet produced a task that passes every gate.
   Each attempt and its reason is in `runs/groq-run-3/` and `tugboat-docs/overnight-2026-12-06.md`.
 - A Claude key (`ANTHROPIC_API_KEY` in `.env`) runs the same pipeline on Claude, which the pipeline
-  was designed for.
+  was designed for. Everything for that is ready, so the key is the only thing left to add. `opus.bat` (or `tugboat opus`)
+  checks the key for free, makes new tasks on Opus 5.5 with the review stops, runs G6 on every task and
+  the official checks, and writes a summary. Its requests are tested against a fake Anthropic server
+  (`tests/test_claude_offline.py`), and Harbor's Claude Code agent was dry-run with a fake key
+  (`runs/opus-smoke`).
 
 ## Before you submit
 

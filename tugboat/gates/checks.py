@@ -56,6 +56,8 @@ def run_agent(task: Path, agent: str, attempts: int, jobs: Path, job: str, extra
     """Run an agent on the task `attempts` times, side by side, and read every trial's verifier."""
     args = ["run", "-p", harbor.in_container(task), "-a", agent, "-k", str(attempts), "-n", str(attempts)]
     args += extra or []
+    if agent not in ("oracle", "nop"):  # a real agent installs itself first (claude-code: Node, then the CLI)
+        args += ["--agent-setup-timeout-multiplier", str(settings()["harbor"]["agent_setup_timeout_multiplier"])]
     args += ["-o", harbor.in_container(jobs), "--job-name", job, "-y", "-q"]
     harbor.run(args, capture_output=True, encoding="utf-8", errors="replace")
     trials = []

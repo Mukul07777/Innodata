@@ -52,6 +52,9 @@ canary = "tugboat-canary-7f3e2a91-5c4d-4b8e-9a61-2d0c8e4f1b37"
 [harbor]
 version = "0.25.0"
 runner_image = "tugboat-runner"
+# Harbor gives an agent 360 s to install itself in the task container. claude-code needs Node from apt, then
+# its own download, which took longer than that here (runs/opus-smoke, 6 Dec 2026), so real agents get 4x.
+agent_setup_timeout_multiplier = 4
 
 [gates]
 reference_runs = 3        # G2 runs the reference this many times, side by side
@@ -156,6 +159,9 @@ triage = "claude-sonnet-5-5"      # sorts open issues into seeds (a role left ou
 max_output_tokens = 32000         # cap on one answer
 effort = "high"                   # reasoning effort of a call that does not set its own
 concurrency = 4                   # model calls in flight at once
+# When Claude declines a request, Anthropic's API can answer it on another model in the same call
+# ("default": the API picks the model by the kind of decline; "" turns this off).
+refusal_fallback = "default"
 # The Harbor agent that writes the reference patch (Builder) and solves blind (G6) on Claude, and the
 # LiteLLM provider prefix of its model names.
 harbor_agent = "claude-code"

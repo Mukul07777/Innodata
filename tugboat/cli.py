@@ -828,6 +828,21 @@ def doctor() -> None:
 
 
 @app.command()
+def opus(
+    target: int = typer.Option(3, help="New tasks to make with the pipeline"),
+    budget: float = typer.Option(40.0, help="Stop once this run's model calls reach this many US dollars"),
+    name: str = typer.Option("opus-run-1", "--run", help="Run name; the same name resumes where it stopped"),
+    skip_make: bool = typer.Option(False, "--skip-make", help="Do not make new tasks; only G6 and the official checks"),
+    skip_g6: bool = typer.Option(False, "--skip-g6", help="Do not run G6"),
+) -> None:
+    """Everything that waits for a Claude key, in one go: check the key (free), make new tasks on Opus 5.5
+    with your review stops, G6 on every task, the official nop/oracle checks, and a summary."""
+    from tugboat.opus import go
+
+    raise typer.Exit(go(target, budget, name, skip_make, skip_g6, say=typer.echo))
+
+
+@app.command()
 def version() -> None:
     """Show the versions Tugboat runs with."""
     typer.echo(f"tugboat {__version__}, harbor {settings()['harbor']['version']} (runner image), "

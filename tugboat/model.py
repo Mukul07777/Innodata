@@ -159,21 +159,56 @@ def system_blocks(*texts: str) -> list[dict]:
     return [{"type": "text", "text": t, "cache_control": {"type": "ephemeral"}} for t in texts if t]
 
 
+FALLBACK_BETA = "server-side-fallback-2026-07-01"
+
+
 def sdk_send(request: dict) -> tuple[dict, Usage]:
-    """One streamed call through the Anthropic SDK (long outputs never hit a request timeout)."""
+    """One streamed call through the Anthropic SDK (long outputs never hit a request timeout).
+
+    With [models] refusal_fallback = "default", a request the model declines is answered by the model
+    Anthropic's API picks for that kind of decline, inside the same call; only the text after the last
+    switch is the answer. The run log keeps the request as sent, so a replay matches it."""
     import anthropic
 
+    from tugboat.config import settings
+
     client = anthropic.Anthropic(max_retries=4)
-    with client.messages.stream(**request) as stream:
-        message = stream.get_final_message()
-    text = "".join(b.text for b in message.content if b.type == "text")
+    fallback = settings()["models"].get("refusal_fallback", "")
+    if fallback:
+        stream = client.beta.messages.stream(**request, betas=[FALLBACK_BETA], fallbacks=fallback)
+    else:
+        stream = client.messages.stream(**request)
+    with stream as s:
+        message = s.get_final_message()
+    blocks = list(message.content)
+    switches = [i for i, b in enumerate(blocks) if b.type == "fallback"]
+    if switches:
+        blocks = blocks[switches[-1] + 1:]
+    text = "".join(b.text for b in blocks if b.type == "text")
     u = message.usage
     usage = Usage(input_tokens=u.input_tokens or 0,
                   cache_read_tokens=getattr(u, "cache_read_input_tokens", 0) or 0,
                   cache_write_tokens=getattr(u, "cache_creation_input_tokens", 0) or 0,
                   output_tokens=u.output_tokens or 0)
     return {"text": text, "stop_reason": message.stop_reason, "model": message.model,
-            "request_id": getattr(message, "_request_id", None)}, usage
+            "request_id": getattr(message, "_request_id", None), "fell_back": bool(switches)}, usage
+
+
+def check_claude() -> str:
+    """Confirm the Claude key and the generator model without spending tokens: token counting is free.
+    Returns the model it reached; raises the SDK's error (bad key, no access to the model) otherwise."""
+    import anthropic
+
+    model = settings_models()["generator"]
+    anthropic.Anthropic(max_retries=2).messages.count_tokens(
+        model=model, messages=[{"role": "user", "content": "ping"}])
+    return model
+
+
+def settings_models() -> dict:
+    from tugboat.config import settings
+
+    return settings()["models"]
 
 
 class Model:
@@ -185,7 +220,8 @@ class Model:
         models = settings()["models"]
         concurrency = concurrency or int(models["concurrency"])
         self.ledger = ledger
-        self.budget = budget_usd if budget_usd is not None else float(budget["usd_total"])
+        cap = os.environ.get("TUGBOAT_BUDGET_USD")  # a run's own cap, such as tugboat opus --budget
+        self.budget = budget_usd if budget_usd is not None else float(cap or budget["usd_total"])
         self.task_budget = (task_budget_usd if task_budget_usd is not None
                             else float(budget["usd_per_ready_task"]) * 2)
         self.gate = threading.BoundedSemaphore(max(1, concurrency))

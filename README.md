@@ -62,6 +62,26 @@ API key (G6's second-model solve) shows "wait" unless `.env` has `ANTHROPIC_API_
 `GROQ_API_KEY`. It also writes `evidence/click-cf19179/REPORT.md`. On Windows, run
 `uv run python -m tugboat judge` instead, which does the same without Compose.
 
+## On Claude Opus 5.5: one key, one command
+
+1. Put `ANTHROPIC_API_KEY=sk-ant-...` in `.env` (from console.anthropic.com > API keys).
+2. Double-click `opus.bat`, or run `uv run python -m tugboat opus`.
+
+It checks the key for free (token counting costs nothing), then makes 3 new tasks with Claude Opus 5.5
+from open click issues, stopping at each review stop for your decision. Then it runs G6 on every task,
+where Claude Sonnet 5.5 solves each one blind, and the guide's official nop/oracle checks. It ends with
+`runs/opus-run-1/opus-summary.json`. The run stops by itself once its model calls reach $40
+(`--budget`), and running the command again resumes it. `--target`, `--skip-make` and `--skip-g6` change
+what it does. The Claude Code agent that writes reference patches inside Harbor bills the same key; for a
+hard cap, also set a spending limit in the Console.
+
+What is checked before any key exists: `tests/test_claude_offline.py` sends Tugboat's real requests
+through the Anthropic SDK to a fake server on this machine and checks them against what Opus 5.5
+accepts: adaptive thinking, effort, the JSON schema, the refusal fallback, and no sampling settings or
+prefill. A dry run of Harbor's Claude Code agent with a fake key (`runs/opus-smoke`) showed its setup
+needs more than Harbor's default 360 s here, so real agents get 4x (`[harbor]
+agent_setup_timeout_multiplier`).
+
 ## Make new tasks
 
 Put a key in `.env` (`.env.example` shows the format): `ANTHROPIC_API_KEY=...` for Claude, or
