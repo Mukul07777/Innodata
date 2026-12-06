@@ -1,7 +1,11 @@
-"""Tugboat demo video: animated light-theme scenes + real command output + Indian English narration.
+"""Tugboat demo video: animated scenes, real command output, a natural Indian English voice, captions
+that follow each spoken word, and a soft music bed.
 
-Run from the scratchpad video folder:
+  uv run --with edge-tts --with imageio-ffmpeg python tts.py      # voice + word timings
+  uv run --with numpy python music.py 160                         # music bed
   uv run --with playwright --with imageio-ffmpeg python make_video.py [--preview]
+
+Every animation is timed to the word that introduces it (words.json), so the picture follows the voice.
 """
 import html, json, re, subprocess, sys, time
 from pathlib import Path
@@ -9,308 +13,360 @@ from pathlib import Path
 import imageio_ffmpeg
 
 HERE = Path(__file__).resolve().parent
-REPO = Path("C:/Users/HP/Desktop/INNODATA")
+REPO = HERE.parent.parent
 EDGE = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
 FPS = 30
 FF = imageio_ffmpeg.get_ffmpeg_exe()
-LEAD, TAIL = 0.6, 0.9  # silence before and after each scene's narration
+LEAD, TAIL = 0.35, 0.55  # silence before and after each scene's voice
 
 dur = json.loads((HERE / "durations.json").read_text())
+WORDS = json.loads((HERE / "words.json").read_text())
 order = [n for n, _ in json.loads((HERE / "narration.json").read_text(encoding="utf-8"))]
 scene_len = {n: round(dur[n] + LEAD + TAIL, 2) for n in order}
 TOTAL = sum(scene_len.values())
 
 
+def cue(scene: str, word: str, nth: int = 1, d: float = 0.0) -> float:
+    """Seconds into the scene when `word` (its nth match, by prefix, any case) starts being spoken."""
+    want = word.lower()
+    seen = 0
+    for off, _, w in WORDS[scene]:
+        if re.sub(r"[^\w-]", "", w.lower()).startswith(want):
+            seen += 1
+            if seen == nth:
+                return round(off + LEAD + d, 2)
+    raise KeyError(f"{scene}: no word {word!r} (#{nth})")
+
+
 def cap(name: str) -> str:
-    text = (HERE / "cap" / name).read_text(encoding="utf-8", errors="replace")
-    return re.sub(r"\x1b\[[0-9;]*m", "", text)
+    return re.sub(r"\x1b\[[0-9;]*m", "", (HERE / "cap" / name).read_text(encoding="utf-8", errors="replace"))
 
 
 def esc(s: str) -> str:
     return html.escape(s, quote=True)
 
 
-def term_lines(lines, start, end, cls=""):
-    """Terminal output lines appearing evenly between start and end seconds."""
+def term_lines(lines, start, end):
     out, n = [], max(1, len(lines))
     for i, ln in enumerate(lines):
         at = start + (end - start) * i / n
-        c = "ok" if "[ok]" in ln else "warn" if "[!!]" in ln or "fix:" in ln else ""
-        ln = esc(ln).replace("[ok]", '<b class="g">[ok]</b>').replace("[!!]", '<b class="a">[!!]</b>')
-        out.append(f'<div class="ln {c} {cls}" data-at="{at:.2f}">{ln or "&nbsp;"}</div>')
+        cls = "warn" if "[!!]" in ln or "fix:" in ln else "dim" if ln.startswith("  ") and "[" not in ln else ""
+        ln = esc(ln).replace("[ok]", '<b class="g">✔ ok</b>').replace("[!!]", '<b class="a">▲ !!</b>')
+        out.append(f'<div class="ln {cls}" data-at="{at:.2f}" data-anim="fade">{ln or "&nbsp;"}</div>')
     return "\n".join(out)
 
 
-def terminal(cmd, lines_html, title="Windows Terminal  ·  INNODATA", cmd_at=0.8, h=760):
-    return f'''<div class="term" style="height:{h}px" data-at="0.2">
+def terminal(cmd, body, cmd_at, title="PowerShell  ·  C:\\INNODATA"):
+    return f'''<div class="term" data-at="0.15">
   <div class="bar"><i></i><i></i><i></i><span>{title}</span></div>
-  <div class="body"><div class="cmd"><span class="p">PS C:\\INNODATA&gt;</span> <span data-type="{cmd_at}" data-full="{esc(cmd)}"></span><span class="cur"></span></div>
-  {lines_html}</div></div>'''
+  <div class="body"><div class="cmd"><span class="p">❯</span> <span data-type="{cmd_at}" data-full="{esc(cmd)}"></span><span class="cur"></span></div>
+  {body}</div></div>'''
 
 
-def scene(name, inner, chapter):
-    return f'<section class="scene" data-name="{name}" data-dur="{scene_len[name]}" data-chapter="{esc(chapter)}">{inner}</section>'
+def scene(name, inner, chapter, kind=""):
+    return (f'<section class="scene {kind}" data-name="{name}" data-dur="{scene_len[name]}" '
+            f'data-chapter="{esc(chapter)}">{inner}</section>')
 
 
-# ---------------------------------------------------------------- scenes
 S = []
+shots = REPO / "submission" / "shots"
 
+# ---------------------------------------------------------------- 1 title: the pixel harbour, then the name
 S.append(scene("title", f'''
-<div class="hero">
-  <div class="kick" data-at="0.3">INNODATA AI HACKATHON · TRACK 1 · CODING TASK FACTORY</div>
-  <h1 class="mega" data-at="0.7">Tugboat</h1>
-  <p class="lead" data-at="1.4">Real feature requests in. Proven Harbor tasks out.</p>
-  <div class="chips" data-at="2.4"><span>Team Avengers Assemble</span><span>Leader: Mukul</span><span>pallets/click 8.5.1</span><span>Harbor 0.25</span></div>
-</div>
-<svg class="waves" viewBox="0 0 3840 260" preserveAspectRatio="none" data-drift="60">
-  <path d="M0 120 Q 240 60 480 120 T 960 120 T 1440 120 T 1920 120 T 2400 120 T 2880 120 T 3360 120 T 3840 120 V260 H0Z" fill="#DDF1F2"/>
-  <path d="M0 170 Q 240 120 480 170 T 960 170 T 1440 170 T 1920 170 T 2400 170 T 2880 170 T 3360 170 T 3840 170 V260 H0Z" fill="#B9E3E6"/>
-</svg>
-<div class="boat" data-bob="1"><svg width="220" height="150" viewBox="0 0 220 150"><rect x="70" y="30" width="60" height="45" rx="6" fill="#0F1B2D"/><rect x="82" y="40" width="14" height="14" rx="3" fill="#FCD34D"/><rect x="104" y="40" width="14" height="14" rx="3" fill="#FCD34D"/><rect x="92" y="5" width="18" height="30" rx="3" fill="#0E7C86"/><path d="M10 75 H210 L180 130 H40 Z" fill="#0E7C86"/><rect x="10" y="72" width="200" height="8" rx="4" fill="#0F1B2D"/></svg></div>
-''', "Introduction"))
+<div class="full" data-kb="1" data-out="{cue('title', 'and', 1, -0.3)}"><img src="{(shots / 'home.png').as_uri()}"></div>
+<div class="hero" >
+  <div class="kick" data-at="{cue('title', 'and', 1)}">INNODATA AI HACKATHON 2026 · TRACK 1</div>
+  <h1 class="mega grad" data-at="{cue('title', 'Tugboat')}">Tugboat</h1>
+  <p class="lead" data-at="{cue('title', 'factory')}">Real feature requests in. <b>Proven coding tasks</b> out.</p>
+  <div class="chips" data-at="{cue('title', 'AI')}"><span>🛡 Team Avengers Assemble</span><span>Leader: Mukul</span><span>pallets/click 8.5.1</span><span>Harbor 0.25</span></div>
+</div>''', "Introduction", "dark-start"))
 
-S.append(scene("problem", '''
-<h2 class="t" data-at="0.2">Why another way to make coding tasks?</h2>
+# ---------------------------------------------------------------- 2 problem
+S.append(scene("problem", f'''
+<h2 class="t" data-at="0.1">Why build coding tasks <span class="hl">differently?</span></h2>
 <div class="two">
-  <div class="card soft-red" data-at="1.0"><div class="ct">Typical benchmarks</div>
-    <ul><li data-at="1.8">Reuse bug fixes that are already merged</li><li data-at="3.4">The answer may be in a model's training data</li><li data-at="5.0">Static: they age as models learn them</li></ul></div>
-  <div class="card soft-teal" data-at="7.5"><div class="ct">Tugboat</div>
-    <ul><li data-at="8.5">Starts from <b>open feature requests</b> the library does not have yet</li><li data-at="11">Makes fresh tasks on demand, from a tagged release</li><li data-at="13">Every task proven in Docker before it ships</li></ul></div>
+  <div class="card red" data-at="{cue('problem', 'Most')}"><div class="ct"><span class="ico">✕</span> Typical benchmarks</div>
+    <ul><li data-at="{cue('problem', 'recycle')}">Recycle old, merged bug fixes</li>
+        <li data-at="{cue('problem', 'seen')}">The model may have <b>already seen the answer</b></li></ul></div>
+  <div class="card teal" data-at="{cue('problem', 'Tugboat')}"><div class="ct"><span class="ico">✓</span> Tugboat</div>
+    <ul><li data-at="{cue('problem', 'fresh')}">Fresh tasks, made on demand</li>
+        <li data-at="{cue('problem', 'features')}">From <b>features that don't exist yet</b></li></ul></div>
 </div>''', "The problem"))
 
-flow_boxes = [("Open issues", "75 from GitHub", 1.0), ("Triage", "61 kept", 4.5), ("Spec + critic", "numbered rules", 9.5),
-              ("Build + tests", "written blind", 15.5), ("Checks G0–G7", "in Docker", 22.5), ("Dock", "task + evidence", 26.5)]
-fb = "".join(f'<div class="fbox{" end" if i == 5 else ""}" data-at="{at}"><b>{a}</b><span>{b}</span></div>'
-             + (f'<div class="arrow" data-at="{at + 0.6}">→</div>' if i < 5 else "") for i, (a, b, at) in enumerate(flow_boxes))
-gates = [("G0", "harbor lint"), ("G1", "empty agent scores 0"), ("G2", "reference scores 1"), ("G3", "test lists exact"),
-         ("G4", "mutants caught"), ("G5", "old code guarded"), ("G6", "fresh agent solves"), ("G7", "not upstream")]
-gb = "".join(f'<div class="gate" data-at="{23.0 + i * 0.35:.2f}"><b>{g}</b><span>{d}</span></div>' for i, (g, d) in enumerate(gates))
+# ---------------------------------------------------------------- 3 flow
+flow = [("📥", "Open issues", "75 read", cue("flow", "reads")), ("🧭", "Triage", "61 kept", cue("flow", "sixty")),
+        ("📝", "Spec", "numbered rules", cue("flow", "spec")), ("🛠", "Solution", "written blind", cue("flow", "solution")),
+        ("🧪", "Hidden tests", "written blind", cue("flow", "hidden")), ("🚢", "Ship", "only if proven", cue("flow", "ships"))]
+fb = "".join(f'<div class="fbox{" end" if i == 5 else ""}" data-at="{at}"><div class="em">{e}</div><b>{a}</b><span>{b}</span></div>'
+             + (f'<div class="arrow" data-at="{at + 0.3}">➜</div>' if i < 5 else "") for i, (e, a, b, at) in enumerate(flow))
+gates = ["lint", "nop = 0", "oracle = 1", "test lists", "mutants", "sabotage", "blind solve", "newness"]
+g0 = cue("flow", "eight")
+gb = "".join(f'<div class="gate" data-at="{g0 + i * 0.16:.2f}"><b>G{i}</b><span>{d}</span></div>' for i, d in enumerate(gates))
 S.append(scene("flow", f'''
-<h2 class="t" data-at="0.2">The pipeline, end to end</h2>
+<h2 class="t" data-at="0.1">How it works</h2>
 <div class="flow">{fb}</div>
-<div class="repair" data-at="29.5"><span>failed? repaired at most twice</span> → <b>rejected, with its reason</b></div>
-<div class="gates">{gb}</div>''', "How it works"))
+<div class="gwrap" data-at="{g0 - 0.2}"><div class="glabel">8 checks in Docker, network off</div><div class="gates">{gb}</div></div>''',
+               "The pipeline"))
 
-stops = [("1", "Seeds", "Which requests become tasks"), ("2", "Statement", "Are the rules clear and testable?"),
-         ("3", "Patch", "Is the reference change right?"), ("4", "Finished task", "Do the checks prove it?")]
-sb = "".join(f'<div class="stop" data-at="{4.0 + i * 1.6:.1f}"><div class="num">{n}</div><b>{a}</b><span>{b}</span>'
-             f'<div class="acts">approve · edit · redo · reject</div></div>' for i, (n, a, b) in enumerate(stops))
+# ---------------------------------------------------------------- 4 human
+stops = [("Seeds", "Which issues?", "issues"), ("Spec", "Is it clear?", "spec"), ("Patch", "Is the code right?", "code"),
+         ("Dock", "Should it ship?", "ship")]
+sb = "".join(f'<div class="stop" data-at="{cue("human", w)}"><div class="num">{i + 1}</div><b>{a}</b><span>{b}</span>'
+             f'<div class="acts">approve · edit · redo · reject</div></div>' for i, (a, b, w) in enumerate(stops))
 S.append(scene("human", f'''
-<h2 class="t" data-at="0.2">A person stays in control</h2>
-<p class="sub" data-at="1.2">The run stops at four points, and explains in plain words what to check.</p>
-<div class="stops">{sb}</div>
-<div class="note" data-at="12">Every decision, and its reason, is written to the run log.</div>''', "Human review"))
+<h2 class="t" data-at="0.1">Not a black box: <span class="hl">you decide</span></h2>
+<div class="stops">{sb}</div>''', "Human in control"))
 
-doc = [l for l in cap("doctor.txt").splitlines()]
-S.append(scene("doctor", terminal("uv run python -m tugboat doctor", term_lines(doc, 3.0, 14.0)), "Live: tugboat doctor"))
+# ---------------------------------------------------------------- 5-6 live terminals
+doc = cap("doctor.txt").splitlines()
+S.append(scene("doctor", terminal("uv run python -m tugboat doctor",
+                                  term_lines(doc, cue("doctor", "checks"), scene_len["doctor"] - 1.2), 0.5),
+               "Live · tugboat doctor"))
+st = cap("status.txt").splitlines()
+S.append(scene("status", terminal("uv run python -m tugboat status --run groq-run-3",
+                                  term_lines(st, cue("status", "explains"), scene_len["status"] - 1.0), 0.3),
+               "Live · tugboat status"))
 
-st = [l for l in cap("status.txt").splitlines()]
-S.append(scene("status", terminal("uv run python -m tugboat status --run groq-run-3", term_lines(st, 3.0, 13.0)),
-               "Live: tugboat status"))
-
-S.append(scene("review", '''
-<h2 class="t" data-at="0.2">A real review stop: issue #742</h2>
+# ---------------------------------------------------------------- 7 review
+S.append(scene("review", f'''
+<h2 class="t" data-at="0.1">A real review stop · <span class="hl">issue #742</span></h2>
 <div class="two">
-  <div class="card soft-red" data-at="1.0"><div class="ct">The model's statement</div>
-   <p class="rule bad" data-at="3.0"><b>R1.</b> The parser should raise an error when a short option is followed directly by its argument, <u>unless require_space is True</u>.</p>
-   <p class="why" data-at="5.0">Backwards: the setting should <b>turn on</b> the error. And R6 contradicts R1.</p></div>
-  <div class="card soft-teal" data-at="7.5"><div class="ct">The reviewer's edit: 9 checkable rules</div>
-   <p class="rule good" data-at="8.5"><b>R1.</b> With require_space=True, <code>-hlocalhost</code> exits with code 2 and prints <code>Error: Option '-h' requires a space before its value.</code></p>
-   <p class="rule good" data-at="10">With require_space=True, <code>-h localhost</code> exits 0, value "localhost".</p>
-   <p class="rule good" data-at="11.5">Long forms <code>--host=localhost</code> are not affected.</p></div>
+  <div class="card red" data-at="{cue('review', 'model')}"><div class="ct">The model wrote</div>
+   <p class="rule bad">R1. Raise an error when a short option is followed by its value, <u>unless require_space is True</u>.</p>
+   <div class="stamp" data-at="{cue('review', 'backwards')}" data-anim="stamp">BACKWARDS</div></div>
+  <div class="card teal" data-at="{cue('review', 'rewrote')}"><div class="ct">The reviewer's fix: 9 testable rules</div>
+   <p class="rule good">With <code>require_space=True</code>, <code>-hlocalhost</code> exits 2 with a clear error</p>
+   <p class="rule good"><code>-h localhost</code> still works</p>
+   <p class="rule good"><code>--host=localhost</code> is not affected</p></div>
 </div>
-<div class="mini" data-at="14"><span class="p">PS C:\\INNODATA&gt;</span> uv run python -m tugboat review seed-742.spec --edit-file seed-742.spec.json<br><b class="g">Recorded: seed-742.spec edit.</b></div>''',
-               "Live: a review decision"))
+<div class="mini" data-at="{cue('review', 'log')}"><span class="p">❯</span> tugboat review seed-742.spec --edit-file seed-742.spec.json &nbsp; <b class="g">✔ Recorded, with the reason</b></div>''',
+               "Live · review decision"))
 
-tree = '''<div class="tree">
-<div data-at="1.0">📁 tasks/click-cf19179/no-color-env/</div>
-<div data-at="2.0" class="i1">📄 instruction.md <em>the only file the AI sees</em></div>
-<div data-at="3.5" class="i1">📁 solution/ <em>solution.patch, solve.sh</em></div>
-<div data-at="5.0" class="i1">📁 tests/</div>
-<div data-at="5.6" class="i2">📄 fail_to_pass.json <em>5 feature tests</em></div>
-<div data-at="6.2" class="i2">📄 pass_to_pass.json <em>2,442 old tests</em></div>
-<div data-at="6.8" class="i2">📁 feature/ · guard/ · regression/ · test.sh</div>
-<div data-at="8.5" class="i1">📁 environment/ <em>Dockerfile at the base commit</em></div>
-<div data-at="10" class="i1">📄 task.toml <em>repo, base commit, license</em></div></div>'''
-toml = '''<div class="code" data-at="10.5"><div class="ct2">task.toml</div><pre>[metadata]
+# ---------------------------------------------------------------- 8 package
+items = [("instruction.md", "the only file the agent sees", "instruction"), ("solution/", "the reference patch", "solution"),
+         ("tests/", "fail_to_pass.json · pass_to_pass.json", "tests"), ("environment/Dockerfile", "click at the base commit", "Dockerfile"),
+         ("task.toml", "repo, commit, licence, source request", "metadata")]
+ib = "".join(f'<div class="file" data-at="{cue("package", w)}"><b>{a}</b><span>{b}</span></div>' for a, b, w in items)
+S.append(scene("package", f'''
+<h2 class="t" data-at="0.1">Every task: a complete <span class="hl">Harbor package</span></h2>
+<div class="two w2"><div class="files"><div class="folder" data-at="0.3">📁 tasks/click-cf19179/no-color-env/</div>{ib}</div>
+<div class="code" data-at="{cue('package', 'pinned')}"><div class="ct2">task.toml</div><pre>[metadata]
 <b>base_commit</b> = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
 repo = "https://github.com/pallets/click"
 repo_tag = "8.5.1"
 license = "BSD-3-Clause"
-upstream_request = ".../pallets/click/issues/3022"</pre></div>'''
-S.append(scene("package", f'<h2 class="t" data-at="0.2">Every task is a Harbor 0.25 package</h2><div class="two">{tree}{toml}</div>',
-               "The task package"))
+upstream_request = ".../click/issues/3022"</pre></div></div>''', "The task package"))
 
-nop_lines = ["  1/1 Mean: 0.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:01:09", "┃ Trials ┃ Exceptions ┃  Mean ┃", "│      1 │          0 │ 0.000 │"]
-ora_lines = ["  1/1 Mean: 1.000 ━━━━━━━━━━━━━━━━━━━━━━━━━━ 0:01:02", "┃ Trials ┃ Exceptions ┃  Mean ┃", "│      1 │          0 │ 1.000 │"]
+# ---------------------------------------------------------------- 9 harbor
 tasks5 = ["exception-notes", "help-sections", "negative-numbers", "no-color-env", "option-separator"]
-grid = "".join(f'<tr data-at="{14.5 + i * 0.6:.1f}"><td>{t}</td><td class="z">0.0</td><td class="o">1.0</td></tr>' for i, t in enumerate(tasks5))
+t5 = cue("harbor", "five")
+grid = "".join(f'<tr data-at="{t5 + i * 0.22:.2f}"><td>{t}</td><td class="z">0.0</td><td class="o">1.0 ✔</td></tr>'
+               for i, t in enumerate(tasks5))
 S.append(scene("harbor", f'''
-<h2 class="t" data-at="0.2">The official checks, the guide's exact commands</h2>
+<h2 class="t" data-at="0.1">The official check, <span class="hl">exactly as the guide says</span></h2>
 <div class="two w">
- <div class="term small" data-at="0.6"><div class="bar"><i></i><i></i><i></i><span>Harbor 0.25.0 in Docker</span></div><div class="body">
-  <div class="cmd"><span class="p">$</span> <span data-type="1.5" data-full="harbor run -p no-color-env -a nop -k 1 --no-delete -y"></span></div>
-  {term_lines(nop_lines, 4.0, 6.0)}
-  <div class="cmd" data-at="7.0"><span class="p">$</span> <span data-type="7.2" data-full="harbor run -p no-color-env -a oracle -k 1 --no-delete -y"></span></div>
-  {term_lines(ora_lines, 10.0, 12.0)}
+ <div class="term" data-at="0.2"><div class="bar"><i></i><i></i><i></i><span>Harbor 0.25.0</span></div><div class="body">
+  <div class="cmd"><span class="p">❯</span> <span data-type="{cue('harbor', 'nop', 1, -0.6)}" data-full="harbor run -p no-color-env -a nop -k 1 -y"></span></div>
+  <div class="res-line" data-at="{cue('harbor', 'zero')}">reward <b class="big0">0.0</b> <span class="dim">· empty agent fails</span></div>
+  <div class="cmd" style="margin-top:34px"><span class="p">❯</span> <span data-type="{cue('harbor', 'oracle', 1, -0.6)}" data-full="harbor run -p no-color-env -a oracle -k 1 -y"></span></div>
+  <div class="res-line" data-at="{cue('harbor', 'one')}">reward <b class="big1">1.0</b> <span class="dim">· reference solves it</span></div>
  </div></div>
- <div class="card plain" data-at="13.5"><div class="ct">All five tasks</div>
+ <div class="card plain" data-at="{t5 - 0.2}"><div class="ct">All five tasks</div>
   <table class="res"><tr><th>task</th><th>nop</th><th>oracle</th></tr>{grid}</table>
-  <div class="big ok" data-at="18.5">10 / 10 as expected · 0 environment errors</div></div>
+  <div class="score" data-at="{cue('harbor', 'ten')}" data-anim="stamp">10 / 10</div></div>
 </div>''', "Official Harbor checks"))
 
-S.append(scene("gates", '''
-<h2 class="t" data-at="0.2">Proof that the tests mean something</h2>
+# ---------------------------------------------------------------- 10 gates
+S.append(scene("gates", f'''
+<h2 class="t" data-at="0.1">Proof the tests <span class="hl">really mean something</span></h2>
 <div class="stats">
- <div class="stat" data-at="2.5"><div class="n"><span data-count="91" data-at2="2.5">0</span><small> / 93</small></div><span>deliberately wrong versions caught (mutation testing)</span></div>
- <div class="stat" data-at="6.5"><div class="n"><span data-count="88" data-at2="6.5">0</span><small> / 88</small></div><span>breaks of old code caught</span></div>
- <div class="stat" data-at="10.5"><div class="n"><span data-count="2459" data-at2="10.5">0</span></div><span>of click's own tests guard every task</span></div>
+ <div class="stat" data-at="{cue('gates', 'Ninety')}"><div class="n"><span class="cnt" data-count="91" data-at2="{cue('gates', 'Ninety')}">0</span><small>/93</small></div><span>wrong solutions caught<br><em>mutation testing</em></span></div>
+ <div class="stat" data-at="{cue('gates', 'Eighty')}"><div class="n"><span class="cnt" data-count="88" data-at2="{cue('gates', 'Eighty')}">0</span><small>/88</small></div><span>broken old features caught<br><em>sabotage testing</em></span></div>
+ <div class="stat hi" data-at="{cue('gates', 'two', 1)}"><div class="n"><span class="cnt" data-count="2459" data-at2="{cue('gates', 'two', 1)}">0</span></div><span>of click's own tests guard<br><em>every single task</em></span></div>
 </div>''', "Mutation testing"))
 
-S.append(scene("webapp", '''
-<h2 class="t" data-at="0.2">A web app anyone can follow</h2>
+# ---------------------------------------------------------------- 11 web app
+S.append(scene("webapp", f'''
+<h2 class="t" data-at="0.1">A web app <span class="hl">anyone can follow</span></h2>
 <div class="shots">
- <div class="browser" data-at="0.8"><div class="bbar"><i></i><i></i><i></i><span>localhost:5173 / tasks / no-color-env</span></div><img src="SHOT_TASK"></div>
- <div class="browser b2" data-at="2.2"><div class="bbar"><i></i><i></i><i></i><span>localhost:5173</span></div><img src="SHOT_HOME"></div>
+ <div class="browser" data-at="0.4"><div class="bbar"><i></i><i></i><i></i><span>localhost / tasks / no-color-env</span></div><img src="{(shots / 'task.png').as_uri()}"></div>
+ <div class="browser b2" data-at="{cue('webapp', 'every', 1)}"><div class="bbar"><i></i><i></i><i></i><span>localhost</span></div><img src="{(shots / 'home.png').as_uri()}"></div>
 </div>''', "The web app"))
 
-S.append(scene("models", '''
-<h2 class="t" data-at="0.2">Runs on three kinds of model</h2>
+# ---------------------------------------------------------------- 12 models + honesty
+S.append(scene("models", f'''
+<h2 class="t" data-at="0.1">Runs on <span class="hl">any model</span></h2>
 <div class="three">
- <div class="card plain" data-at="1.0"><div class="ct">Claude</div><p>Opus 5.5 writes,<br>Sonnet 5.5 solves blind</p></div>
- <div class="card plain" data-at="2.0"><div class="ct">Groq free plan</div><p>gpt-oss-120b and 20b,<br>budget guard at 75% of the cap</p></div>
- <div class="card plain" data-at="3.0"><div class="ct">Your own GPU</div><p>Ollama, qwen2.5-coder 7B,<br>fully on an RTX 4050</p></div>
+ <div class="card plain m" data-at="{cue('models', 'Claude')}"><div class="mi">✦</div><div class="ct">Claude</div><p>Opus 5.5 writes,<br>Sonnet 5.5 solves blind</p></div>
+ <div class="card plain m" data-at="{cue('models', 'Groq')}"><div class="mi">⚡</div><div class="ct">Groq free plan</div><p>gpt-oss-120b and 20b,<br>with a daily budget guard</p></div>
+ <div class="card plain m" data-at="{cue('models', 'GPU')}"><div class="mi">🖥</div><div class="ct">Your own GPU</div><p>qwen2.5-coder 7B<br>via Ollama, RTX 4050</p></div>
 </div>
-<div class="card honest" data-at="5.5"><div class="ct">To be transparent</div>
- <p>The five submitted tasks were built by hand with Claude Code's help, to prove the format and every check; each task.toml says so.
- The pipeline runs end to end on real issues, and its own builds continue as the token budget allows.</p></div>''',
-               "Models, honestly"))
+<div class="card honest" data-at="{cue('models', 'honest')}"><div class="ct">🤝 To be honest</div>
+ <p>These five tasks were hand-built with Claude Code to prove every check; each task.toml says so.
+ The pipeline runs end to end, and is ready to make them on its own.</p></div>''', "Models, honestly"))
 
-S.append(scene("close", '''
-<div class="hero">
-  <h1 class="mega" data-at="0.3">Tugboat</h1>
-  <p class="lead" data-at="1.0">Fresh, verified coding tasks, with a person in control.</p>
-  <div class="chips" data-at="2.0"><span>github.com/Mukul07777/Innodata</span><span>Team Avengers Assemble</span></div>
-  <p class="thanks" data-at="4.0">Thank you!</p>
-</div>
-<svg class="waves" viewBox="0 0 3840 260" preserveAspectRatio="none" data-drift="60">
-  <path d="M0 120 Q 240 60 480 120 T 960 120 T 1440 120 T 1920 120 T 2400 120 T 2880 120 T 3360 120 T 3840 120 V260 H0Z" fill="#DDF1F2"/>
-  <path d="M0 170 Q 240 120 480 170 T 960 170 T 1440 170 T 1920 170 T 2400 170 T 2880 170 T 3360 170 T 3840 170 V260 H0Z" fill="#B9E3E6"/>
-</svg>''', "Thank you"))
+# ---------------------------------------------------------------- 13 close
+S.append(scene("close", f'''
+<div class="full" data-kb="1"><img src="{(shots / 'home.png').as_uri()}"></div>
+<div class="fullshade"></div>
+<div class="hero light">
+  <h1 class="mega" data-at="0.2">Tugboat</h1>
+  <p class="lead" data-at="{cue('close', 'Fresh')}">Fresh, verified coding tasks, with a <b>human in control</b>.</p>
+  <div class="chips" data-at="{cue('close', 'human')}"><span>github.com/Mukul07777/Innodata</span><span>Team Avengers Assemble</span></div>
+  <p class="thanks" data-at="{cue('close', 'Thank')}" data-anim="stamp">Thank you!</p>
+</div>''', "Thank you", "dark"))
 
 CSS = '''
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{width:1920px;height:1080px;overflow:hidden;background:#F7F9FC;font-family:"Segoe UI",system-ui,sans-serif;color:#0F1B2D}
-.scene{position:absolute;inset:0;padding:120px 140px 90px;display:none}
-.brand{position:absolute;left:60px;top:36px;font-weight:800;font-size:28px;color:#0F1B2D;z-index:5;letter-spacing:.5px}
-.brand i{display:inline-block;width:14px;height:14px;border-radius:4px;background:#0E7C86;margin-right:10px}
-.chap{position:absolute;right:60px;top:40px;font-size:22px;letter-spacing:3px;color:#0E7C86;font-weight:600;text-transform:uppercase;z-index:5}
-.prog{position:absolute;left:0;bottom:0;height:8px;background:#0E7C86;z-index:6}
-.progbg{position:absolute;left:0;right:0;bottom:0;height:8px;background:#E3E9F1;z-index:5}
-h2.t{font-size:64px;font-weight:800;letter-spacing:-1px;margin-bottom:50px}
-.sub{font-size:32px;color:#475569;margin:-30px 0 40px}
-.hero{position:absolute;left:180px;top:220px;right:180px}
-.kick{font-size:26px;letter-spacing:5px;color:#0E7C86;font-weight:600}
-.mega{font-size:220px;font-weight:900;letter-spacing:-6px;line-height:1.05;margin:20px 0}
-.lead{font-size:46px;color:#334155}
-.chips{margin-top:50px;display:flex;gap:18px;flex-wrap:wrap}
-.chips span{background:#fff;border:2px solid #D6E2EE;border-radius:40px;padding:14px 28px;font-size:28px;font-weight:600;box-shadow:0 6px 20px rgba(15,27,45,.06)}
-.thanks{font-size:60px;font-weight:800;color:#0E7C86;margin-top:50px}
-.waves{position:absolute;left:0;bottom:0;width:3840px;height:260px}
-.boat{position:absolute;right:300px;bottom:120px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:50px}
-.two.w{grid-template-columns:1.15fr 1fr}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#F5F7FB;font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;color:#0F1B2D}
+.bg{position:absolute;inset:0;overflow:hidden}
+.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.55}
+.b1{width:900px;height:900px;background:#99F6E4;left:-200px;top:-300px}
+.b2{width:800px;height:800px;background:#DDD6FE;right:-200px;top:200px}
+.b3{width:700px;height:700px;background:#FED7AA;left:600px;bottom:-450px}
+.dots{position:absolute;inset:0;background-image:radial-gradient(rgba(15,27,45,.07) 1.6px,transparent 1.6px);background-size:36px 36px}
+.scene{position:absolute;inset:0;padding:130px 140px 150px;display:none}
+.brand{position:absolute;left:60px;top:40px;font-weight:800;font-size:28px;z-index:5;display:flex;align-items:center;gap:12px}
+.brand i{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#0E9F9A,#6D5BD0)}
+.chap{position:absolute;right:60px;top:42px;font-size:20px;letter-spacing:3px;font-weight:700;text-transform:uppercase;z-index:5;
+  background:#fff;border-radius:30px;padding:10px 22px;box-shadow:0 6px 20px rgba(15,27,45,.08);color:#0E7C86}
+.prog{position:absolute;left:0;bottom:0;height:7px;background:linear-gradient(90deg,#0E9F9A,#6D5BD0,#F97316);z-index:9}
+.wipe{position:absolute;top:0;bottom:0;width:2400px;z-index:20;background:linear-gradient(90deg,#0E9F9A,#6D5BD0);transform:skewX(-12deg)}
+.capbar{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);z-index:8;background:rgba(15,20,36,.86);color:#E2E8F0;
+  border-radius:18px;padding:14px 30px;font-size:34px;font-weight:600;white-space:nowrap;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.capbar .w{opacity:.45}.capbar .w.on{opacity:1;color:#fff}.capbar .w.now{color:#5EEAD4}
+h2.t{font-size:68px;font-weight:800;letter-spacing:-1.5px;margin-bottom:56px}
+.hl{background:linear-gradient(90deg,#0E9F9A,#6D5BD0);-webkit-background-clip:text;color:transparent}
+.grad{background:linear-gradient(90deg,#0F1B2D 20%,#0E9F9A 60%,#6D5BD0);-webkit-background-clip:text;color:transparent;padding-bottom:.18em;margin-bottom:-.18em!important}
+.full{position:absolute;inset:0;overflow:hidden}.full img{width:100%;height:100%;object-fit:cover}.dark .full img{filter:blur(14px)}
+.fullfade{position:absolute;inset:0;background:rgba(245,247,251,.94)}
+.fullshade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,10,40,.97) 0%,rgba(14,10,40,.9) 50%,rgba(14,10,40,.35) 100%)}
+.hero{position:absolute;left:180px;top:230px;right:180px}
+.kick{font-size:26px;letter-spacing:5px;color:#0E7C86;font-weight:700}
+.mega{font-size:230px;font-weight:900;letter-spacing:-8px;line-height:1.05;margin:14px 0}
+.lead{font-size:50px;color:#334155}.lead b{color:#0E7C86}
+.hero.light .mega{color:#fff}.hero.light .lead{color:#E2E8F0}.hero.light .lead b{color:#5EEAD4}
+.chips{margin-top:46px;display:flex;gap:18px;flex-wrap:wrap}
+.chips span{background:#fff;border:2px solid #E2E8F0;border-radius:40px;padding:14px 28px;font-size:28px;font-weight:600;box-shadow:0 8px 24px rgba(15,27,45,.08)}
+.thanks{font-size:72px;font-weight:900;color:#FCD34D;margin-top:50px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:50px}.two.w{grid-template-columns:1.1fr 1fr}.two.w2{grid-template-columns:1fr 1.05fr}
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-bottom:40px}
-.card{background:#fff;border-radius:24px;padding:44px 48px;box-shadow:0 18px 50px rgba(15,27,45,.08);border:2px solid #E6ECF3}
-.card .ct{font-size:36px;font-weight:800;margin-bottom:26px}
+.card{background:rgba(255,255,255,.92);border-radius:28px;padding:44px 48px;box-shadow:0 24px 60px rgba(15,27,45,.10);border:2px solid #EEF2F7;position:relative}
+.card .ct{font-size:38px;font-weight:800;margin-bottom:26px;display:flex;align-items:center;gap:16px}
+.ico{width:52px;height:52px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;font-size:30px;color:#fff}
+.red .ico{background:#EF4444}.teal .ico{background:#0E9F9A}
 .card p{font-size:30px;line-height:1.5;color:#334155}
-.card ul{list-style:none}.card li{font-size:32px;line-height:1.45;margin:18px 0;padding-left:44px;position:relative;color:#1E293B}
-.soft-red li:before{content:"✕";position:absolute;left:0;color:#DC2626;font-weight:800}
-.soft-teal li:before{content:"✓";position:absolute;left:0;color:#0E7C86;font-weight:800}
-.soft-red{border-color:#FBD5D5;background:#FFF8F8}.soft-teal{border-color:#BEE5E8;background:#F3FBFB}
-.honest{border-color:#FDE7B0;background:#FFFBEF}
-.flow{display:flex;align-items:center;gap:14px;margin-top:20px}
-.fbox{background:#fff;border:3px solid #0E7C86;border-radius:22px;padding:30px 14px;flex:1;white-space:nowrap;text-align:center;box-shadow:0 12px 34px rgba(14,124,134,.12)}
-.fbox b{display:block;font-size:28px}.fbox span{font-size:22px;color:#475569}
-.fbox.end{background:#0E7C86;color:#fff}.fbox.end span{color:#D9F3F4}
-.arrow{font-size:40px;color:#0E7C86;font-weight:800}
-.repair{margin:40px 0 0 560px;font-size:28px;color:#B45309;background:#FFF7E6;border:2px solid #FCD9A0;border-radius:16px;padding:16px 26px;display:inline-block}
-.gates{display:grid;grid-template-columns:repeat(8,1fr);gap:16px;margin-top:60px}
-.gate{background:#fff;border-radius:18px;padding:22px 16px;text-align:center;border:2px solid #E6ECF3}
-.gate b{display:block;font-size:34px;color:#0E7C86}.gate span{font-size:20px;color:#475569}
-.stops{display:grid;grid-template-columns:repeat(4,1fr);gap:34px}
-.stop{background:#fff;border-radius:24px;padding:40px 34px;border:2px solid #E6ECF3;box-shadow:0 16px 44px rgba(15,27,45,.07)}
-.stop .num{width:64px;height:64px;border-radius:50%;background:#0E7C86;color:#fff;font-size:34px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-bottom:22px}
-.stop b{display:block;font-size:36px;margin-bottom:10px}.stop span{font-size:26px;color:#475569}
-.stop .acts{margin-top:24px;font-size:22px;color:#0E7C86;font-weight:600}
-.note{margin-top:60px;font-size:34px;font-weight:600;color:#0F1B2D;background:#fff;border-left:8px solid #0E7C86;padding:24px 34px;border-radius:12px;display:inline-block}
-.term{background:#FFFFFF;border-radius:20px;box-shadow:0 24px 70px rgba(15,27,45,.12);border:2px solid #E1E7EF;overflow:hidden}
-.term .bar{height:56px;background:#EEF2F7;display:flex;align-items:center;padding:0 22px;gap:10px;border-bottom:2px solid #E1E7EF}
-.term .bar i,.bbar i{width:16px;height:16px;border-radius:50%;background:#F87171}.term .bar i:nth-child(2),.bbar i:nth-child(2){background:#FBBF24}.term .bar i:nth-child(3),.bbar i:nth-child(3){background:#34D399}
-.term .bar span{margin-left:16px;font-size:20px;color:#64748B}
-.term .body{padding:26px 34px;font-family:"Cascadia Mono",Consolas,monospace;font-size:23px;line-height:1.5;color:#1E293B}
-.ln{white-space:pre-wrap;min-height:1.5em}
-.term.small .body{font-size:22px}
-.cmd{font-weight:700;margin-bottom:14px}.p{color:#0E7C86;font-weight:700}
-.cur{display:inline-block;width:12px;height:26px;background:#0E7C86;vertical-align:middle;margin-left:4px}
-.ln.warn{color:#92400E}.g{color:#059669}.a{color:#D97706}
-.rule{font-size:28px!important;line-height:1.5;margin:14px 0;padding:16px 20px;border-radius:12px}
-.rule.bad{background:#FEE2E2}.rule.bad u{text-decoration-color:#DC2626;text-decoration-thickness:3px}
-.rule.good{background:#DCF5F3}.why{color:#B91C1C!important;font-weight:600}
-code{font-family:"Cascadia Mono",Consolas,monospace;font-size:24px;background:rgba(15,27,45,.06);padding:2px 8px;border-radius:6px}
-.mini{margin-top:40px;font-family:"Cascadia Mono",Consolas,monospace;font-size:24px;background:#fff;border:2px solid #E1E7EF;border-radius:16px;padding:20px 30px;line-height:1.6}
-.tree{background:#fff;border-radius:24px;padding:40px 44px;border:2px solid #E6ECF3;font-size:30px;line-height:1.9;box-shadow:0 18px 50px rgba(15,27,45,.08)}
-.tree .i1{padding-left:50px}.tree .i2{padding-left:100px}.tree em{font-style:normal;color:#0E7C86;font-size:24px;margin-left:12px}
-.code{background:#fff;border-radius:24px;border:2px solid #E6ECF3;padding:36px 40px;box-shadow:0 18px 50px rgba(15,27,45,.08);align-self:start}
-.code .ct2{font-size:30px;font-weight:800;margin-bottom:18px}
-.code pre{font-family:"Cascadia Mono",Consolas,monospace;font-size:24px;line-height:1.7;white-space:pre-wrap}
-.code b{color:#0E7C86;background:#DCF5F3;padding:0 6px;border-radius:6px}
-.res{width:100%;border-collapse:collapse;font-size:28px}.res th{text-align:left;color:#64748B;font-weight:600;padding:8px 0;font-size:24px}
-.res td{padding:12px 0;border-top:2px solid #EEF2F7}.res .z{color:#475569;font-weight:700}.res .o{color:#059669;font-weight:800}
-.big{margin-top:28px;font-size:30px;font-weight:800}.big.ok{color:#059669}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:44px;margin-top:40px}
-.stat{background:#fff;border-radius:28px;padding:60px 46px;border:2px solid #E6ECF3;box-shadow:0 18px 50px rgba(15,27,45,.08)}
-.stat .n{font-size:120px;font-weight:900;color:#0E7C86;letter-spacing:-3px;line-height:1}
-.stat .n small{font-size:56px;color:#94A3B8}.stat span{display:block;margin-top:22px;font-size:30px;color:#334155}
-.shots{position:relative;height:760px}
-.browser{position:absolute;left:0;top:0;width:980px;border-radius:18px;overflow:hidden;box-shadow:0 30px 80px rgba(15,27,45,.18);border:2px solid #E1E7EF;background:#fff}
-.browser.b2{left:660px;top:110px;width:980px}
-.bbar{height:48px;background:#EEF2F7;display:flex;align-items:center;gap:9px;padding:0 18px}
-.bbar span{margin-left:14px;font-size:18px;color:#64748B;background:#fff;border-radius:8px;padding:4px 14px}
+.card ul{list-style:none}.card li{font-size:36px;line-height:1.4;margin:22px 0;color:#1E293B}
+.red{border-top:8px solid #EF4444}.teal{border-top:8px solid #0E9F9A}
+.honest{border-top:8px solid #F59E0B;background:#FFFBEB}
+.m{text-align:center}.mi{font-size:64px;margin-bottom:10px;color:#6D5BD0}.m .ct{justify-content:center}
+.flow{display:flex;align-items:stretch;gap:12px}
+.fbox{background:#fff;border-radius:24px;padding:28px 10px;flex:1;text-align:center;box-shadow:0 16px 40px rgba(15,27,45,.10);border:2px solid #EEF2F7}
+.fbox .em{font-size:54px}.fbox b{display:block;font-size:29px;margin-top:6px}.fbox span{font-size:21px;color:#64748B}
+.fbox.end{background:linear-gradient(135deg,#0E9F9A,#6D5BD0);color:#fff;border:none}.fbox.end span{color:#E0F2F1}
+.arrow{font-size:38px;color:#6D5BD0;align-self:center}
+.gwrap{margin-top:56px}.glabel{font-size:26px;font-weight:700;color:#64748B;margin-bottom:16px;letter-spacing:1px}
+.gates{display:grid;grid-template-columns:repeat(8,1fr);gap:14px}
+.gate{background:#0F1424;border-radius:18px;padding:20px 10px;text-align:center}
+.gate b{display:block;font-size:34px;color:#5EEAD4}.gate span{font-size:20px;color:#CBD5E1}
+.stops{display:grid;grid-template-columns:repeat(4,1fr);gap:34px;margin-top:20px}
+.stop{background:#fff;border-radius:28px;padding:44px 34px;box-shadow:0 20px 50px rgba(15,27,45,.10);border:2px solid #EEF2F7}
+.stop .num{width:76px;height:76px;border-radius:22px;background:linear-gradient(135deg,#0E9F9A,#6D5BD0);color:#fff;font-size:40px;font-weight:900;display:flex;align-items:center;justify-content:center;margin-bottom:26px}
+.stop b{display:block;font-size:42px;margin-bottom:10px}.stop span{font-size:30px;color:#475569}
+.stop .acts{margin-top:26px;font-size:21px;color:#0E7C86;font-weight:700;background:#F0FDFA;border-radius:12px;padding:10px 14px}
+.term{background:#0F1424;border-radius:24px;box-shadow:0 30px 80px rgba(15,20,36,.35);overflow:hidden;border:1px solid #1E293B}
+.term .bar{height:54px;background:#1A2036;display:flex;align-items:center;padding:0 22px;gap:10px}
+.term .bar i,.bbar i{width:15px;height:15px;border-radius:50%;background:#F87171}.term .bar i:nth-child(2),.bbar i:nth-child(2){background:#FBBF24}.term .bar i:nth-child(3),.bbar i:nth-child(3){background:#34D399}
+.term .bar span{margin-left:16px;font-size:19px;color:#94A3B8}
+.term .body{padding:28px 36px;font-family:"Cascadia Code","Cascadia Mono",Consolas,monospace;font-size:24px;line-height:1.55;color:#E2E8F0}
+.ln{white-space:pre;min-height:1.55em}.ln.warn{color:#FBBF24}.ln.dim,.dim{color:#94A3B8}
+.cmd{font-weight:600;margin-bottom:16px;color:#fff}.p{color:#5EEAD4;font-weight:800}
+.cur{display:inline-block;width:12px;height:28px;background:#5EEAD4;vertical-align:middle;margin-left:4px}
+.g{color:#34D399}.a{color:#FBBF24}
+.res-line{font-size:30px}.big0{font-size:54px;color:#F87171}.big1{font-size:54px;color:#34D399}
+.rule{font-size:29px!important;line-height:1.5;margin:14px 0;padding:16px 22px;border-radius:14px}
+.rule.bad{background:#FEF2F2}.rule.bad u{text-decoration-color:#EF4444;text-decoration-thickness:4px}.rule.good{background:#F0FDFA}
+.stamp{position:absolute;right:40px;bottom:36px;font-size:46px;font-weight:900;color:#EF4444;border:6px solid #EF4444;border-radius:14px;padding:4px 20px;transform:rotate(-8deg);letter-spacing:3px}
+code{font-family:"Cascadia Code",Consolas,monospace;font-size:25px;background:rgba(15,27,45,.07);padding:2px 8px;border-radius:7px}
+.mini{margin-top:40px;font-family:"Cascadia Code",Consolas,monospace;font-size:25px;background:#0F1424;color:#E2E8F0;border-radius:18px;padding:22px 32px;display:inline-block}
+.files{display:flex;flex-direction:column;gap:14px}
+.folder{font-size:30px;font-weight:800;margin-bottom:6px}
+.file{background:#fff;border-radius:18px;padding:18px 26px;border-left:8px solid #0E9F9A;box-shadow:0 10px 30px rgba(15,27,45,.08)}
+.file b{font-family:"Cascadia Code",Consolas,monospace;font-size:28px}.file span{display:block;font-size:23px;color:#64748B;margin-top:4px}
+.code{background:#0F1424;border-radius:24px;padding:36px 40px;box-shadow:0 30px 80px rgba(15,20,36,.3);align-self:center}
+.code .ct2{font-size:24px;font-weight:700;margin-bottom:16px;color:#94A3B8}
+.code pre{font-family:"Cascadia Code",Consolas,monospace;font-size:25px;line-height:1.75;white-space:pre-wrap;color:#E2E8F0}
+.code b{color:#0F1424;background:#5EEAD4;padding:0 8px;border-radius:6px}
+.res{width:100%;border-collapse:collapse;font-size:29px}.res th{text-align:left;color:#94A3B8;font-weight:600;padding:8px 0;font-size:23px}
+.res td{padding:12px 0;border-top:2px solid #F1F5F9}.res .z{color:#64748B;font-weight:700}.res .o{color:#059669;font-weight:800}
+.score{display:inline-block;margin-top:26px;font-size:64px;font-weight:900;color:#fff;background:linear-gradient(135deg,#0E9F9A,#059669);border-radius:20px;padding:6px 26px;transform:rotate(4deg)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:44px;margin-top:30px}
+.stat{background:#fff;border-radius:32px;padding:60px 46px;box-shadow:0 24px 60px rgba(15,27,45,.10);border:2px solid #EEF2F7}
+.stat.hi{background:linear-gradient(135deg,#0E9F9A,#6D5BD0);color:#fff;border:none}
+.stat .n{font-size:136px;font-weight:900;letter-spacing:-4px;line-height:1;color:#0E7C86}.stat.hi .n{color:#fff}
+.stat .n small{font-size:60px;color:#94A3B8}.stat.hi .n small{color:#E0F2F1}.stat>span{display:block;margin-top:24px;font-size:32px;line-height:1.35}
+.stat em{font-style:normal;color:#64748B;font-size:26px}.stat.hi em{color:#E0F2F1}
+.shots{position:relative;height:720px}
+.browser{position:absolute;left:0;top:0;width:1000px;border-radius:20px;overflow:hidden;box-shadow:0 34px 90px rgba(15,27,45,.22);background:#fff}
+.browser.b2{left:640px;top:90px}
+.bbar{height:46px;background:#EEF2F7;display:flex;align-items:center;gap:9px;padding:0 18px}
+.bbar span{margin-left:14px;font-size:17px;color:#64748B;background:#fff;border-radius:8px;padding:4px 14px}
 .browser img{display:block;width:100%}
+body.dk .brand{color:#fff}
 '''
 
 JS = '''
 const S=[...document.querySelectorAll('.scene')];let starts=[],acc=0;S.forEach(s=>{starts.push(acc);acc+=+s.dataset.dur});
-const TOTAL=acc;const ease=x=>{x=Math.min(1,Math.max(0,x));return 1-Math.pow(1-x,3)};
+const TOTAL=acc;const cl=x=>Math.min(1,Math.max(0,x));
+const out3=x=>1-Math.pow(1-cl(x),3);
+const back=x=>{x=cl(x);const c=1.6;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const W=window.WORDS;
+function caption(name,lt){
+ const ws=W[name]||[];if(!ws.length)return '';
+ // phrases: break on a pause or every 7 words
+ let ph=[],cur=[];ws.forEach((w,i)=>{if(cur.length&&(cur.length>=7||w[0]-(ws[i-1][0]+ws[i-1][1])>0.28)){ph.push(cur);cur=[]}cur.push(w)});if(cur.length)ph.push(cur);
+ const t=lt-LEAD;let p=ph[0];for(const q of ph){if(t>=q[0][0]-0.15)p=q}
+ const last=p[p.length-1];if(t>last[0]+last[1]+0.9)return '';
+ return p.map(w=>`<span class="w ${t>=w[0]?'on':''} ${t>=w[0]&&t<w[0]+w[1]+0.05?'now':''}">${w[2]}</span>`).join(' ');
+}
 function render(t){
- let cur=0;S.forEach((s,i)=>{if(t>=starts[i])cur=i});
+ let ci=0;S.forEach((s,i)=>{if(t>=starts[i])ci=i});
  S.forEach((s,i)=>{
-  const lt=t-starts[i],d=+s.dataset.dur,vis=i===cur;s.style.display=vis?'block':'none';if(!vis)return;
-  s.style.opacity=Math.min(ease(lt/0.4),1-Math.max(0,(lt-(d-0.35))/0.35));
-  s.querySelectorAll('[data-at]').forEach(e=>{const k=ease((lt-+e.dataset.at)/0.55);e.style.opacity=k;e.style.transform=`translateY(${(1-k)*26}px)`});
-  s.querySelectorAll('[data-type]').forEach(e=>{const n=Math.max(0,Math.floor((lt-+e.dataset.type)*32));e.textContent=e.dataset.full.slice(0,n)});
-  s.querySelectorAll('.cur').forEach(e=>{e.style.opacity=(Math.floor(lt*2)%2)?0:1});
-  s.querySelectorAll('[data-count]').forEach(e=>{const k=ease((lt-+e.dataset.at2)/1.6);e.textContent=Math.round(k*+e.dataset.count).toLocaleString('en-US')});
-  s.querySelectorAll('[data-drift]').forEach(e=>{e.style.transform=`translateX(${-((lt*+e.dataset.drift)%1920)}px)`});
-  s.querySelectorAll('[data-bob]').forEach(e=>{e.style.transform=`translateY(${Math.sin(lt*2)*8}px) rotate(${Math.sin(lt*1.6)*2}deg)`});
+  const lt=t-starts[i],d=+s.dataset.dur,vis=i===ci;s.style.display=vis?'block':'none';if(!vis)return;
+  s.style.opacity=1-cl((lt-(d-0.3))/0.3);
+  s.querySelectorAll('[data-at]').forEach(e=>{const x=(lt-+e.dataset.at)/0.5;
+    if(e.dataset.anim==='fade'){const k=out3(x*2);e.style.opacity=k;e.style.transform=`translateX(${(1-k)*-12}px)`;return}
+    if(e.dataset.anim==='stamp'){const k=back(x);e.style.opacity=cl(x*3);e.style.transform=`scale(${2.2-1.2*k}) rotate(${e.classList.contains('score')?4:-8}deg)`;return}
+    const k=back(x);e.style.opacity=cl(x*1.6);e.style.transform=`translateY(${(1-k)*40}px) scale(${0.94+0.06*k})`});
+  s.querySelectorAll('[data-type]').forEach(e=>{const n=Math.max(0,Math.floor((lt-+e.dataset.type)*40));e.textContent=e.dataset.full.slice(0,n)});
+  s.querySelectorAll('.cur').forEach(e=>{e.style.opacity=(Math.floor(lt*2.2)%2)?0:1});
+  s.querySelectorAll('[data-count]').forEach(e=>{const k=out3((lt-+e.dataset.at2)/1.3);e.textContent=Math.round(k*+e.dataset.count).toLocaleString('en-US')});
+  s.querySelectorAll('[data-kb]').forEach(e=>{e.style.transform=`scale(${1.02+lt*0.012}) translateX(${-lt*6}px)`});
+  s.querySelectorAll('[data-out]').forEach(e=>{e.style.opacity=1-out3((lt-+e.dataset.out)/0.7)});
   document.getElementById('chap').textContent=s.dataset.chapter;
+  document.body.classList.toggle('dk',s.classList.contains('dark')||(s.classList.contains('dark-start')&&lt<+s.querySelector('[data-out]').dataset.out));
+  document.getElementById('cap').innerHTML=caption(s.dataset.name,lt);
+  document.getElementById('cap').style.opacity=document.getElementById('cap').innerHTML?1:0;
  });
+ // wipe across each scene change
+ let wx=-3000;starts.slice(1).forEach(st=>{const k=(t-(st-0.28))/0.56;if(k>0&&k<1)wx=-2600+k*5000});
+ document.getElementById('wipe').style.left=wx+'px';
+ const b=document.querySelectorAll('.blob');b.forEach((e,j)=>{e.style.transform=`translate(${Math.sin(t*0.25+j*2)*120}px,${Math.cos(t*0.2+j)*90}px)`});
  document.getElementById('prog').style.width=(100*t/TOTAL)+'%';
 }
 window.render=render;window.TOTAL=TOTAL;
 '''
 
 page = f'''<!DOCTYPE html><html><head><meta charset="utf-8"><style>{CSS}</style></head><body>
-<div class="brand"><i></i>Tugboat</div><div class="chap" id="chap"></div><div class="progbg"></div><div class="prog" id="prog"></div>
+<div class="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="dots"></div></div>
+<div class="brand"><i></i>Tugboat</div><div class="chap" id="chap"></div>
 {"".join(S)}
-<script>{JS}</script></body></html>'''
-shots = REPO / "submission" / "shots"
-page = page.replace("SHOT_TASK", (shots / "task.png").as_uri()).replace("SHOT_HOME", (shots / "home.png").as_uri())
+<div class="capbar" id="cap"></div><div class="wipe" id="wipe"></div><div class="prog" id="prog"></div>
+<script>window.WORDS={json.dumps(WORDS)};const LEAD={LEAD};{JS}</script></body></html>'''
 (HERE / "player.html").write_text(page, encoding="utf-8")
 print(f"{len(order)} scenes, {TOTAL:.1f} s")
 
-# ---------------------------------------------------------------- audio track
+# ---------------------------------------------------------------- audio: voice, music ducked under it
 parts = []
 for n in order:
     wav = HERE / "audio" / f"{n}.wav"
@@ -319,8 +375,18 @@ for n in order:
                     str(wav)], check=True)
     parts.append(wav)
 (HERE / "audio" / "list.txt").write_text("".join(f"file '{p.as_posix()}'\n" for p in parts))
+voice = HERE / "audio" / "voice.wav"
 subprocess.run([FF, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(HERE / "audio" / "list.txt"),
-                "-c:a", "pcm_s16le", str(HERE / "audio" / "track.wav")], check=True)
+                "-c:a", "pcm_s16le", str(voice)], check=True)
+music = HERE / "audio" / "music.wav"
+track = HERE / "audio" / "track.wav"
+if music.exists():
+    subprocess.run([FF, "-y", "-loglevel", "error", "-i", str(voice), "-i", str(music), "-filter_complex",
+                    "[1:a]volume=0.22[m];[m][0:a]sidechaincompress=threshold=0.02:ratio=6:attack=20:release=400[d];"
+                    "[0:a]volume=1.0[v];[v][d]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95",
+                    "-ar", "48000", str(track)], check=True)
+else:
+    track = voice
 
 # ---------------------------------------------------------------- frames
 from playwright.sync_api import sync_playwright
@@ -330,25 +396,26 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path=EDGE, headless=True)
     pg = b.new_page(viewport={"width": 1920, "height": 1080})
     pg.goto((HERE / "player.html").as_uri())
-    pg.wait_for_timeout(800)
-    if preview:  # one still from the middle of every scene
+    pg.wait_for_timeout(1000)
+    if preview:  # one still late in every scene
         t = 0
         for n in order:
-            pg.evaluate(f"render({t + scene_len[n] * 0.75})")
+            pg.evaluate(f"render({t + scene_len[n] * 0.8})")
             pg.screenshot(path=str(HERE / f"prev-{n}.png"))
             t += scene_len[n]
         sys.exit(0)
     out = REPO / "submission" / "Tugboat-demo.mp4"
     enc = subprocess.Popen([FF, "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", str(FPS), "-c:v", "mjpeg",
-                            "-i", "-", "-i", str(HERE / "audio" / "track.wav"), "-c:v", "libx264", "-preset", "medium",
-                            "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-shortest",
-                            "-movflags", "+faststart", str(out)], stdin=subprocess.PIPE)
+                            "-i", "-", "-i", str(track), "-c:v", "libx264", "-preset", "medium", "-crf", "19",
+                            "-vf", "scale=in_range=full:out_range=tv,format=yuv420p", "-color_range", "tv",
+                            "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", str(out)],
+                           stdin=subprocess.PIPE)
     frames = int(TOTAL * FPS)
     t0 = time.time()
     for i in range(frames):
         pg.evaluate(f"render({i / FPS})")
         enc.stdin.write(pg.screenshot(type="jpeg", quality=93))
-        if i % 600 == 0:
+        if i % 900 == 0:
             print(f"frame {i}/{frames}  {time.time() - t0:.0f}s", flush=True)
     enc.stdin.close()
     enc.wait()

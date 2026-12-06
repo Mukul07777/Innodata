@@ -1,18 +1,17 @@
 # The demo video
 
-`submission/Tugboat-demo.mp4`: about 4 minutes, 1920x1080, light theme, narrated in Indian English
-(Microsoft's neural voice en-IN-PrabhatNeural, through edge-tts).
+`submission/Tugboat-demo.mp4`: about 2.5 minutes, 1080p, 30 fps. It has 13 animated scenes. The command
+output shown is real (`cap/`). The voice is natural Indian English (en-IN-NeerjaExpressiveNeural, 10%
+faster than normal), with word-by-word captions and a soft music bed that dips under the voice.
 
-Every terminal on screen shows real output captured on 6 Dec 2026 from this repository (`cap/`):
-`tugboat doctor`, `tugboat status --run groq-run-3`, a review decision, and Harbor 0.25.0's nop and
-oracle runs on no-color-env.
-
-Rebuild (from this folder; needs Microsoft Edge):
+Rebuild it from this folder:
 
 ```sh
-uv run --with edge-tts --with imageio-ffmpeg python tts.py                      # narration (or: tts.py en-IN-NeerjaNeural)
-uv run --with playwright --with imageio-ffmpeg python make_video.py            # the video
-uv run --with playwright --with imageio-ffmpeg python make_video.py --preview  # one still per scene
+uv run --with edge-tts --with imageio-ffmpeg python tts.py          # voice + word timings (words.json)
+uv run --with numpy python music.py 160                             # music bed, made from scratch
+uv run --with playwright --with imageio-ffmpeg python make_video.py # frames + mix -> ../Tugboat-demo.mp4
 ```
 
-`narration.json` holds the script, one entry per scene.
+`--preview` writes one still per scene instead of the video. Every animation is timed to the word that
+introduces it, so a change to `narration.json` keeps the picture in step with the voice. Another voice:
+`python tts.py en-US-AndrewMultilingualNeural +8%`.

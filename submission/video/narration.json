@@ -1,15 +1,15 @@
 [
- ["title", "Namaste! We are team Avengers Assemble, and this is Tugboat: a coding task factory, built for the Innodata AI Hackathon, Track One."],
- ["problem", "Most AI coding benchmarks reuse bug fixes that are already merged, so a model may have seen the answer. Tugboat makes fresh feature tasks instead, from open feature requests that the library does not have yet."],
- ["flow", "Here is the flow. Tugboat reads click's open GitHub issues, and a model sorts them: seventy-five read, sixty-one kept. A spec writer turns each one into a statement with numbered rules, and a critic flags anything unclear. The reference solution and the hidden tests are then written blind, separately. Eight checks, G zero to G seven, run in Docker. A failure is repaired at most twice, or the task is rejected, with its reason."],
- ["human", "And a person stays in control. The run stops at four points: the seeds, each statement, each patch, and each finished task. At every stop, Tugboat explains in plain words what to check."],
- ["doctor", "Now let's see it working, live on this laptop. Tugboat doctor checks the machine: Docker, the Harbor runner image, click's source at the base commit, the model key, today's token budget, and the local GPU model."],
- ["status", "Tugboat status explains a real run in plain English. On Groq's free plan, a budget guard stops at seventy-five percent of the daily cap, so the key is never run to its limit. The same command resumes exactly where it stopped."],
- ["review", "This is a real review stop. For issue seven forty-two, the model wrote the main rule backwards. The reviewer rewrote it as nine rules a test can check, taken straight from click's parser. Every decision, and its reason, goes into the run log."],
- ["package", "Every task is a Harbor zero point two five package: the instruction, the solution patch, feature and regression tests with fail-to-pass and pass-to-pass lists, a Dockerfile pinned to the base commit, and the task metadata."],
- ["harbor", "Now the official checks, with the exact commands from the guide. With the nop agent, the repository is untouched, and the reward is zero. With the oracle, the reference patch is applied, and the reward is one. All five tasks: ten out of ten, with no environment errors."],
- ["gates", "We go further, with mutation testing. Ninety-one of ninety-three deliberately wrong versions are caught, and eighty-eight of eighty-eight breaks of old code. Two thousand four hundred and fifty-nine of click's own tests guard every task."],
- ["webapp", "A web app shows every task, its rules, its tests and its checks, so anyone can follow along."],
- ["models", "Tugboat runs on Claude, on Groq's free plan, or on a model on your own GPU. To be transparent: the five submitted tasks were built by hand with Claude Code's help, to prove the format and every check. The pipeline runs end to end on real issues, and its own builds continue as the token budget allows."],
- ["close", "Tugboat. Fresh, verified coding tasks, with a person in control. Thank you!"]
+ ["title", "Hi! We're team Avengers Assemble, and this is Tugboat: a factory that turns real GitHub feature requests into proven coding tasks for AI agents."],
+ ["problem", "Here's the problem. Most coding benchmarks recycle old bug fixes, so a model may have already seen the answer. Tugboat builds fresh tasks, from features that don't exist yet."],
+ ["flow", "So, how does it work? Tugboat reads click's open issues, seventy-five of them, and keeps sixty-one. Each one becomes a clear spec with numbered rules. The solution and the hidden tests are written separately, blind to each other. Then eight checks run in Docker, before anything ships."],
+ ["human", "But it's not a black box. Tugboat stops at four points and asks you. Which issues? Is the spec clear? Is the code right? And should this task ship?"],
+ ["doctor", "Let's see it live. Tugboat doctor checks the whole machine in seconds: Docker, Harbor, click's source, the model key, even the GPU."],
+ ["status", "Tugboat status explains a real run in plain English: what happened, why, and what to run next."],
+ ["review", "Here's a real review stop. The model wrote this rule backwards. We caught it, rewrote it as nine testable rules, and the reason went straight into the log."],
+ ["package", "Every task is a complete Harbor package: instruction, solution, tests, Dockerfile and metadata, pinned to one exact commit."],
+ ["harbor", "Now, the official check. The nop agent scores zero. The oracle scores one. All five tasks: ten out of ten."],
+ ["gates", "And we go further. Ninety-one of ninety-three wrong solutions, caught. Eighty-eight of eighty-eight broken old features, caught. And two thousand four hundred and fifty-nine of click's own tests guard every single task."],
+ ["webapp", "Plus a web app, so anyone can follow every task, and every check."],
+ ["models", "It runs on Claude, on Groq's free plan, or right on your own GPU. And to be honest: these five tasks were hand-built with Claude Code, to prove every check. The pipeline is ready to make them on its own."],
+ ["close", "That's Tugboat. Fresh, verified coding tasks, with a human in control. Thank you!"]
 ]

@@ -166,7 +166,7 @@ b += '<div class="abs" style="left:100px;top:860px;width:1720px;font-size:25px;l
 slides.append((page("Estimated implementation cost", b, 9, "Cost"), "Cost: $0.00 spent so far; 439k tokens, 60 calls and agent jobs on Groq; 3 agent jobs paused by the daily cap. Tokens by stage: build 174k, spec 118k, build agent 85k, critic 63k. At Claude list prices about $2.91."))
 
 # 10 deliverables
-dl=[("✓","Runnable source","One command per step: tugboat run, judge, replay"),("✓","Sample outputs","5 task packages in Harbor 0.25.0 format"),("✓","Validation evidence","Every check per task, with its logs"),("✓","Technical explanation","Design, models, limits: docs/"),("✓","Demo video","4-minute narrated walkthrough: submission/Tugboat-demo.mp4"),("✓","AI tools declared","Every model and tool used")]
+dl=[("✓","Runnable source","One command per step: tugboat run, judge, replay"),("✓","Sample outputs","5 task packages in Harbor 0.25.0 format"),("✓","Validation evidence","Every check per task, with its logs"),("✓","Technical explanation","Design, models, limits: docs/"),("✓","Demo video","2.5-minute narrated walkthrough: submission/Tugboat-demo.mp4"),("✓","AI tools declared","Every model and tool used")]
 b=""
 for i,(m,t,p) in enumerate(dl):
     c="#1E8E4E" if m=="✓" else "#C3CCD9"

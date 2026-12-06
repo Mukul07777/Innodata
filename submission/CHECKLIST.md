@@ -22,7 +22,7 @@ Each requirement of the participant guide, with where it is met and how it was c
 | Validation evidence: logs, metrics, failures, manual fixes | `evidence/`, `runs/`, `docs/VALIDATION.md`, `evidence/click-cf19179/MANUAL_FIXES.md`, `tugboat-docs/overnight-2026-12-06.md` | |
 | Technical explanation that declares every model and tool | `docs/TECHNICAL.md`, `docs/MODELS.md` | Claude Code, Claude, gpt-oss on Groq, and the local model are all declared |
 | Deck | `submission/Tugboat-deck.pptx` and `.pdf`: the template's 11 sections in a light theme (the template version: `Tugboat-deck-template.pptx`) | Team Avengers Assemble, leader Mukul |
-| Walkthrough video | `submission/Tugboat-demo.mp4`: 4 min, 1080p, narrated in Indian English, real command output | `submission/video/` rebuilds it |
+| Walkthrough video | `submission/Tugboat-demo.mp4`: 2.5 min, 1080p, natural Indian English voice with captions, real command output | `submission/video/` rebuilds it |
 
 ## Official checks (the guide's exact commands, Harbor 0.25.0, 6 Dec 2026)
 

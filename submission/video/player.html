@@ -1,0 +1,251 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#F5F7FB;font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;color:#0F1B2D}
+.bg{position:absolute;inset:0;overflow:hidden}
+.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.55}
+.b1{width:900px;height:900px;background:#99F6E4;left:-200px;top:-300px}
+.b2{width:800px;height:800px;background:#DDD6FE;right:-200px;top:200px}
+.b3{width:700px;height:700px;background:#FED7AA;left:600px;bottom:-450px}
+.dots{position:absolute;inset:0;background-image:radial-gradient(rgba(15,27,45,.07) 1.6px,transparent 1.6px);background-size:36px 36px}
+.scene{position:absolute;inset:0;padding:130px 140px 150px;display:none}
+.brand{position:absolute;left:60px;top:40px;font-weight:800;font-size:28px;z-index:5;display:flex;align-items:center;gap:12px}
+.brand i{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#0E9F9A,#6D5BD0)}
+.chap{position:absolute;right:60px;top:42px;font-size:20px;letter-spacing:3px;font-weight:700;text-transform:uppercase;z-index:5;
+  background:#fff;border-radius:30px;padding:10px 22px;box-shadow:0 6px 20px rgba(15,27,45,.08);color:#0E7C86}
+.prog{position:absolute;left:0;bottom:0;height:7px;background:linear-gradient(90deg,#0E9F9A,#6D5BD0,#F97316);z-index:9}
+.wipe{position:absolute;top:0;bottom:0;width:2400px;z-index:20;background:linear-gradient(90deg,#0E9F9A,#6D5BD0);transform:skewX(-12deg)}
+.capbar{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);z-index:8;background:rgba(15,20,36,.86);color:#E2E8F0;
+  border-radius:18px;padding:14px 30px;font-size:34px;font-weight:600;white-space:nowrap;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.capbar .w{opacity:.45}.capbar .w.on{opacity:1;color:#fff}.capbar .w.now{color:#5EEAD4}
+h2.t{font-size:68px;font-weight:800;letter-spacing:-1.5px;margin-bottom:56px}
+.hl{background:linear-gradient(90deg,#0E9F9A,#6D5BD0);-webkit-background-clip:text;color:transparent}
+.grad{background:linear-gradient(90deg,#0F1B2D 20%,#0E9F9A 60%,#6D5BD0);-webkit-background-clip:text;color:transparent;padding-bottom:.18em;margin-bottom:-.18em!important}
+.full{position:absolute;inset:0;overflow:hidden}.full img{width:100%;height:100%;object-fit:cover}.dark .full img{filter:blur(14px)}
+.fullfade{position:absolute;inset:0;background:rgba(245,247,251,.94)}
+.fullshade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,10,40,.97) 0%,rgba(14,10,40,.9) 50%,rgba(14,10,40,.35) 100%)}
+.hero{position:absolute;left:180px;top:230px;right:180px}
+.kick{font-size:26px;letter-spacing:5px;color:#0E7C86;font-weight:700}
+.mega{font-size:230px;font-weight:900;letter-spacing:-8px;line-height:1.05;margin:14px 0}
+.lead{font-size:50px;color:#334155}.lead b{color:#0E7C86}
+.hero.light .mega{color:#fff}.hero.light .lead{color:#E2E8F0}.hero.light .lead b{color:#5EEAD4}
+.chips{margin-top:46px;display:flex;gap:18px;flex-wrap:wrap}
+.chips span{background:#fff;border:2px solid #E2E8F0;border-radius:40px;padding:14px 28px;font-size:28px;font-weight:600;box-shadow:0 8px 24px rgba(15,27,45,.08)}
+.thanks{font-size:72px;font-weight:900;color:#FCD34D;margin-top:50px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:50px}.two.w{grid-template-columns:1.1fr 1fr}.two.w2{grid-template-columns:1fr 1.05fr}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-bottom:40px}
+.card{background:rgba(255,255,255,.92);border-radius:28px;padding:44px 48px;box-shadow:0 24px 60px rgba(15,27,45,.10);border:2px solid #EEF2F7;position:relative}
+.card .ct{font-size:38px;font-weight:800;margin-bottom:26px;display:flex;align-items:center;gap:16px}
+.ico{width:52px;height:52px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;font-size:30px;color:#fff}
+.red .ico{background:#EF4444}.teal .ico{background:#0E9F9A}
+.card p{font-size:30px;line-height:1.5;color:#334155}
+.card ul{list-style:none}.card li{font-size:36px;line-height:1.4;margin:22px 0;color:#1E293B}
+.red{border-top:8px solid #EF4444}.teal{border-top:8px solid #0E9F9A}
+.honest{border-top:8px solid #F59E0B;background:#FFFBEB}
+.m{text-align:center}.mi{font-size:64px;margin-bottom:10px;color:#6D5BD0}.m .ct{justify-content:center}
+.flow{display:flex;align-items:stretch;gap:12px}
+.fbox{background:#fff;border-radius:24px;padding:28px 10px;flex:1;text-align:center;box-shadow:0 16px 40px rgba(15,27,45,.10);border:2px solid #EEF2F7}
+.fbox .em{font-size:54px}.fbox b{display:block;font-size:29px;margin-top:6px}.fbox span{font-size:21px;color:#64748B}
+.fbox.end{background:linear-gradient(135deg,#0E9F9A,#6D5BD0);color:#fff;border:none}.fbox.end span{color:#E0F2F1}
+.arrow{font-size:38px;color:#6D5BD0;align-self:center}
+.gwrap{margin-top:56px}.glabel{font-size:26px;font-weight:700;color:#64748B;margin-bottom:16px;letter-spacing:1px}
+.gates{display:grid;grid-template-columns:repeat(8,1fr);gap:14px}
+.gate{background:#0F1424;border-radius:18px;padding:20px 10px;text-align:center}
+.gate b{display:block;font-size:34px;color:#5EEAD4}.gate span{font-size:20px;color:#CBD5E1}
+.stops{display:grid;grid-template-columns:repeat(4,1fr);gap:34px;margin-top:20px}
+.stop{background:#fff;border-radius:28px;padding:44px 34px;box-shadow:0 20px 50px rgba(15,27,45,.10);border:2px solid #EEF2F7}
+.stop .num{width:76px;height:76px;border-radius:22px;background:linear-gradient(135deg,#0E9F9A,#6D5BD0);color:#fff;font-size:40px;font-weight:900;display:flex;align-items:center;justify-content:center;margin-bottom:26px}
+.stop b{display:block;font-size:42px;margin-bottom:10px}.stop span{font-size:30px;color:#475569}
+.stop .acts{margin-top:26px;font-size:21px;color:#0E7C86;font-weight:700;background:#F0FDFA;border-radius:12px;padding:10px 14px}
+.term{background:#0F1424;border-radius:24px;box-shadow:0 30px 80px rgba(15,20,36,.35);overflow:hidden;border:1px solid #1E293B}
+.term .bar{height:54px;background:#1A2036;display:flex;align-items:center;padding:0 22px;gap:10px}
+.term .bar i,.bbar i{width:15px;height:15px;border-radius:50%;background:#F87171}.term .bar i:nth-child(2),.bbar i:nth-child(2){background:#FBBF24}.term .bar i:nth-child(3),.bbar i:nth-child(3){background:#34D399}
+.term .bar span{margin-left:16px;font-size:19px;color:#94A3B8}
+.term .body{padding:28px 36px;font-family:"Cascadia Code","Cascadia Mono",Consolas,monospace;font-size:24px;line-height:1.55;color:#E2E8F0}
+.ln{white-space:pre;min-height:1.55em}.ln.warn{color:#FBBF24}.ln.dim,.dim{color:#94A3B8}
+.cmd{font-weight:600;margin-bottom:16px;color:#fff}.p{color:#5EEAD4;font-weight:800}
+.cur{display:inline-block;width:12px;height:28px;background:#5EEAD4;vertical-align:middle;margin-left:4px}
+.g{color:#34D399}.a{color:#FBBF24}
+.res-line{font-size:30px}.big0{font-size:54px;color:#F87171}.big1{font-size:54px;color:#34D399}
+.rule{font-size:29px!important;line-height:1.5;margin:14px 0;padding:16px 22px;border-radius:14px}
+.rule.bad{background:#FEF2F2}.rule.bad u{text-decoration-color:#EF4444;text-decoration-thickness:4px}.rule.good{background:#F0FDFA}
+.stamp{position:absolute;right:40px;bottom:36px;font-size:46px;font-weight:900;color:#EF4444;border:6px solid #EF4444;border-radius:14px;padding:4px 20px;transform:rotate(-8deg);letter-spacing:3px}
+code{font-family:"Cascadia Code",Consolas,monospace;font-size:25px;background:rgba(15,27,45,.07);padding:2px 8px;border-radius:7px}
+.mini{margin-top:40px;font-family:"Cascadia Code",Consolas,monospace;font-size:25px;background:#0F1424;color:#E2E8F0;border-radius:18px;padding:22px 32px;display:inline-block}
+.files{display:flex;flex-direction:column;gap:14px}
+.folder{font-size:30px;font-weight:800;margin-bottom:6px}
+.file{background:#fff;border-radius:18px;padding:18px 26px;border-left:8px solid #0E9F9A;box-shadow:0 10px 30px rgba(15,27,45,.08)}
+.file b{font-family:"Cascadia Code",Consolas,monospace;font-size:28px}.file span{display:block;font-size:23px;color:#64748B;margin-top:4px}
+.code{background:#0F1424;border-radius:24px;padding:36px 40px;box-shadow:0 30px 80px rgba(15,20,36,.3);align-self:center}
+.code .ct2{font-size:24px;font-weight:700;margin-bottom:16px;color:#94A3B8}
+.code pre{font-family:"Cascadia Code",Consolas,monospace;font-size:25px;line-height:1.75;white-space:pre-wrap;color:#E2E8F0}
+.code b{color:#0F1424;background:#5EEAD4;padding:0 8px;border-radius:6px}
+.res{width:100%;border-collapse:collapse;font-size:29px}.res th{text-align:left;color:#94A3B8;font-weight:600;padding:8px 0;font-size:23px}
+.res td{padding:12px 0;border-top:2px solid #F1F5F9}.res .z{color:#64748B;font-weight:700}.res .o{color:#059669;font-weight:800}
+.score{display:inline-block;margin-top:26px;font-size:64px;font-weight:900;color:#fff;background:linear-gradient(135deg,#0E9F9A,#059669);border-radius:20px;padding:6px 26px;transform:rotate(4deg)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:44px;margin-top:30px}
+.stat{background:#fff;border-radius:32px;padding:60px 46px;box-shadow:0 24px 60px rgba(15,27,45,.10);border:2px solid #EEF2F7}
+.stat.hi{background:linear-gradient(135deg,#0E9F9A,#6D5BD0);color:#fff;border:none}
+.stat .n{font-size:136px;font-weight:900;letter-spacing:-4px;line-height:1;color:#0E7C86}.stat.hi .n{color:#fff}
+.stat .n small{font-size:60px;color:#94A3B8}.stat.hi .n small{color:#E0F2F1}.stat>span{display:block;margin-top:24px;font-size:32px;line-height:1.35}
+.stat em{font-style:normal;color:#64748B;font-size:26px}.stat.hi em{color:#E0F2F1}
+.shots{position:relative;height:720px}
+.browser{position:absolute;left:0;top:0;width:1000px;border-radius:20px;overflow:hidden;box-shadow:0 34px 90px rgba(15,27,45,.22);background:#fff}
+.browser.b2{left:640px;top:90px}
+.bbar{height:46px;background:#EEF2F7;display:flex;align-items:center;gap:9px;padding:0 18px}
+.bbar span{margin-left:14px;font-size:17px;color:#64748B;background:#fff;border-radius:8px;padding:4px 14px}
+.browser img{display:block;width:100%}
+body.dk .brand{color:#fff}
+</style></head><body>
+<div class="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="dots"></div></div>
+<div class="brand"><i></i>Tugboat</div><div class="chap" id="chap"></div>
+<section class="scene dark-start" data-name="title" data-dur="11.34" data-chapter="Introduction">
+<div class="full" data-kb="1" data-out="3.07"><img src="file:///C:/Users/HP/Desktop/INNODATA/submission/shots/home.png"></div>
+<div class="hero" >
+  <div class="kick" data-at="3.37">INNODATA AI HACKATHON 2026 · TRACK 1</div>
+  <h1 class="mega grad" data-at="3.87">Tugboat</h1>
+  <p class="lead" data-at="4.78">Real feature requests in. <b>Proven coding tasks</b> out.</p>
+  <div class="chips" data-at="9.0"><span>🛡 Team Avengers Assemble</span><span>Leader: Mukul</span><span>pallets/click 8.5.1</span><span>Harbor 0.25</span></div>
+</div></section><section class="scene " data-name="problem" data-dur="13.55" data-chapter="The problem">
+<h2 class="t" data-at="0.1">Why build coding tasks <span class="hl">differently?</span></h2>
+<div class="two">
+  <div class="card red" data-at="2.17"><div class="ct"><span class="ico">✕</span> Typical benchmarks</div>
+    <ul><li data-at="3.46">Recycle old, merged bug fixes</li>
+        <li data-at="6.64">The model may have <b>already seen the answer</b></li></ul></div>
+  <div class="card teal" data-at="8.3"><div class="ct"><span class="ico">✓</span> Tugboat</div>
+    <ul><li data-at="9.03">Fresh tasks, made on demand</li>
+        <li data-at="10.37">From <b>features that don't exist yet</b></li></ul></div>
+</div></section><section class="scene " data-name="flow" data-dur="21.35" data-chapter="The pipeline">
+<h2 class="t" data-at="0.1">How it works</h2>
+<div class="flow"><div class="fbox" data-at="3.19"><div class="em">📥</div><b>Open issues</b><span>75 read</span></div><div class="arrow" data-at="3.4899999999999998">➜</div><div class="fbox" data-at="6.59"><div class="em">🧭</div><b>Triage</b><span>61 kept</span></div><div class="arrow" data-at="6.89">➜</div><div class="fbox" data-at="9.5"><div class="em">📝</div><b>Spec</b><span>numbered rules</span></div><div class="arrow" data-at="9.8">➜</div><div class="fbox" data-at="11.91"><div class="em">🛠</div><b>Solution</b><span>written blind</span></div><div class="arrow" data-at="12.21">➜</div><div class="fbox" data-at="12.72"><div class="em">🧪</div><b>Hidden tests</b><span>written blind</span></div><div class="arrow" data-at="13.020000000000001">➜</div><div class="fbox end" data-at="19.51"><div class="em">🚢</div><b>Ship</b><span>only if proven</span></div></div>
+<div class="gwrap" data-at="16.91"><div class="glabel">8 checks in Docker, network off</div><div class="gates"><div class="gate" data-at="17.11"><b>G0</b><span>lint</span></div><div class="gate" data-at="17.27"><b>G1</b><span>nop = 0</span></div><div class="gate" data-at="17.43"><b>G2</b><span>oracle = 1</span></div><div class="gate" data-at="17.59"><b>G3</b><span>test lists</span></div><div class="gate" data-at="17.75"><b>G4</b><span>mutants</span></div><div class="gate" data-at="17.91"><b>G5</b><span>sabotage</span></div><div class="gate" data-at="18.07"><b>G6</b><span>blind solve</span></div><div class="gate" data-at="18.23"><b>G7</b><span>newness</span></div></div></div></section><section class="scene " data-name="human" data-dur="13.76" data-chapter="Human in control">
+<h2 class="t" data-at="0.1">Not a black box: <span class="hl">you decide</span></h2>
+<div class="stops"><div class="stop" data-at="6.37"><div class="num">1</div><b>Seeds</b><span>Which issues?</span><div class="acts">approve · edit · redo · reject</div></div><div class="stop" data-at="7.89"><div class="num">2</div><b>Spec</b><span>Is it clear?</span><div class="acts">approve · edit · redo · reject</div></div><div class="stop" data-at="9.64"><div class="num">3</div><b>Patch</b><span>Is the code right?</span><div class="acts">approve · edit · redo · reject</div></div><div class="stop" data-at="12.1"><div class="num">4</div><b>Dock</b><span>Should it ship?</span><div class="acts">approve · edit · redo · reject</div></div></div></section><section class="scene " data-name="doctor" data-dur="10.81" data-chapter="Live · tugboat doctor"><div class="term" data-at="0.15">
+  <div class="bar"><i></i><i></i><i></i><span>PowerShell  ·  C:\INNODATA</span></div>
+  <div class="body"><div class="cmd"><span class="p">❯</span> <span data-type="0.5" data-full="uv run python -m tugboat doctor"></span><span class="cur"></span></div>
+  <div class="ln " data-at="3.11" data-anim="fade">Tugboat doctor: is this machine ready to make tasks?</div>
+<div class="ln " data-at="3.49" data-anim="fade">&nbsp;</div>
+<div class="ln " data-at="3.87" data-anim="fade">  <b class="g">✔ ok</b> Python 3.12.10</div>
+<div class="ln " data-at="4.26" data-anim="fade">  <b class="g">✔ ok</b> Docker is running</div>
+<div class="ln " data-at="4.64" data-anim="fade">  <b class="g">✔ ok</b> the runner image &#x27;tugboat-runner&#x27; is built</div>
+<div class="ln " data-at="5.02" data-anim="fade">  <b class="g">✔ ok</b> click&#x27;s source is saved at its base commit</div>
+<div class="ln " data-at="5.40" data-anim="fade">  <b class="g">✔ ok</b> a model key is set; model calls go to Groq</div>
+<div class="ln warn" data-at="5.79" data-anim="fade">  <b class="a">▲ !!</b> openai/gpt-oss-120b: 187,389 of today&#x27;s 190,000 tokens used</div>
+<div class="ln warn" data-at="6.17" data-anim="fade">         fix: wait: the budget frees up as the last 24 hours&#x27; calls age out (tugboat status says when)</div>
+<div class="ln " data-at="6.55" data-anim="fade">  <b class="g">✔ ok</b> openai/gpt-oss-20b: 181,872 of today&#x27;s 190,000 tokens used</div>
+<div class="ln " data-at="6.93" data-anim="fade">  <b class="g">✔ ok</b> Ollama is running, for the model on this machine</div>
+<div class="ln " data-at="7.32" data-anim="fade">  <b class="g">✔ ok</b> the local model qwen2.5-coder:7b is downloaded; use it with: tugboat run --provider local</div>
+<div class="ln " data-at="7.70" data-anim="fade">  <b class="g">✔ ok</b> Ollama is set to fit the whole model on the GPU (flash attention, q8_0 context cache)</div>
+<div class="ln " data-at="8.08" data-anim="fade">  <b class="g">✔ ok</b> nothing waits for your decision</div>
+<div class="ln " data-at="8.46" data-anim="fade">  <b class="g">✔ ok</b> 149 GB free on this disk</div>
+<div class="ln " data-at="8.85" data-anim="fade">&nbsp;</div>
+<div class="ln " data-at="9.23" data-anim="fade">1 thing to fix, above.</div></div></div></section><section class="scene " data-name="status" data-dur="7.43" data-chapter="Live · tugboat status"><div class="term" data-at="0.15">
+  <div class="bar"><i></i><i></i><i></i><span>PowerShell  ·  C:\INNODATA</span></div>
+  <div class="body"><div class="cmd"><span class="p">❯</span> <span data-type="0.3" data-full="uv run python -m tugboat status --run groq-run-3"></span><span class="cur"></span></div>
+  <div class="ln " data-at="1.32" data-anim="fade">Run groq-run-3: 4 seeds so far.</div>
+<div class="ln dim" data-at="2.05" data-anim="fade">  preserve-single-newlines was set aside: build: no change that keeps every old test passing in 3 agentless attempt(s).</div>
+<div class="ln dim" data-at="2.78" data-anim="fade">  seed-473 was set aside: you left this request out at the seeds review.</div>
+<div class="ln dim" data-at="3.51" data-anim="fade">  require-space-option was set aside: build: no change that keeps every old test passing in 4 agentless attempt(s).</div>
+<div class="ln dim" data-at="4.24" data-anim="fade">  exception-color-support was set aside: build: no change that keeps every old test passing in 3 agentless attempt(s).</div>
+<div class="ln " data-at="4.97" data-anim="fade">&nbsp;</div>
+<div class="ln " data-at="5.70" data-anim="fade">Next: uv run python -m tugboat log groq-run-3 (see what happened, step by step)</div></div></div></section><section class="scene " data-name="review" data-dur="11.96" data-chapter="Live · review decision">
+<h2 class="t" data-at="0.1">A real review stop · <span class="hl">issue #742</span></h2>
+<div class="two">
+  <div class="card red" data-at="2.86"><div class="ct">The model wrote</div>
+   <p class="rule bad">R1. Raise an error when a short option is followed by its value, <u>unless require_space is True</u>.</p>
+   <div class="stamp" data-at="4.0" data-anim="stamp">BACKWARDS</div></div>
+  <div class="card teal" data-at="6.35"><div class="ct">The reviewer's fix: 9 testable rules</div>
+   <p class="rule good">With <code>require_space=True</code>, <code>-hlocalhost</code> exits 2 with a clear error</p>
+   <p class="rule good"><code>-h localhost</code> still works</p>
+   <p class="rule good"><code>--host=localhost</code> is not affected</p></div>
+</div>
+<div class="mini" data-at="10.2"><span class="p">❯</span> tugboat review seed-742.spec --edit-file seed-742.spec.json &nbsp; <b class="g">✔ Recorded, with the reason</b></div></section><section class="scene " data-name="package" data-dur="9.8" data-chapter="The task package">
+<h2 class="t" data-at="0.1">Every task: a complete <span class="hl">Harbor package</span></h2>
+<div class="two w2"><div class="files"><div class="folder" data-at="0.3">📁 tasks/click-cf19179/no-color-env/</div><div class="file" data-at="2.87"><b>instruction.md</b><span>the only file the agent sees</span></div><div class="file" data-at="3.8"><b>solution/</b><span>the reference patch</span></div><div class="file" data-at="4.6"><b>tests/</b><span>fail_to_pass.json · pass_to_pass.json</span></div><div class="file" data-at="5.18"><b>environment/Dockerfile</b><span>click at the base commit</span></div><div class="file" data-at="6.07"><b>task.toml</b><span>repo, commit, licence, source request</span></div></div>
+<div class="code" data-at="6.96"><div class="ct2">task.toml</div><pre>[metadata]
+<b>base_commit</b> = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+repo = "https://github.com/pallets/click"
+repo_tag = "8.5.1"
+license = "BSD-3-Clause"
+upstream_request = ".../click/issues/3022"</pre></div></div></section><section class="scene " data-name="harbor" data-dur="11.29" data-chapter="Official Harbor checks">
+<h2 class="t" data-at="0.1">The official check, <span class="hl">exactly as the guide says</span></h2>
+<div class="two w">
+ <div class="term" data-at="0.2"><div class="bar"><i></i><i></i><i></i><span>Harbor 0.25.0</span></div><div class="body">
+  <div class="cmd"><span class="p">❯</span> <span data-type="2.42" data-full="harbor run -p no-color-env -a nop -k 1 -y"></span></div>
+  <div class="res-line" data-at="4.19">reward <b class="big0">0.0</b> <span class="dim">· empty agent fails</span></div>
+  <div class="cmd" style="margin-top:34px"><span class="p">❯</span> <span data-type="4.98" data-full="harbor run -p no-color-env -a oracle -k 1 -y"></span></div>
+  <div class="res-line" data-at="6.46">reward <b class="big1">1.0</b> <span class="dim">· reference solves it</span></div>
+ </div></div>
+ <div class="card plain" data-at="7.66"><div class="ct">All five tasks</div>
+  <table class="res"><tr><th>task</th><th>nop</th><th>oracle</th></tr><tr data-at="7.86"><td>exception-notes</td><td class="z">0.0</td><td class="o">1.0 ✔</td></tr><tr data-at="8.08"><td>help-sections</td><td class="z">0.0</td><td class="o">1.0 ✔</td></tr><tr data-at="8.30"><td>negative-numbers</td><td class="z">0.0</td><td class="o">1.0 ✔</td></tr><tr data-at="8.52"><td>no-color-env</td><td class="z">0.0</td><td class="o">1.0 ✔</td></tr><tr data-at="8.74"><td>option-separator</td><td class="z">0.0</td><td class="o">1.0 ✔</td></tr></table>
+  <div class="score" data-at="8.95" data-anim="stamp">10 / 10</div></div>
+</div></section><section class="scene " data-name="gates" data-dur="15.52" data-chapter="Mutation testing">
+<h2 class="t" data-at="0.1">Proof the tests <span class="hl">really mean something</span></h2>
+<div class="stats">
+ <div class="stat" data-at="2.42"><div class="n"><span class="cnt" data-count="91" data-at2="2.42">0</span><small>/93</small></div><span>wrong solutions caught<br><em>mutation testing</em></span></div>
+ <div class="stat" data-at="6.1"><div class="n"><span class="cnt" data-count="88" data-at2="6.1">0</span><small>/88</small></div><span>broken old features caught<br><em>sabotage testing</em></span></div>
+ <div class="stat hi" data-at="9.84"><div class="n"><span class="cnt" data-count="2459" data-at2="9.84">0</span></div><span>of click's own tests guard<br><em>every single task</em></span></div>
+</div></section><section class="scene " data-name="webapp" data-dur="6.16" data-chapter="The web app">
+<h2 class="t" data-at="0.1">A web app <span class="hl">anyone can follow</span></h2>
+<div class="shots">
+ <div class="browser" data-at="0.4"><div class="bbar"><i></i><i></i><i></i><span>localhost / tasks / no-color-env</span></div><img src="file:///C:/Users/HP/Desktop/INNODATA/submission/shots/task.png"></div>
+ <div class="browser b2" data-at="2.98"><div class="bbar"><i></i><i></i><i></i><span>localhost</span></div><img src="file:///C:/Users/HP/Desktop/INNODATA/submission/shots/home.png"></div>
+</div></section><section class="scene " data-name="models" data-dur="15.13" data-chapter="Models, honestly">
+<h2 class="t" data-at="0.1">Runs on <span class="hl">any model</span></h2>
+<div class="three">
+ <div class="card plain m" data-at="1.08"><div class="mi">✦</div><div class="ct">Claude</div><p>Opus 5.5 writes,<br>Sonnet 5.5 solves blind</p></div>
+ <div class="card plain m" data-at="1.81"><div class="mi">⚡</div><div class="ct">Groq free plan</div><p>gpt-oss-120b and 20b,<br>with a daily budget guard</p></div>
+ <div class="card plain m" data-at="4.13"><div class="mi">🖥</div><div class="ct">Your own GPU</div><p>qwen2.5-coder 7B<br>via Ollama, RTX 4050</p></div>
+</div>
+<div class="card honest" data-at="6.08"><div class="ct">🤝 To be honest</div>
+ <p>These five tasks were hand-built with Claude Code to prove every check; each task.toml says so.
+ The pipeline runs end to end, and is ready to make them on its own.</p></div></section><section class="scene dark" data-name="close" data-dur="8.92" data-chapter="Thank you">
+<div class="full" data-kb="1"><img src="file:///C:/Users/HP/Desktop/INNODATA/submission/shots/home.png"></div>
+<div class="fullshade"></div>
+<div class="hero light">
+  <h1 class="mega" data-at="0.2">Tugboat</h1>
+  <p class="lead" data-at="2.28">Fresh, verified coding tasks, with a <b>human in control</b>.</p>
+  <div class="chips" data-at="4.86"><span>github.com/Mukul07777/Innodata</span><span>Team Avengers Assemble</span></div>
+  <p class="thanks" data-at="6.86" data-anim="stamp">Thank you!</p>
+</div></section>
+<div class="capbar" id="cap"></div><div class="wipe" id="wipe"></div><div class="prog" id="prog"></div>
+<script>window.WORDS={"title": [[0.095, 0.477, "Hi"], [1.261, 0.182, "We're"], [1.455, 0.239, "team"], [1.705, 0.534, "Avengers"], [2.25, 0.534, "Assemble"], [3.023, 0.148, "and"], [3.182, 0.182, "this"], [3.375, 0.136, "is"], [3.523, 0.614, "Tugboat"], [4.386, 0.034, "a"], [4.432, 0.466, "factory"], [4.909, 0.216, "that"], [5.136, 0.33, "turns"], [5.477, 0.193, "real"], [5.682, 0.307, "GitHub"], [6.0, 0.42, "feature"], [6.432, 0.58, "requests"], [7.023, 0.216, "into"], [7.25, 0.386, "proven"], [7.648, 0.341, "coding"], [8.0, 0.398, "tasks"], [8.409, 0.227, "for"], [8.648, 0.386, "AI"], [9.045, 0.534, "agents"]], "problem": [[0.095, 0.295, "Here's"], [0.402, 0.08, "the"], [0.493, 0.523, "problem"], [1.818, 0.33, "Most"], [2.159, 0.33, "coding"], [2.5, 0.602, "benchmarks"], [3.114, 0.545, "recycle"], [3.67, 0.273, "old"], [3.955, 0.216, "bug"], [4.182, 0.511, "fixes"], [4.92, 0.125, "so"], [5.057, 0.045, "a"], [5.114, 0.318, "model"], [5.443, 0.17, "may"], [5.625, 0.182, "have"], [5.818, 0.466, "already"], [6.295, 0.284, "seen"], [6.591, 0.102, "the"], [6.705, 0.443, "answer"], [7.955, 0.432, "Tugboat"], [8.398, 0.273, "builds"], [8.682, 0.33, "fresh"], [9.023, 0.545, "tasks"], [9.83, 0.182, "from"], [10.023, 0.557, "features"], [10.591, 0.17, "that"], [10.773, 0.273, "don't"], [11.057, 0.409, "exist"], [11.477, 0.295, "yet"]], "flow": [[0.095, 0.398, "So"], [0.641, 0.216, "how"], [0.868, 0.205, "does"], [1.084, 0.125, "it"], [1.22, 0.364, "work"], [2.398, 0.432, "Tugboat"], [2.841, 0.307, "reads"], [3.159, 0.295, "click's"], [3.466, 0.284, "open"], [3.761, 0.466, "issues"], [4.409, 0.705, "seventy-five"], [5.125, 0.114, "of"], [5.25, 0.307, "them"], [5.739, 0.205, "and"], [5.955, 0.273, "keeps"], [6.239, 0.67, "sixty-one"], [7.739, 0.25, "Each"], [8.0, 0.273, "one"], [8.284, 0.42, "becomes"], [8.716, 0.068, "a"], [8.795, 0.341, "clear"], [9.148, 0.295, "spec"], [9.455, 0.193, "with"], [9.659, 0.466, "numbered"], [10.136, 0.409, "rules"], [11.432, 0.114, "The"], [11.557, 0.557, "solution"], [12.125, 0.148, "and"], [12.284, 0.08, "the"], [12.375, 0.33, "hidden"], [12.716, 0.466, "tests"], [13.193, 0.125, "are"], [13.33, 0.261, "written"], [13.602, 0.682, "separately"], [14.523, 0.341, "blind"], [14.875, 0.102, "to"], [14.989, 0.205, "each"], [15.205, 0.341, "other"], [16.409, 0.341, "Then"], [16.761, 0.261, "eight"], [17.034, 0.33, "checks"], [17.375, 0.193, "run"], [17.58, 0.125, "in"], [17.716, 0.409, "Docker"], [18.364, 0.364, "before"], [18.739, 0.409, "anything"], [19.159, 0.42, "ships"]], "human": [[0.095, 0.182, "But"], [0.289, 0.193, "it's"], [0.493, 0.216, "not"], [0.72, 0.045, "a"], [0.777, 0.284, "black"], [1.073, 0.466, "box"], [2.386, 0.443, "Tugboat"], [2.841, 0.386, "stops"], [3.239, 0.125, "at"], [3.375, 0.273, "four"], [3.659, 0.409, "points"], [4.08, 0.227, "and"], [4.318, 0.341, "asks"], [4.67, 0.239, "you"], [5.761, 0.25, "Which"], [6.023, 0.455, "issues"], [7.284, 0.148, "Is"], [7.443, 0.091, "the"], [7.545, 0.33, "spec"], [7.886, 0.398, "clear"], [9.057, 0.148, "Is"], [9.216, 0.068, "the"], [9.295, 0.295, "code"], [9.602, 0.398, "right"], [10.761, 0.17, "And"], [10.943, 0.216, "should"], [11.17, 0.182, "this"], [11.364, 0.375, "task"], [11.75, 0.307, "ship"]], "doctor": [[0.095, 0.318, "Let's"], [0.425, 0.227, "see"], [0.664, 0.136, "it"], [0.811, 0.341, "live"], [1.977, 0.386, "Tugboat"], [2.375, 0.375, "doctor"], [2.761, 0.33, "checks"], [3.102, 0.102, "the"], [3.216, 0.261, "whole"], [3.489, 0.386, "machine"], [3.886, 0.125, "in"], [4.023, 0.534, "seconds"], [4.739, 0.489, "Docker"], [5.432, 0.489, "Harbor"], [6.182, 0.261, "click's"], [6.455, 0.432, "source"], [7.068, 0.091, "the"], [7.17, 0.341, "model"], [7.523, 0.318, "key"], [8.08, 0.273, "even"], [8.364, 0.102, "the"], [8.477, 0.58, "GPU"]], "status": [[0.095, 0.398, "Tugboat"], [0.505, 0.455, "status"], [0.97, 0.489, "explains"], [1.47, 0.057, "a"], [1.539, 0.295, "real"], [1.845, 0.261, "run"], [2.118, 0.114, "in"], [2.243, 0.295, "plain"], [2.55, 0.432, "English"], [3.107, 0.193, "what"], [3.311, 0.466, "happened"], [3.97, 0.386, "why"], [4.482, 0.17, "and"], [4.664, 0.216, "what"], [4.891, 0.125, "to"], [5.027, 0.273, "run"], [5.311, 0.398, "next"]], "review": [[0.095, 0.295, "Here's"], [0.402, 0.045, "a"], [0.459, 0.295, "real"], [0.766, 0.352, "review"], [1.13, 0.409, "stop"], [2.398, 0.102, "The"], [2.511, 0.341, "model"], [2.864, 0.295, "wrote"], [3.17, 0.205, "this"], [3.386, 0.25, "rule"], [3.648, 0.67, "backwards"], [5.17, 0.136, "We"], [5.318, 0.273, "caught"], [5.602, 0.216, "it"], [6.0, 0.409, "rewrote"], [6.42, 0.193, "it"], [6.625, 0.159, "as"], [6.795, 0.33, "nine"], [7.136, 0.455, "testable"], [7.602, 0.432, "rules"], [8.261, 0.136, "and"], [8.409, 0.068, "the"], [8.489, 0.432, "reason"], [8.932, 0.25, "went"], [9.193, 0.341, "straight"], [9.545, 0.205, "into"], [9.761, 0.08, "the"], [9.852, 0.352, "log"]], "package": [[0.095, 0.307, "Every"], [0.414, 0.375, "task"], [0.8, 0.091, "is"], [0.902, 0.045, "a"], [0.959, 0.466, "complete"], [1.436, 0.364, "Harbor"], [1.811, 0.5, "package"], [2.516, 0.75, "instruction"], [3.448, 0.636, "solution"], [4.255, 0.42, "tests"], [4.834, 0.693, "Dockerfile"], [5.539, 0.17, "and"], [5.72, 0.67, "metadata"], [6.607, 0.205, "pinned"], [6.823, 0.114, "to"], [6.948, 0.25, "one"], [7.209, 0.409, "exact"], [7.63, 0.42, "commit"]], "harbor": [[0.095, 0.534, "Now"], [0.811, 0.114, "the"], [0.936, 0.42, "official"], [1.368, 0.364, "check"], [2.545, 0.114, "The"], [2.67, 0.364, "nop"], [3.045, 0.364, "agent"], [3.42, 0.409, "scores"], [3.841, 0.443, "zero"], [5.102, 0.114, "The"], [5.227, 0.443, "oracle"], [5.682, 0.42, "scores"], [6.114, 0.364, "one"], [7.284, 0.216, "All"], [7.511, 0.318, "five"], [7.841, 0.545, "tasks"], [8.602, 0.182, "ten"], [8.795, 0.216, "out"], [9.023, 0.125, "of"], [9.159, 0.375, "ten"]], "gates": [[0.095, 0.227, "And"], [0.334, 0.159, "we"], [0.505, 0.17, "go"], [0.686, 0.523, "further"], [2.068, 0.534, "Ninety-one"], [2.614, 0.159, "of"], [2.784, 0.568, "ninety-three"], [3.364, 0.318, "wrong"], [3.693, 0.67, "solutions"], [4.523, 0.375, "caught"], [5.75, 0.443, "Eighty-eight"], [6.205, 0.205, "of"], [6.42, 0.432, "eighty-eight"], [6.864, 0.352, "broken"], [7.227, 0.182, "old"], [7.42, 0.534, "features"], [8.102, 0.352, "caught"], [9.284, 0.193, "And"], [9.489, 0.148, "two"], [9.648, 0.352, "thousand"], [10.011, 0.227, "four"], [10.25, 0.227, "hundred"], [10.489, 0.102, "and"], [10.602, 0.557, "fifty-nine"], [11.17, 0.148, "of"], [11.33, 0.352, "click's"], [11.693, 0.205, "own"], [11.909, 0.386, "tests"], [12.307, 0.375, "guard"], [12.693, 0.284, "every"], [12.989, 0.33, "single"], [13.33, 0.466, "task"]], "webapp": [[0.095, 0.295, "Plus"], [0.402, 0.102, "a"], [0.516, 0.307, "web"], [0.834, 0.284, "app"], [1.357, 0.216, "so"], [1.584, 0.466, "anyone"], [2.061, 0.17, "can"], [2.243, 0.375, "follow"], [2.63, 0.318, "every"], [2.959, 0.455, "task"], [3.539, 0.17, "and"], [3.72, 0.33, "every"], [4.061, 0.341, "check"]], "models": [[0.095, 0.159, "It"], [0.266, 0.307, "runs"], [0.584, 0.136, "on"], [0.732, 0.432, "Claude"], [1.3, 0.148, "on"], [1.459, 0.398, "Groq's"], [1.868, 0.205, "free"], [2.084, 0.455, "plan"], [2.72, 0.182, "or"], [2.914, 0.284, "right"], [3.209, 0.125, "on"], [3.345, 0.193, "your"], [3.55, 0.216, "own"], [3.777, 0.545, "GPU"], [5.17, 0.205, "And"], [5.386, 0.08, "to"], [5.477, 0.239, "be"], [5.727, 0.477, "honest"], [6.375, 0.273, "these"], [6.659, 0.33, "five"], [7.0, 0.443, "tasks"], [7.455, 0.136, "were"], [7.602, 0.443, "hand-built"], [8.057, 0.159, "with"], [8.227, 0.295, "Claude"], [8.534, 0.364, "Code"], [9.114, 0.102, "to"], [9.227, 0.375, "prove"], [9.614, 0.307, "every"], [9.932, 0.318, "check"], [11.091, 0.102, "The"], [11.205, 0.58, "pipeline"], [11.795, 0.159, "is"], [11.966, 0.239, "ready"], [12.216, 0.114, "to"], [12.341, 0.205, "make"], [12.557, 0.182, "them"], [12.75, 0.114, "on"], [12.875, 0.193, "its"], [13.08, 0.307, "own"]], "close": [[0.095, 0.375, "That's"], [0.482, 0.636, "Tugboat"], [1.932, 0.477, "Fresh"], [2.591, 0.602, "verified"], [3.205, 0.341, "coding"], [3.557, 0.511, "tasks"], [4.284, 0.136, "with"], [4.432, 0.068, "a"], [4.511, 0.409, "human"], [4.932, 0.148, "in"], [5.091, 0.58, "control"], [6.511, 0.375, "Thank"], [6.898, 0.295, "you"]]};const LEAD=0.35;
+const S=[...document.querySelectorAll('.scene')];let starts=[],acc=0;S.forEach(s=>{starts.push(acc);acc+=+s.dataset.dur});
+const TOTAL=acc;const cl=x=>Math.min(1,Math.max(0,x));
+const out3=x=>1-Math.pow(1-cl(x),3);
+const back=x=>{x=cl(x);const c=1.6;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const W=window.WORDS;
+function caption(name,lt){
+ const ws=W[name]||[];if(!ws.length)return '';
+ // phrases: break on a pause or every 7 words
+ let ph=[],cur=[];ws.forEach((w,i)=>{if(cur.length&&(cur.length>=7||w[0]-(ws[i-1][0]+ws[i-1][1])>0.28)){ph.push(cur);cur=[]}cur.push(w)});if(cur.length)ph.push(cur);
+ const t=lt-LEAD;let p=ph[0];for(const q of ph){if(t>=q[0][0]-0.15)p=q}
+ const last=p[p.length-1];if(t>last[0]+last[1]+0.9)return '';
+ return p.map(w=>`<span class="w ${t>=w[0]?'on':''} ${t>=w[0]&&t<w[0]+w[1]+0.05?'now':''}">${w[2]}</span>`).join(' ');
+}
+function render(t){
+ let ci=0;S.forEach((s,i)=>{if(t>=starts[i])ci=i});
+ S.forEach((s,i)=>{
+  const lt=t-starts[i],d=+s.dataset.dur,vis=i===ci;s.style.display=vis?'block':'none';if(!vis)return;
+  s.style.opacity=1-cl((lt-(d-0.3))/0.3);
+  s.querySelectorAll('[data-at]').forEach(e=>{const x=(lt-+e.dataset.at)/0.5;
+    if(e.dataset.anim==='fade'){const k=out3(x*2);e.style.opacity=k;e.style.transform=`translateX(${(1-k)*-12}px)`;return}
+    if(e.dataset.anim==='stamp'){const k=back(x);e.style.opacity=cl(x*3);e.style.transform=`scale(${2.2-1.2*k}) rotate(${e.classList.contains('score')?4:-8}deg)`;return}
+    const k=back(x);e.style.opacity=cl(x*1.6);e.style.transform=`translateY(${(1-k)*40}px) scale(${0.94+0.06*k})`});
+  s.querySelectorAll('[data-type]').forEach(e=>{const n=Math.max(0,Math.floor((lt-+e.dataset.type)*40));e.textContent=e.dataset.full.slice(0,n)});
+  s.querySelectorAll('.cur').forEach(e=>{e.style.opacity=(Math.floor(lt*2.2)%2)?0:1});
+  s.querySelectorAll('[data-count]').forEach(e=>{const k=out3((lt-+e.dataset.at2)/1.3);e.textContent=Math.round(k*+e.dataset.count).toLocaleString('en-US')});
+  s.querySelectorAll('[data-kb]').forEach(e=>{e.style.transform=`scale(${1.02+lt*0.012}) translateX(${-lt*6}px)`});
+  s.querySelectorAll('[data-out]').forEach(e=>{e.style.opacity=1-out3((lt-+e.dataset.out)/0.7)});
+  document.getElementById('chap').textContent=s.dataset.chapter;
+  document.body.classList.toggle('dk',s.classList.contains('dark')||(s.classList.contains('dark-start')&&lt<+s.querySelector('[data-out]').dataset.out));
+  document.getElementById('cap').innerHTML=caption(s.dataset.name,lt);
+  document.getElementById('cap').style.opacity=document.getElementById('cap').innerHTML?1:0;
+ });
+ // wipe across each scene change
+ let wx=-3000;starts.slice(1).forEach(st=>{const k=(t-(st-0.28))/0.56;if(k>0&&k<1)wx=-2600+k*5000});
+ document.getElementById('wipe').style.left=wx+'px';
+ const b=document.querySelectorAll('.blob');b.forEach((e,j)=>{e.style.transform=`translate(${Math.sin(t*0.25+j*2)*120}px,${Math.cos(t*0.2+j)*90}px)`});
+ document.getElementById('prog').style.width=(100*t/TOTAL)+'%';
+}
+window.render=render;window.TOTAL=TOTAL;
+</script></body></html>

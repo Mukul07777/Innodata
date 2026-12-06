@@ -5,14 +5,13 @@ Tugboat doctor: is this machine ready to make tasks?
   [ok] the runner image 'tugboat-runner' is built
   [ok] click's source is saved at its base commit
   [ok] a model key is set; model calls go to Groq
-  [!!] openai/gpt-oss-120b: 143,485 of today's 150,000 tokens used
+  [!!] openai/gpt-oss-120b: 187,389 of today's 190,000 tokens used
          fix: wait: the budget frees up as the last 24 hours' calls age out (tugboat status says when)
-  [!!] openai/gpt-oss-20b: 146,897 of today's 150,000 tokens used
-         fix: wait: the budget frees up as the last 24 hours' calls age out (tugboat status says when)
+  [ok] openai/gpt-oss-20b: 181,872 of today's 190,000 tokens used
   [ok] Ollama is running, for the model on this machine
   [ok] the local model qwen2.5-coder:7b is downloaded; use it with: tugboat run --provider local
   [ok] Ollama is set to fit the whole model on the GPU (flash attention, q8_0 context cache)
   [ok] nothing waits for your decision
   [ok] 149 GB free on this disk
 
-2 things to fix, above.
+1 thing to fix, above.
