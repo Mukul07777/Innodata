@@ -200,8 +200,13 @@ class Ledger:
         hit = self._recorded(key)
         model = str(request.get("model", "?"))
         if hit is not None:
-            self.event(task, stage, "cache", f"{model}: answered from the run log", key=key[:12])
-            return json.loads(hit[0])
+            old = json.loads(hit[0])
+            # an answer cut off at max_tokens is no answer: a live run asks again (a model can loop once and
+            # not the next time); a replay gives back what was recorded, so it fails the same way
+            if self.replaying or old.get("stop_reason") != "max_tokens":
+                self.event(task, stage, "cache", f"{model}: answered from the run log", key=key[:12])
+                return old
+            self.event(task, stage, "model", f"{model}: the recorded answer was cut off; asking again", key=key[:12])
         if self.replaying:
             raise ReplayMiss(f"{stage}: this {model} call was never recorded (key {key[:12]})")
         t0 = time.monotonic()

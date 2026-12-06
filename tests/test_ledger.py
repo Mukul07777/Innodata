@@ -84,3 +84,18 @@ def test_env_file_fills_only_missing_non_empty_values(tmp_path, monkeypatch):
     assert os.environ["TUGBOAT_TEST_C"] == "three"
     assert os.environ["TUGBOAT_TEST_D"] == "old"
     assert "TUGBOAT_TEST_B" not in os.environ
+
+
+def test_an_answer_cut_off_at_max_tokens_is_asked_again_not_reused(tmp_path):
+    answers = iter([({"text": "{\"edits\": [", "stop_reason": "max_tokens"}, Usage(output_tokens=100)),
+                    ({"text": "{}", "stop_reason": "end_turn"}, Usage(output_tokens=2))])
+    sent = []
+
+    def send(request):
+        sent.append(request)
+        return next(answers)
+
+    with Ledger.create(tmp_path, "run1", prices=PRICES) as led:
+        assert led.call("t", "build", REQUEST, send)["stop_reason"] == "max_tokens"
+        assert led.call("t", "build", REQUEST, send)["text"] == "{}"
+        assert led.call("t", "build", REQUEST, send)["text"] == "{}" and len(sent) == 2  # a whole answer is kept
