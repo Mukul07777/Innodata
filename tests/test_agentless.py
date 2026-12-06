@@ -115,3 +115,15 @@ def test_the_daily_budget_stops_short_of_the_cap_and_says_when_it_frees(tmp_path
     with pytest.raises(RateLimited, match=r"frees up in about \d+ s"):
         groq.guard("m", tmp_path)
     groq.guard("m", tmp_path, now=clock.time() + 86400 + 60)  # a day later the calls have aged out
+
+
+def test_search_copied_from_an_excerpt_is_anchored_to_its_class():
+    text = ("class A:\n    def f(self):\n        return 1\n\n\n"
+            "class B:\n    \"\"\"Doc.\"\"\"\n    code = 2\n\n    def f(self):\n        return 1\n")
+    edit = {"file": "src/click/x.py",
+            "search": "class B:\n    ...\n    def f(self):\n        return 1",
+            "replace": "class B:\n    ...\n    def f(self):\n        return 3"}
+    files = agentless.apply_edits([edit], read=lambda _r: text)
+    now = files["src/click/x.py"][1]
+    assert "class A:\n    def f(self):\n        return 1" in now  # the same lines in A are untouched
+    assert "    code = 2\n\n    def f(self):\n        return 3" in now  # B keeps what "..." stood for

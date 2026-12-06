@@ -92,6 +92,28 @@ def allowed(rel: str) -> bool:
     return any(rel.startswith(d.rstrip("/") + "/") for d in source_dirs())
 
 
+ELIDED = re.compile(r"\A(class [^\n]*:)[ \t]*\n[ \t]+\.\.\.[ \t]*\n")
+
+
+def unelide(search: str, new: str, text: str) -> tuple[str, str, int]:
+    """A search copied from a trimmed excerpt starts with its class line and a "..." line that stand
+    for code left out. Both go, the replacement loses the same lines, and the search is looked for
+    inside that class: (search, replace, where the class starts in text, or 0 when not elided)."""
+    m = ELIDED.match(search.lstrip("\n"))
+    if not m:
+        return search, new, 0
+    header = m.group(1)
+    at = text.find(header + "\n")
+    if at < 0:
+        return search, new, 0
+    search = search.lstrip("\n")[m.end():]
+    r = new.lstrip("\n")
+    if r.startswith(header):
+        r = r[len(header):].lstrip(" \t").removeprefix("\n")
+        r = re.sub(r"\A[ \t]+\.\.\.[ \t]*\n", "", r)
+    return search, r, at
+
+
 def apply_edits(edits: list[dict], read=source) -> dict[str, tuple[str, str]]:
     """{file: (text at the base commit, text after the edits)}. Raises EditError naming the first edit
     that cannot be applied: a file outside the library's code, a search that is missing or not unique."""
@@ -115,6 +137,16 @@ def apply_edits(edits: list[dict], read=source) -> dict[str, tuple[str, str]]:
             continue
         if now is None:
             raise EditError(f"edit {i}: {rel} does not exist at the base commit")
+        search, new, start = unelide(search, new, now)
+        if start:  # the search was anchored to a class: look only inside it
+            head, now = now[:start], now[start:]
+            try:
+                done = apply_edits([{"file": rel, "search": search, "replace": new}], read=lambda _r: now)
+            except EditError as err:
+                reason = str(err).split(": ", 1)[1]  # drop the inner "edit 1: "
+                raise EditError(f"edit {i}: {reason}") from None
+            files[rel] = (base, head + done[rel][1])
+            continue
         found = now.count(search)
         if found == 0:  # models often get the trailing newline or the indentation of blank lines wrong
             loose = re.compile(r"[ \t]*\n".join(re.escape(x.rstrip()) for x in search.strip("\n").split("\n")))

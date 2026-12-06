@@ -175,7 +175,9 @@ def trim_context(block: str, focus: str, room: int) -> str:
             chosen.setdefault(rel, []).append((a, b, name, piece))
             left -= cost
     out = [head.rstrip("\n"),
-           "<note>Excerpts: the functions and methods most related to this request, to fit a token limit.</note>"]
+           "<note>Excerpts: the functions and methods most related to this request, to fit a token limit. "
+           "A method is shown under its class line and a \"...\" line that stand for code left out: "
+           "never copy those two lines into a search block.</note>"]
     for rel in chosen:
         out.append(f"<file path=\"{rel}\" excerpt=\"true\">")
         for a, b, name, piece in sorted(chosen[rel]):
