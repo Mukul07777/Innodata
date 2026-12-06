@@ -124,11 +124,11 @@ def scope(text: str, inside: str) -> tuple[int, int] | None:
     in a source text, as character offsets from its first decorator to its last line; None if absent."""
     import ast
 
+    want = [p for p in inside.strip().removesuffix("()").split(".") if p]
     try:
         tree = ast.parse(text)
-    except SyntaxError:
-        return None
-    want = [p for p in inside.strip().removesuffix("()").split(".") if p]
+    except SyntaxError:  # an earlier edit of the same answer can leave the file unparsed for a moment
+        return scope_by_text(text, want)
     lines = text.splitlines(keepends=True)
     offsets = [0]
     for ln in lines:
@@ -144,6 +144,28 @@ def scope(text: str, inside: str) -> tuple[int, int] | None:
         return None
 
     return find(tree.body, want) if want else None
+
+
+def scope_by_text(text: str, names: list[str]) -> tuple[int, int] | None:
+    """scope() without parsing: each name's "class"/"def" line at a deeper indentation than the last,
+    up to the next line with text at the same indentation or less."""
+    lines = text.splitlines(keepends=True)
+    lo, hi, depth = 0, len(lines), -1
+    for name in names:
+        head = re.compile(rf"^([ \t]*)(?:async\s+)?(?:class|def)\s+{re.escape(name)}\b")
+        for k in range(lo, hi):
+            m = head.match(lines[k])
+            if m and len(m.group(1)) > depth:
+                depth = len(m.group(1))
+                end = next((j for j in range(k + 1, hi) if lines[j].strip()
+                            and len(indent_of(lines[j])) <= depth and not lines[j].lstrip().startswith((")", "]"))), hi)
+                lo, hi = k, end
+                break
+        else:
+            return None
+    while lo > 0 and lines[lo - 1].lstrip().startswith("@"):
+        lo -= 1
+    return sum(map(len, lines[:lo])), sum(map(len, lines[:hi]))
 
 
 def indent_of(line: str) -> str:
@@ -229,13 +251,7 @@ def apply_edits(edits: list[dict], read=source) -> dict[str, tuple[str, str]]:
                 where = f" inside {inside} in {rel}"
         try:
             files[rel] = (base, now[:a] + place(now[a:b], search, new) + now[b:])
-        except EditError as err:
-            if inside and (a, b) != (0, len(now)):
-                try:  # the name was wrong but the block may still be unique in the whole file
-                    files[rel] = (base, now[:start] + place(now[start:], search, new))
-                    continue
-                except EditError:
-                    pass
+        except EditError as err:  # a block missing from the class it names is never looked for elsewhere
             n = err.args[1] if len(err.args) > 1 else 0
             raise EditError(f"edit {i}: the search text is not{where}" if n == 0 else
                             f"edit {i}: the search text occurs {n} times{where}; include more lines, or name the "

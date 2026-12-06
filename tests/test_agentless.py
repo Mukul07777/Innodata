@@ -150,3 +150,13 @@ def test_a_search_copied_without_the_class_indentation_still_applies_at_the_righ
     assert "class A:\n    def show(self):\n        return 1\n" in now
     with pytest.raises(EditError, match="is not inside B in src/click/x.py"):
         agentless.apply_edits([{**edit, "search": "def hide(self):"}], read=lambda _r: SHARED)
+
+
+def test_inside_still_finds_its_class_while_an_earlier_edit_left_the_file_unparsed():
+    edits = [{"file": "src/click/x.py", "inside": "A", "search": "    def show(self):", "replace": "    def show(self, ("},
+             {"file": "src/click/x.py", "inside": "B.show", "search": "return 1", "replace": "return 2"}]
+    with pytest.raises(SyntaxError):
+        import ast
+        ast.parse(SHARED.replace("    def show(self):", "    def show(self, (", 1))
+    now = agentless.apply_edits(edits, read=lambda _r: SHARED)["src/click/x.py"][1]
+    assert now.endswith("class B:\n    def show(self):\n        return 2\n")
