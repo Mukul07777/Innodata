@@ -54,7 +54,7 @@ solving blind, waits for model tokens.
   checks the key for free, makes new tasks on Opus 5.5 with the review stops, runs G6 on every task and
   the official checks, and writes a summary. Its requests are tested against a fake Anthropic server
   (`tests/test_claude_offline.py`), and Harbor's Claude Code agent was dry-run with a fake key
-  (`runs/opus-smoke`).
+  (`evidence/opus-smoke`).
 
 ## Before you submit
 

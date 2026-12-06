@@ -1,0 +1,21 @@
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/harbor/trial/single_step.py", line 76, in _run_agent
+    await self._run_agent_phase(
+  File "/usr/local/lib/python3.12/site-packages/harbor/trial/trial.py", line 769, in _run_agent_phase
+    await asyncio.wait_for(
+  File "/usr/local/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/harbor/agents/installed/base.py", line 194, in wrapper
+    return await fn(self, instruction, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/harbor/agents/installed/claude_code.py", line 2205, in run
+    await self.exec_as_agent(
+  File "/usr/local/lib/python3.12/site-packages/harbor/agents/installed/base.py", line 1081, in exec_as_agent
+    return await self._exec(
+           ^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/harbor/agents/installed/base.py", line 1048, in _exec
+    raise self._classify_exec_error(command, result)
+harbor.agents.installed.base.AgentAuthenticationError: Command failed (exit 1): export PATH="$HOME/.local/bin:$PATH"; claude_code_instruction_6080ab4056f3479d9fc70e6ddd057212="$CLAUDE_CODE_INSTRUCTION_6080AB4056F3479D9FC70E6DDD057212"; unset CLAUDE_CODE_INSTRUCTION_6080AB4056F3479D9FC70E6DDD057212; printf "%s" "$claude_code_instruction_6080ab4056f3479d9fc70e6ddd057212" | claude --verbose --output-format=stream-json --disallowedTools WebSearch,WebFetch --permission-mode=bypassPermissions --print 2>&1 | tee /logs/agent/claude-code.txt
+stdout: {"duration_api_ms":0,"stop_reason":"stop_sequence","session_id":"216e6ed2-37f4-43c2-8250-a0c15370d848","total_cost_usd":0,"usage":{"output_tokens_details":{"thinking_tokens":0},"input_tokens":0,"cache_creation_input_tokens":0,"cache_read_input_tokens ... [364 chars truncated] ... ","fast_mode_disabled_reason":"sdk_opt_in_required","subagent_stats":{"spawned":0,"requested":{"background":0,"foreground":0,"unset":0},"started_in_background":0,"max_depth":0,"spawned_by_subagents":0,"completed":0,"failed":0,"killed":{"parent":0,"user":0,"system":0},"refused":{"depth_limit":0,"concurrency_limit":0,"budget":0},"by_type":{}},"safety_stops":0,"is_error":true,"num_turns":1,"subtype":"success","api_error_status":401,"api_error_type":"authentication_error","api_error_origin":"first_party","result":"Invalid API key · Fix external API key","type":"result","duration_ms":476,"uuid":"48d2a133-6bd6-4c7b-aa29-444f2a73aa32","queued_turn_count":0,"result_index":0,"model_usage_since_last_result":{},"written_at":"2026-12-06T09:33:13.695Z"}
+stderr: None

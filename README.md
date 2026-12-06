@@ -78,7 +78,7 @@ hard cap, also set a spending limit in the Console.
 What is checked before any key exists: `tests/test_claude_offline.py` sends Tugboat's real requests
 through the Anthropic SDK to a fake server on this machine and checks them against what Opus 5.5
 accepts: adaptive thinking, effort, the JSON schema, the refusal fallback, and no sampling settings or
-prefill. A dry run of Harbor's Claude Code agent with a fake key (`runs/opus-smoke`) showed its setup
+prefill. A dry run of Harbor's Claude Code agent with a fake key (`evidence/opus-smoke`) showed its setup
 needs more than Harbor's default 360 s here, so real agents get 4x (`[harbor]
 agent_setup_timeout_multiplier`).
 
