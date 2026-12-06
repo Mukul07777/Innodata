@@ -13,6 +13,8 @@ run log.
 | 05:5x | exception-color-support build | Run again (`tugboat retry`) | Its 4 attempts all failed with "search text not found". The cause was in Tugboat: the trimmed code context had left out `ClickException.__init__` and `.show`, so the model guessed their text, and attempts 2-4 were cached copies of attempt 1. Both are fixed (see below) |
 | 11:44 | (no decision) | Run resumed by hand | The loop had stalled from 05:51, probably because the laptop slept. The one fresh #944 attempt missed again, for a new reason in Tugboat (fixed below). Groq's daily allowance (75% of the cap) is now spent: the run waits until about 20:05 |
 
+| 11:58 | preserve-single-newlines redo 1 | Run again (`tugboat retry`) | I had added Groq's qwen3.8-27b as a third allowance. It turned out to cap answers at 1,000 tokens a minute, and its edits searched for code click does not have, so the redo failed for a reason that is not the task's. qwen is out again; the redo runs on gpt-oss once its allowance frees (about 20:05) |
+
 ## Built overnight (none of it uses Groq tokens)
 
 | Commit | What | Why |
@@ -24,3 +26,4 @@ run log.
 | `61ad52b` | The Builder's code context now puts first what the request names (`ClickException.show`, the constructor of a named class, `wrap_text`), and drops the code map when that would not fit. A retry carries its attempt number, so it is a new request instead of a cached copy. A search block that was not found is shown back to the model. New `tugboat retry <task> <step> --why` runs a finished step again | Why #944's build failed 4 times |
 | `a48121b` | `tugboat dataset`: the five tasks in SWE-bench's format (`dataset/click-cf19179.jsonl`); every patch and test patch is checked to apply at click's base commit | Tools written for SWE-bench can run Tugboat's tasks unchanged |
 | `c7c5a4a` | A search block copied from a trimmed excerpt, with its class line and the `...` line that stands for left-out code, is now looked for inside that class, and the excerpt note tells the model not to copy those lines | #944's fresh attempt copied `class ClickException(Exception):` / `...` into every search, so no edit could apply |
+| `87ca627` | Review prompt: typing "redo" no longer records reject (only the first letter was read); a decision made elsewhere while the screen is open is reported plainly; a command typed at the prompt gets a hint | You hit the second one this morning |
