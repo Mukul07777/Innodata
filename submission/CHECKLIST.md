@@ -18,7 +18,7 @@ Each requirement of the participant guide, with where it is met and how it was c
 | Mutation testing (recommended) | Gate G4: up to 25 broken versions per changed file, at least 80% must lose reward | `evidence/click-cf19179/<task>/gates.json`, `docs/VALIDATION.md` |
 | No network and no real credentials in tests | All five | Searched every feature and guard test |
 | Automated pipeline, not hand-made tasks | `tugboat run`: triage, spec, build, tests, gates G0 to G7, dock, with review stops | See "Honest status" |
-| Runnable source with setup instructions | `README.md`, `tugboat doctor` | 144 tests pass (`uv run python -m pytest`) |
+| Runnable source with setup instructions | `README.md`, `tugboat doctor` | 147 tests pass (`uv run python -m pytest`) |
 | Validation evidence: logs, metrics, failures, manual fixes | `evidence/`, `runs/`, `docs/VALIDATION.md`, `evidence/click-cf19179/MANUAL_FIXES.md`, `tugboat-docs/overnight-2026-12-06.md` | |
 | Technical explanation that declares every model and tool | `docs/TECHNICAL.md`, `docs/MODELS.md` | Claude Code, Claude, gpt-oss on Groq, and the local model are all declared |
 | Deck | `submission/Tugboat-deck.pptx` and `.pdf`: the template's 11 sections in a light theme (the template version: `Tugboat-deck-template.pptx`) | Team Avengers Assemble, leader Mukul |
@@ -49,6 +49,9 @@ solving blind, waits for model tokens.
   statements, reference builds, hidden tests, gates and review stops. On Groq's free plan
   (200,000 tokens a day per model) its builds have not yet produced a task that passes every gate.
   Each attempt and its reason is in `runs/groq-run-3/` and `tugboat-docs/overnight-2026-12-06.md`.
+  The last run on 6 Dec (groq-run-3, using up to 95% of the free allowance) ended with 0 docked: 4 seeds
+  set aside, one by the team at the seeds review and three after 3 or 4 failed builds each, two of them
+  after review-stop redo advice.
 - A Claude key (`ANTHROPIC_API_KEY` in `.env`) runs the same pipeline on Claude, which the pipeline
   was designed for. Everything for that is ready, so the key is the only thing left to add. `opus.bat` (or `tugboat opus`)
   checks the key for free, makes new tasks on Opus 5.5 with the review stops, runs G6 on every task and
