@@ -44,3 +44,10 @@ run log.
   which puts a blank line between them: the opposite of the statement.
 - seed-742 (require-space-option): set aside by the pipeline after 4 agentless attempts whose edits
   did not land in the class they named.
+
+## 15:45, groq-run-3 finished: 0 docked, 4 set aside
+
+After the redo advice, every seed's builds failed: the model's edits named text that is not in the file,
+or not inside the class it named (3 or 4 attempts each). One build of preserve-single-newlines applied
+and kept every old test, but its attempts ran out before a reference patch that passed the feature
+tests. The 95% allowance is spent (gpt-oss-120b 187,389 of 190,000; gpt-oss-20b 181,872 of 190,000).
