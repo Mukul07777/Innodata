@@ -444,12 +444,23 @@ def ask_person(folder: Path, item: dict) -> bool:
     letters = {labels[n][1]: n for n in names}  # the letter inside the brackets
     options = [labels[n] for n in names]
     while True:
-        answer = typer.prompt(", ".join(options)).strip().lower()[:1]
-        action = letters.get(answer)
+        said = typer.prompt(", ".join(options)).strip().lower()
+        # one letter, or a whole word ("approve", "skip"): "redo" must never read as [r]eject
+        action = letters.get(said) or next((n for n in names if said in (n, labels[n].replace("[", "")
+                                                                          .replace("]", "").split()[0])), None)
         if action:
             break
-        typer.echo("Type one of the letters in brackets.")
+        if " " in said:
+            typer.echo("That looks like a command. Here, type one letter: s skips, and you can run it afterwards.")
+        else:
+            typer.echo("Type one of the letters in brackets.")
     if action == "skip":
+        return False
+    now = reviews.read(folder, item["id"]) or {}
+    if now.get("decision"):  # decided elsewhere while this screen was open (another terminal, the web app)
+        d = now["decision"]
+        typer.echo(f"Already decided while this screen was open: {d['action']}"
+                   + (f" ({d['reason']})" if d.get("reason") else "") + ". Nothing more to do here.")
         return False
     reason, edits, keep = "", None, None
     if action in ("reject", "redo"):

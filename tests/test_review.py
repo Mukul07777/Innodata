@@ -317,3 +317,30 @@ def test_a_person_can_run_a_finished_step_again(tmp_path):
         assert led.step_result("t", "build") == {"ok": False}
         assert led.retry("t", "build", "the context was fixed") and led.step_result("t", "build") is None
         assert not led.retry("t", "nope", "x")
+
+
+def _item(tmp_path, choices=("approve", "reject", "redo")):
+    item = {"id": "seed-1.patch", "stop": "patch", "choices": list(choices), "created": "1", "decision": None,
+            "title": "t", "content": {}}
+    review.write_item(tmp_path, item)
+    return item
+
+
+def test_typing_redo_at_the_prompt_is_redo_not_reject(tmp_path, monkeypatch):
+    item = _item(tmp_path)
+    said = iter(["uv run python -m tugboat run", "redo", "keep single newlines"])
+    monkeypatch.setattr(cli.typer, "prompt", lambda *a, **k: next(said))
+    monkeypatch.setattr(cli.reviews, "describe", lambda *a, **k: "")
+    got = {}
+    monkeypatch.setattr(cli, "decide_and_tell", lambda f, i, action, reason, *a: got.update(action=action, reason=reason))
+    assert cli.ask_person(tmp_path, item)
+    assert got == {"action": "redo", "reason": "keep single newlines"}
+
+
+def test_a_decision_made_while_the_screen_was_open_is_reported_not_refused(tmp_path, monkeypatch, capsys):
+    item = _item(tmp_path)
+    review.decide("seed-1.patch", tmp_path, "approve")  # decided elsewhere meanwhile
+    monkeypatch.setattr(cli.typer, "prompt", lambda *a, **k: "a")
+    monkeypatch.setattr(cli.reviews, "describe", lambda *a, **k: "")
+    assert not cli.ask_person(tmp_path, item)
+    assert "Already decided while this screen was open: approve" in capsys.readouterr().out
