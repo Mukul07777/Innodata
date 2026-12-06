@@ -237,7 +237,7 @@ def groq_limits() -> None:
     for m in sorted({cfg["generator"], cfg["solver"], cfg["triage"]}):
         used = sum(n for _, n in groq.spent_today(m))
         typer.echo(f"  {m}: {used:,} of {groq.allowance(m):,} tokens ([groq] daily_share = {cfg['daily_share']})")
-    typer.echo(f"\nModel calls go to: {'Groq' if provider() == 'groq' else 'Claude'} "
+    typer.echo(f"\nModel calls go to: {explain.PROVIDERS.get(provider(), 'Claude')} "
                f"([models] provider = \"{settings()['models'].get('provider', 'auto')}\").")
     if smallest and smallest != setting:
         typer.echo(f"tugboat.toml has [groq] tokens_per_minute = {setting}; your plan gives the generator "
@@ -372,6 +372,9 @@ def run(
                               "times tugboat.toml [pipeline] oversample)"),
     auto: bool = typer.Option(False, "--auto", help="Do not stop for your review: decide every stop alone "
                               "(default: tugboat.toml [review])"),
+    use: str = typer.Option(None, "--provider", help="Where model calls go for this run: anthropic, groq, or "
+                            "local (a model on this machine through Ollama). A resumed run keeps its own unless "
+                            "you say so here"),
 ) -> None:
     """Make tasks end to end: spec, blind patch and tests, checks with repairs, dock. Resumable.
 
@@ -383,8 +386,10 @@ def run(
     shards = shards or int(settings()["gates"]["shards"])
 
     try:
+        if use and use not in ("anthropic", "groq", "local"):
+            raise typer.BadParameter("--provider is anthropic, groq or local")
         body = run_pipeline(target, name, parallel=parallel, shards=shards, say=typer.echo, seed_count=seeds,
-                            auto=auto)
+                            auto=auto, use=use)
     except NeedsKey as e:
         typer.echo(f"Waiting: {e}")
         raise typer.Exit(2)
@@ -790,7 +795,8 @@ def doctor() -> None:
     line((cache / ".git").exists(), f"{settings()['repo']['name']}'s source is saved at its base commit",
          f"{explain.COMMAND} chart (downloads it once)")
     key = has_key()
-    line(key, f"a model key is set; model calls go to {'Groq' if provider() == 'groq' else 'Claude'}" if key
+    line(key, "no key needed: model calls go to a model on this machine (Ollama)" if provider() == "local" else
+         f"a model key is set; model calls go to {explain.PROVIDERS.get(provider(), 'Claude')}" if key
          else "no model key: checks run, but nothing new can be written", "put GROQ_API_KEY=... or ANTHROPIC_API_KEY=... in .env")
     if key and provider() == "groq":
         cfg = settings()["groq"]
@@ -798,6 +804,17 @@ def doctor() -> None:
             used, cap = sum(n for _, n in groq.spent_today(m)), groq.allowance(m)
             line(used + int(cfg["tokens_per_minute"]) <= cap, f"{m}: {used:,} of today's {cap:,} tokens used",
                  "wait: the budget frees up as the last 24 hours' calls age out (tugboat status says when)")
+    from tugboat import local
+
+    up = local.running()
+    if provider() == "local" or up:  # the local model: checked when in use, or when Ollama is there to use
+        lm = settings()["local"]["generator"]
+        line(up, "Ollama is running, for the model on this machine" if up else "Ollama is not running",
+             "install it from ollama.com and start the Ollama app (or: ollama serve)")
+        if up:
+            line(local.has(lm), f"the local model {lm} is downloaded" + ("; use it with: tugboat run --provider local"
+                                                                         if provider() != "local" else ""),
+                 f"ollama pull {lm}  (a one-time download)")
     waiting = [i for f in reviews.run_folders(ROOT / "runs") for i in reviews.pending(f)]
     line(not waiting, "nothing waits for your decision" if not waiting else
          f"{len(waiting)} decision{'s' if len(waiting) != 1 else ''} wait for you", f"{explain.COMMAND} review --all")

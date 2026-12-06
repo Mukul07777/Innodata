@@ -10,6 +10,7 @@ import re
 
 # What a person types to run Tugboat from the repository folder.
 COMMAND = "uv run python -m tugboat"
+PROVIDERS = {"anthropic": "Claude", "groq": "Groq", "local": "a model on this machine (Ollama)"}
 
 GLOSSARY = {
     "seed": "A real feature request from the library's GitHub page that Tugboat may turn into a task.",

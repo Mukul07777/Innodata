@@ -43,7 +43,7 @@ def harbor_args(name: str) -> tuple[str, str, list[str]]:
     prefix, plus the provider's agent_kwargs when the agent is the provider's own harbor_agent."""
     c = configs()[name]
     s = settings()
-    table = s["groq"] if c["provider"] == "groq" else s["models"]
+    table = s[c["provider"]] if c["provider"] in ("groq", "local") else s["models"]
     extra = ["-m", f"{table['litellm_prefix']}/{c['model']}"]
     kwargs = c.get("kwargs", table.get("agent_kwargs", {}) if c["agent"] == table["harbor_agent"] else {})
     for key, value in kwargs.items():

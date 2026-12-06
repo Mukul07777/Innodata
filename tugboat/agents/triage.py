@@ -18,7 +18,7 @@ from pathlib import Path
 
 from tugboat.agents.context import KINDS, PARTS, code_map_summary, fill, tokens
 from tugboat.config import settings
-from tugboat.model import Model, model_id, provider, system_blocks
+from tugboat.model import Model, model_id, provider, system_blocks, table, windowed
 
 VERDICT = {
     "type": "object",
@@ -109,9 +109,9 @@ def room_for_issues(system: list[dict], answer: int) -> int | None:
     """Tokens left for the issues in one request: on Groq, [groq] prompt_tokens less the
     instructions and a little room for the request's framing (an answer counts only the tokens it
     uses, up to `answer`); on Claude, no limit that a batch of issues could reach."""
-    if provider() != "groq":
+    if not windowed():
         return None
-    g = settings()["groq"]
+    g = table()
     return int(g["prompt_tokens"]) - sum(tokens(b["text"]) for b in system) - int(g["framing_tokens"])
 
 

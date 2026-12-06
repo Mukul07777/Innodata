@@ -42,7 +42,7 @@ from tugboat.config import prompt_limit, settings, source_dirs
 from tugboat.gates import checks
 from tugboat.gates.checks import Trial
 from tugboat.ledger import Ledger
-from tugboat.model import KEY_HINT, Model, ModelError, NeedsKey, has_key, model_id, provider, system_blocks
+from tugboat.model import KEY_HINT, Model, ModelError, NeedsKey, has_key, model_id, provider, system_blocks, table
 
 EDITS_SCHEMA = {
     "type": "object",
@@ -236,7 +236,7 @@ class Agentless:
         """Edits until the old tests all pass, at most `attempts` answers. {"ok", "patch", "attempts"}."""
         feedback, history, last = "", [], ""
         statement = spec.instruction
-        cfg = settings()["groq"] if provider() == "groq" else settings()["models"]
+        cfg = table()
         effort = cfg.get("agentless_effort") or settings()["models"]["effort"]
         for n in range(attempts):
             answer = self.attempt(key, spec.surface, statement, feedback, effort, n)
@@ -285,9 +285,7 @@ class Agentless:
 
 def mode(kind: str) -> str:
     """"agent" or "agentless" for kind "build" or "solve", from the provider's table in tugboat.toml."""
-    s = settings()
-    cfg = s["groq"] if provider() == "groq" else s["models"]
-    return cfg.get(f"{kind}_mode", "agent")
+    return table().get(f"{kind}_mode", "agent")
 
 
 def build(model: Model, spec: dock.TaskSpec, drafts: Path, jobs: Path, cache: Path, repairs: int | None = None,

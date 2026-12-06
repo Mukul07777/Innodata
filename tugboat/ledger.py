@@ -241,6 +241,13 @@ class Ledger:
             sql, args = sql + " AND task = ?", args + [task]
         return float(self.db.execute(sql, args).fetchone()[0])
 
+    def pin_provider(self, name: str) -> None:
+        """Record that the run's model calls go to `name` from now on, so later resumes keep it."""
+        body = self.settings()
+        body.setdefault("pipeline", {})["provider"] = name
+        with self.lock, self.db:
+            self.db.execute("UPDATE runs SET settings = ? WHERE id = ?", (json.dumps(body), self.run))
+
     def settings(self) -> dict:
         row = self.db.execute("SELECT settings FROM runs WHERE id = ?", (self.run,)).fetchone()
         return json.loads(row[0]) if row and row[0] else {}

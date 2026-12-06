@@ -480,7 +480,7 @@ def report(results: list[dict], ledger: Ledger, folder: Path) -> dict:
 
 
 def run(target: int, run_name: str | None = None, parallel: int = 0, shards: int = 0, say=print,
-        seed_count: int = 0, auto: bool = False) -> dict:
+        seed_count: int = 0, auto: bool = False, use: str | None = None) -> dict:
     """Make up to `target` new docked tasks from `seed_count` seeds (default: target x [pipeline]
     oversample). Rerunning the same run name resumes it, with the seeds it started with. A target of 0 is
     the one the run started with, else the low end of [targets] ready_tasks. `auto` skips every review
@@ -494,12 +494,16 @@ def run(target: int, run_name: str | None = None, parallel: int = 0, shards: int
             started_with = old.settings().get("pipeline", {}).get("target", 0)
     target = target or started_with or s["targets"]["ready_tasks"][0]
     seeds = seeds or seeds_for(target, count=seed_count)
-    restore = use_provider(used)  # a resumed run keeps the provider it started with
+    switched = bool(use and used and use != used)
+    restore = use_provider(use or used)  # a resumed run keeps its provider unless the person picks another
     ledger = Ledger.create(path("runs"), run_name, prices=s["prices"],
                            settings={"tugboat": s, "pipeline": {"target": target, "seeds": seeds,
                                                                 "provider": provider()}})
     try:
         ledger.event(None, "run", "start", f"run {ledger.run}: {len(seeds)} seeds for {target} tasks")
+        if switched:
+            ledger.pin_provider(use)
+            ledger.event(None, "run", "provider", f"model calls go to {use} from now on (they went to {used})")
         p = make(ledger, ledger.folder / "work", path("tasks"), True, parallel, shards, say, auto=auto)
         results = p.run(seeds, target, parallel)
         body = report(results, ledger, ledger.folder)

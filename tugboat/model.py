@@ -12,7 +12,9 @@ replays an older run (no API key needed). Otherwise it goes to the provider:
     of the library pays for it once;
   - Groq (tugboat/groq.py), for open models: the same request, translated, with the repository
     context cut down to the functions that matter most so each request fits the plan's tokens per
-    minute ([groq] in tugboat.toml).
+    minute ([groq] in tugboat.toml);
+  - a model on this machine through Ollama (tugboat/local.py): no key and no limit, the context cut
+    the same way to fit the small model's window ([local]).
 
 Either way: a budget guard (no call starts once the run or the task has spent its share; the meter
 counts model calls and agent trials alike) and a concurrency cap.
@@ -32,9 +34,10 @@ from collections.abc import Callable
 from tugboat.ledger import Ledger, ReplayMiss, Usage
 
 __all__ = ["Model", "NeedsKey", "RateLimited", "OverBudget", "ModelError", "ReplayMiss", "has_key", "system_blocks",
-           "provider", "model_id", "harbor_agent", "KEY_HINT"]
+           "provider", "table", "model_id", "harbor_agent", "KEY_HINT"]
 
-KEY_HINT = "put ANTHROPIC_API_KEY (Claude) or GROQ_API_KEY (Groq) in .env"
+KEY_HINT = ("put ANTHROPIC_API_KEY (Claude) or GROQ_API_KEY (Groq) in .env, or use a model on this machine "
+            "(tugboat run --provider local)")
 
 
 class NeedsKey(RuntimeError):
@@ -58,16 +61,30 @@ def claude_key() -> bool:
 
 
 def provider() -> str:
-    """"anthropic" or "groq". TUGBOAT_PROVIDER (set by replay, to match the recorded run) wins, then
+    """"anthropic", "groq" or "local". TUGBOAT_PROVIDER (set by replay, to match the recorded run) wins, then
     tugboat.toml [models] provider; "auto" takes Claude when its key is set, else Groq when its is."""
     from tugboat.config import settings
 
     choice = os.environ.get("TUGBOAT_PROVIDER") or settings()["models"]["provider"]
-    if choice in ("anthropic", "groq"):
+    if choice in ("anthropic", "groq", "local"):
         return choice
     if not claude_key() and os.environ.get("GROQ_API_KEY"):
         return "groq"
     return "anthropic"
+
+
+def table() -> dict:
+    """The current provider's table of tugboat.toml: [groq], [local], or [models] for Claude."""
+    from tugboat.config import settings
+
+    s = settings()
+    return s[provider()] if provider() in ("groq", "local") else s["models"]
+
+
+def windowed() -> bool:
+    """True when each request must fit a token window smaller than the repository context (Groq's
+    tokens per minute, a local model's context)."""
+    return provider() in ("groq", "local")
 
 
 def model_id(role: str) -> str:
@@ -75,8 +92,7 @@ def model_id(role: str) -> str:
     tugboat.toml; a role the provider's table leaves out falls back to its generator."""
     from tugboat.config import settings
 
-    s = settings()
-    cfg = s["groq"] if provider() == "groq" else s["models"]
+    cfg = table()
     return cfg.get(role) or cfg["generator"]
 
 
@@ -91,8 +107,7 @@ def harbor_agent(role: str) -> tuple[str, list[str]]:
     models), with the provider's agent_kwargs."""
     from tugboat.config import settings
 
-    s = settings()
-    cfg = s["groq"] if provider() == "groq" else s["models"]
+    cfg = table()
     extra = ["-m", f"{cfg['litellm_prefix']}/{model_id(role)}"]
     for key, value in cfg.get("agent_kwargs", {}).items():
         extra += ["--ak", agent_kwarg(key, value)]
@@ -109,12 +124,15 @@ def fallbacks(model: str) -> list[str]:
 
 
 def has_key() -> bool:
+    if provider() == "local":
+        return True  # no key: tugboat.local reports a stopped Ollama as waiting
     return bool(os.environ.get("GROQ_API_KEY")) if provider() == "groq" else claude_key()
 
 
-def fit_for_groq(system: list[dict], prompt: str, max_tokens: int, schema: dict | None = None
+def fit_for_window(system: list[dict], prompt: str, max_tokens: int, schema: dict | None = None
                  ) -> tuple[list[dict], int]:
-    """Cut the repository context (the first system block) so the prompt fits [groq] prompt_tokens, and
+    """Cut the repository context (the first system block) so the prompt fits the provider's prompt_tokens
+    ([groq] or [local]), and
     cap the answer at what is left of [groq] tokens_per_minute: Groq refuses at once a request whose
     prompt and expected answer together pass the plan's per-minute limit, and it expects as long an
     answer as max_tokens allows (or as the model's recent answers, when they were shorter). The
@@ -123,14 +141,15 @@ def fit_for_groq(system: list[dict], prompt: str, max_tokens: int, schema: dict 
     from tugboat.agents.context import tokens, trim_context
     from tugboat.config import settings
 
-    g = settings()["groq"]
+    g = table()
     framing = int(g["framing_tokens"]) + (tokens(json.dumps(schema)) if schema else 0)
     if system and system[0]["text"].startswith("<repository"):
         rest = tokens(prompt) + sum(tokens(b["text"]) for b in system[1:]) + framing
         room = int(g["prompt_tokens"]) - rest
         system = [{**system[0], "text": trim_context(system[0]["text"], prompt, room)}, *system[1:]]
     sent = tokens(prompt) + sum(tokens(b["text"]) for b in system) + framing
-    out = min(max_tokens, int(g["max_output_tokens"]), int(g["tokens_per_minute"]) - sent)
+    window = int(g.get("tokens_per_minute") or g["context_tokens"])  # Groq's minute, or a local model's context
+    out = min(max_tokens, int(g["max_output_tokens"]), window - sent)
     return system, max(1, out)
 
 
@@ -189,7 +208,11 @@ class Model:
         if sender is None:
             if not has_key():
                 raise NeedsKey(f"this step calls a model: {KEY_HINT}")
-            if provider() == "groq":
+            if provider() == "local":
+                from tugboat import local
+
+                sender = local.send
+            elif provider() == "groq":
                 from tugboat import groq
 
                 groq.guard(request["model"])  # stop short of the plan's daily cap ([groq] daily_share)
@@ -209,8 +232,8 @@ class Model:
         models = settings()["models"]
         max_tokens = max_tokens or int(models["max_output_tokens"])
         effort = effort or models["effort"]
-        if provider() == "groq":
-            system, max_tokens = fit_for_groq(system, prompt, max_tokens, schema)
+        if windowed():
+            system, max_tokens = fit_for_window(system, prompt, max_tokens, schema)
         req = {"model": model, "max_tokens": max_tokens, "system": system,
                "messages": [{"role": "user", "content": prompt}],
                "thinking": {"type": "adaptive"}, "output_config": {"effort": effort}}

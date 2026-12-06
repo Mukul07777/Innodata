@@ -147,7 +147,8 @@ usd_total = 250
 usd_per_ready_task = 10
 
 [models]
-# "auto": Claude when ANTHROPIC_API_KEY is in .env, else Groq when GROQ_API_KEY is. Or "anthropic", "groq".
+# "auto": Claude when ANTHROPIC_API_KEY is in .env, else Groq when GROQ_API_KEY is. Or "anthropic", "groq",
+# "local" (a model on this machine through Ollama: [local]). One run can choose: tugboat run --provider local.
 provider = "auto"
 generator = "claude-opus-5-5"     # writes specs, solutions and tests
 solver = "claude-sonnet-5-5"      # solves blind from instruction.md alone, for G6
@@ -245,6 +246,28 @@ proactive_summarization_threshold = 2000
 reasoning_effort = "low"
 model_info = { max_input_tokens = 4000, max_output_tokens = 2000, input_cost_per_token = 0.0, output_cost_per_token = 0.0, litellm_provider = "groq", mode = "chat" }
 llm_kwargs = { max_tokens = 2000, num_retries = 12 }
+
+[local]
+# A model on this machine through Ollama (tugboat/local.py): no key, no cost, no daily limit. Install
+# Ollama (ollama.com), then `ollama pull <generator>`; `tugboat doctor` checks both. Chosen for a 6 GB GPU
+# (RTX 4050 laptop, 6 Dec 2026): qwen2.5-coder:7b is a 4.7 GB download and leaves room on the card for a
+# 12k window. A small model writes weaker code than gpt-oss-120b, so expect more failed builds; every
+# result still goes through the same tests, gates and review stops.
+base_url = "http://localhost:11434"
+generator = "qwen2.5-coder:7b"
+solver = "qwen2.5-coder:7b"         # G6 is weaker with the same model solving; set another one if you have it
+triage = "qwen2.5-coder:7b"
+context_tokens = 12288              # num_ctx: the model's window, prompt and answer together
+prompt_tokens = 7500                # the repository context is cut so a prompt fits this (as on Groq)
+framing_tokens = 300
+max_output_tokens = 4096
+temperature = 0.2
+timeout_seconds = 900               # a long answer on a laptop GPU takes minutes
+keep_alive = "30m"                  # how long Ollama keeps the model loaded between calls
+build_mode = "agentless"            # Harbor agents need tool calls a small model does not make reliably
+solve_mode = "agentless"
+harbor_agent = "terminus-2"
+litellm_prefix = "ollama_chat"
 
 [prices]
 # US dollars per million tokens, used by the run log's cost meter. List prices from plan.txt

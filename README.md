@@ -66,7 +66,14 @@ API key (G6's second-model solve) shows "wait" unless `.env` has `ANTHROPIC_API_
 
 Put a key in `.env` (`.env.example` shows the format): `ANTHROPIC_API_KEY=...` for Claude, or
 `GROQ_API_KEY=...` to run on Groq's open models, free within its plan's limits (`uv run python -m
-tugboat groq` shows them; `docs/MODELS.md` says what changes). Then:
+tugboat groq` shows them; `docs/MODELS.md` says what changes). Or use no key at all: a model on your own machine through [Ollama](https://ollama.com). Install it,
+then `ollama pull qwen2.5-coder:7b` (4.7 GB; fits a 6 GB GPU) and add `--provider local` to a run.
+It has no cost and no daily limit, but a small model writes weaker code, so more builds fail; every
+result still goes through the same checks and review stops (`[local]` in `tugboat.toml`;
+`tugboat doctor` checks the install). A run started on Groq can go on locally:
+`tugboat run --run <name> --provider local`.
+
+Then:
 
 ```sh
 uv run python -m tugboat triage              # the model sorts click's open issues; mined ideas join them
