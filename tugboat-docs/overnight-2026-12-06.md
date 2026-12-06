@@ -14,6 +14,9 @@ run log.
 | 11:44 | (no decision) | Run resumed by hand | The loop had stalled from 05:51, probably because the laptop slept. The one fresh #944 attempt missed again, for a new reason in Tugboat (fixed below). Groq's daily allowance (75% of the cap) is now spent: the run waits until about 20:05 |
 
 | 11:58 | preserve-single-newlines redo 1 | Run again (`tugboat retry`) | I had added Groq's qwen3.8-27b as a third allowance. It turned out to cap answers at 1,000 tokens a minute, and its edits searched for code click does not have, so the redo failed for a reason that is not the task's. qwen is out again; the redo runs on gpt-oss once its allowance frees (about 20:05) |
+| 12:4x | run provider | Switched groq-run-3 to the local model (`--provider local`) | You chose a model on this machine. qwen2.5-coder:7b through Ollama, fully on the RTX 4050: no key, no limit |
+| 12:5x | seed-742.spec | Edit, then go on | The local model's statement had R1 backwards (an error unless require_space is True), and R6 contradicted R1. Rewritten after reading click 8.5.1's `_match_short_opt`, as 9 checkable rules: `-hlocalhost` refused with `Error: Option '-h' requires a space before its value.`, grouped `-vhlocalhost` too, long forms untouched. Edit file: `runs/groq-run-3/review-edits/seed-742.spec.json` |
+| 12:5x | exception-color-support build, preserve-single-newlines redo 1 | Run again (`tugboat retry`) | The local model wrote one-line searches that several classes share, and dropped the class indentation. Tugboat now takes an `inside` name for each edit and matches at any indentation (`f9aad5c`) |
 
 ## Built overnight (none of it uses Groq tokens)
 
@@ -27,3 +30,5 @@ run log.
 | `a48121b` | `tugboat dataset`: the five tasks in SWE-bench's format (`dataset/click-cf19179.jsonl`); every patch and test patch is checked to apply at click's base commit | Tools written for SWE-bench can run Tugboat's tasks unchanged |
 | `c7c5a4a` | A search block copied from a trimmed excerpt, with its class line and the `...` line that stands for left-out code, is now looked for inside that class, and the excerpt note tells the model not to copy those lines | #944's fresh attempt copied `class ClickException(Exception):` / `...` into every search, so no edit could apply |
 | `87ca627` | Review prompt: typing "redo" no longer records reject (only the first letter was read); a decision made elsewhere while the screen is open is reported plainly; a command typed at the prompt gets a hint | You hit the second one this morning |
+| `2fac4d8`, `beef173` | The local provider: a model on this machine through Ollama (`tugboat run --provider local`), every layer on the GPU (40 tokens/s written, 1,600 read); `tugboat doctor` checks Ollama, the model and the GPU settings | No key, no daily limit |
+| `f9aad5c` | Each edit can name the class or function it is inside, and a search at another indentation still applies, re-indented | A small model's edits were ambiguous or mis-indented |
