@@ -36,7 +36,7 @@ Each requirement of the participant guide, with where it is met and how it was c
 | no-color-env | 0.0 | 1.0 |
 | option-separator | 0.0 | 1.0 |
 
-All 10 match, with no environment errors. Each result is in `runs/official-check-2026-12-06/<task>-<agent>/`.
+All 10 match, with no environment errors. Each result is in `evidence/official-check-2026-12-06/`.
 Gates G0 to G5 and G7 also pass for all five (`evidence/click-cf19179/<task>/gates.json`); G6, a second model
 solving blind, waits for model tokens.
 
