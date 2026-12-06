@@ -1,0 +1,12 @@
+Run groq-run-3: 4 seeds so far.
+  seed-3010 is paused because the model provider's usage limit is reached; it frees up in about 6.1 hours. Run the same run again to continue.
+  seed-473 was set aside: you left this request out at the seeds review.
+  seed-742 is paused because the model provider's usage limit is reached; it frees up in about 6.1 hours. Run the same run again to continue.
+  seed-944 is paused because the model provider's usage limit is reached; it frees up in about 6.1 hours. Run the same run again to continue.
+
+Paused by the model provider's usage limit:
+  seed-3010: frees up around 20:05 (in about 6.1 hours from now)
+  seed-742: frees up around 20:05 (in about 6.1 hours from now)
+  seed-944: frees up around 20:05 (in about 6.1 hours from now)
+
+Next: uv run python -m tugboat run --run groq-run-3 (once the limit has freed up; it carries on where it stopped)

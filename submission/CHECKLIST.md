@@ -21,8 +21,8 @@ Each requirement of the participant guide, with where it is met and how it was c
 | Runnable source with setup instructions | `README.md`, `tugboat doctor` | 144 tests pass (`uv run python -m pytest`) |
 | Validation evidence: logs, metrics, failures, manual fixes | `evidence/`, `runs/`, `docs/VALIDATION.md`, `evidence/click-cf19179/MANUAL_FIXES.md`, `tugboat-docs/overnight-2026-12-06.md` | |
 | Technical explanation that declares every model and tool | `docs/TECHNICAL.md`, `docs/MODELS.md` | Claude Code, Claude, gpt-oss on Groq, and the local model are all declared |
-| Deck on the supplied template | `submission/Tugboat-deck.pptx` | Fill in the team name and leader (below) |
-| Walkthrough video | To record: see "Video" below | |
+| Deck | `submission/Tugboat-deck.pptx` and `.pdf`: the template's 11 sections in a light theme (the template version: `Tugboat-deck-template.pptx`) | Team Avengers Assemble, leader Mukul |
+| Walkthrough video | `submission/Tugboat-demo.mp4`: 4 min, 1080p, narrated in Indian English, real command output | `submission/video/` rebuilds it |
 
 ## Official checks (the guide's exact commands, Harbor 0.25.0, 6 Dec 2026)
 
@@ -56,10 +56,10 @@ solving blind, waits for model tokens.
 
 1. Put the team name and leader in `tugboat.toml` [submission] (`team_name`, `team_leader`), then rebuild
    the deck: `uv run --with python-pptx python submission/build_deck.py`. Or type them on slide 1.
-2. Record the video (below), upload it, and put its link in `demo_video`.
+2. Upload `submission/Tugboat-demo.mp4` where the form asks for the video (YouTube unlisted or Drive), if it wants a link.
 3. Push: the repository is the submission.
 
-## Video (about 4 minutes)
+## Recording your own video instead (about 4 minutes)
 
 Open a terminal in the repository folder and show, in order:
 

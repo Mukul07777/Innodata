@@ -1,0 +1,101 @@
+Check the task statement for require-space-option  [seed-742.spec]
+
+Tugboat read the request "Allow for prohibiting the no-blank way of specifying short option with option argument" and wrote this task statement for it, with 8 numbered requirements. Hidden tests will be written from the requirements alone. After you approve, Tugboat writes the code change and the tests.
+
+What to check:
+  - The ambiguity checker still flagged 8 unclear points: read them below.
+  - Does each requirement say one clear thing that a test could check?
+  - Is anything the request asked for missing, or anything you did not want included?
+  - Does the statement describe what to build without giving away how to write it?
+
+The task statement:
+
+# Require space between short option and argument
+
+The repository in /app/click is the click library at version 8.5.1.
+
+Users want to enforce a space between a short option and its argument to
+improve clarity.
+
+## Public interface
+
+Option class: add a new parameter 'require_space' with default value False
+
+## Required behaviour
+
+R1. The parser should raise an error when a short option is followed
+    directly by its option argument without an intervening blank, unless
+    'require_space' is True.
+R2. The parser should not raise an error when a short option is followed
+    directly by its option argument with an intervening blank, regardless of
+    the value of 'require_space'.
+R3. The parser should not raise an error when a short option is grouped
+    behind a single hyphen, regardless of the value of 'require_space'.
+R4. The parser should not raise an error when a short option is followed
+    directly by its option argument with an intervening blank and
+    'require_space' is True.
+R5. The parser should not raise an error when a short option is grouped
+    behind a single hyphen and 'require_space' is True.
+R6. The parser should not raise an error when a short option is followed
+    directly by its option argument without an intervening blank and
+    'require_space' is False.
+R7. The parser should not raise an error when a short option is grouped
+    behind a single hyphen and 'require_space' is False.
+R8. The parser should not raise an error when a short option is followed
+    directly by its option argument with an intervening blank and
+    'require_space' is False.
+
+## Examples
+
+```python
+import click
+
+@click.command()
+@click.option('-h', '--host', type=str, default='localhost', metavar='HOST', help='Hostname or IP address. Default: localhost.', require_space=True)
+def cli(host):
+    print(f'Host: {host}')
+
+if __name__ == '__main__':
+    cli('-h myhost')
+```
+
+```python
+import click
+
+@click.command()
+@click.option('-h', '--host', type=str, default='localhost', metavar='HOST', help='Hostname or IP address. Default: localhost.', require_space=True)
+def cli(host):
+    print(f'Host: {host}')
+
+if __name__ == '__main__':
+    cli('-hmyhost')
+```
+
+```python
+import click
+
+@click.command()
+@click.option('-h', '--host', type=str, default='localhost', metavar='HOST', help='Hostname or IP address. Default: localhost.', require_space=True)
+def cli(host):
+    print(f'Host: {host}')
+
+if __name__ == '__main__':
+    cli('-hvmyhost')
+```
+
+## Out of scope
+
+- Changing the behavior of click.style() or other parts of click that do not
+  involve the parser
+
+  Unclear (checker): R4: The requirement states that the parser should not raise an error when a short option is followed directly by its option argument with an intervening blank and 'require_space' is True. However, the examples provided do not show any error being raised in this case.
+
+  Unclear (checker): R5: The requirement states that the parser should not raise an error when a short option is grouped behind a single hyphen and 'require_space' is True. However, the examples provided do not show any error being raised in this case.
+
+  Unclear (checker): R6: The requirement states that the parser should not raise an error when a short option is followed directly by its option argument without an intervening blank and 'require_space' is False. However, the examples provided do not show any error being raised in this case.
+
+  Unclear (checker): R7: The requirement states that the parser should not raise an error when a short option is grouped behind a single hyphen and 'require_space' is False. However, the examples provided do not show any error being raised in this case.
+
+  Unclear (checker): R8: The requirement states that the parser should not raise an error when a short option is followed directly by its option argument with an intervening blank and 'require_space' is False. However, the examples provided do not show any error being raised in this case.
+
+Decided 2026-12-06 12:38:38: edit
