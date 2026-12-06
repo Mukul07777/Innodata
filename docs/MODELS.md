@@ -16,6 +16,8 @@ its plan's limits, and is used when `.env` has `GROQ_API_KEY` but no Claude key 
 | Claude Sonnet 5.5 | `claude-sonnet-5-5` | The independent solver for check G6, the seed triage, and a second model tier in the sea trials | Harbor's claude-code agent with web search off; terminus-2 in the sea trials |
 | gpt-oss-120b on Groq | `openai/gpt-oss-120b` | The generator when the provider is Groq: every writing station above, and the Builder as agentless edits (`[groq] build_mode`) | Reasoning effort `medium` (`[groq.effort]`), `low` for agentless edits; strict JSON-schema answers |
 | gpt-oss-20b on Groq | `openai/gpt-oss-20b` | When the provider is Groq: the seed triage, G6's independent solve (agentless), and the fallback for gpt-oss-120b once that model reaches its daily cap | Reasoning effort `medium`, `low` for agentless edits; strict JSON-schema answers |
+| qwen2.5-coder 7B on this machine (Ollama) | `qwen2.5-coder:7b` | Optional, `tugboat run --provider local`: every station, with no key and no daily limit. Tried on 6 Dec 2026 on a 6 GB RTX 4050 (whole model on the GPU, 40 tokens/s): it wrote statements, but none of its code changes passed, so no task in this submission comes from it | Ollama's JSON-schema `format`, 12k window, flash attention and q8_0 context cache (`[local]`) |
+| Qwen3.8 27B on Groq | `qwen/qwen3.8-27b` | Not used: tried as a third fallback on 6 Dec 2026 and removed (answers capped at 1,000 tokens a minute on the free plan) | |
 
 A different model solves in G6 than the one that wrote the task, so the fairness check does not
 grade a model against its own reading of the statement. On Claude the solver is Sonnet, a smaller
